@@ -124,6 +124,19 @@ class PublicationPreflight(unittest.TestCase):
             with self.assertRaises(preflight.studio.Stop):
                 preflight.require_generation_drain(paused_since,timeout,now)
 
+    def test_issue120_keeps_gemini_and_quota_sources_byte_identical(self):
+        release = preflight.ISSUE120
+        files = (*preflight.question.FILES,*release.common)
+        prior = preflight.runtime.source_at(release.before,files)
+        reviewed = {**prior,'question-master.cjs':b'ID-based Sheets read'}
+        archive = zip_bytes(prior)
+        baseline, changes, planned = preflight.plan_update(archive,prior,reviewed,release)
+        self.assertEqual((baseline,changes),('pre-issue120',['question-master.cjs']))
+        self.assertEqual(preflight.runtime.zip_contents(planned),reviewed)
+        self.assertEqual(release.model,'gemini-3.6-flash')
+        with self.assertRaises(preflight.studio.Stop):
+            preflight.plan_update(zip_bytes({**prior,'generation-quota.cjs':b'drift'}),prior,reviewed,release)
+
     def test_source_only_update_has_no_environment_update_mask(self):
         client=Mock()
         client.json.side_effect=[
