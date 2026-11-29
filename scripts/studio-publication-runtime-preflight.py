@@ -2,6 +2,7 @@
 """Read-only Studio runtime check, with separately approved source-only update and rollback."""
 import argparse
 from dataclasses import dataclass
+from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import json
@@ -22,6 +23,7 @@ class Release:
     after: str
     files: frozenset
     pages: tuple = ()
+    added: tuple = ()
 
     @property
     def baseline(self):
@@ -41,14 +43,17 @@ PR110 = Release(110, '99bd5e2c20d4d5ca421d9b70f7e7f8b16185c740',
 
 PR113 = Release(113, '983e3fc78fc7cfa37ab8fe0958cc6c3f7fb31635',
                 '1d789e3032005dd91ccca4f428d9e175bee9f609', frozenset({'index.js'}))
-RELEASES = {release.number:release for release in (PR108,PR110,PR113)}
+PR116 = Release(116, '338055c232bc63f735032d43bcce69e4069bff5b',
+                '302d5daecf9efae2a619b0a7ef66706479a8c97d',
+                frozenset({'index.js','generation-quota.cjs'}), ('teacher-studio.html',), ('generation-quota.cjs',))
+RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
 
 def plan_update(archive, previous, reviewed, release=PR108):
-    if {name for name in reviewed if reviewed[name] != previous[name]} != release.files:
+    if {name for name in reviewed if reviewed[name] != previous.get(name)} != release.files:
         raise studio.Stop(f'PR #{release.number} の実行ソース差分が想定と一致しません')
     return question.source_plan(archive,{release.baseline:previous,release.target:reviewed},reviewed,
-                                allowed_changes=release.files)
+                                allowed_changes=release.files,source_files=(*question.FILES,*release.added))
 
 
 def connection_status(state):
@@ -77,6 +82,15 @@ def check_generation_headroom(state, info):
         raise studio.Stop('既存関数と稼働リビジョンの90秒以上の実行期限を確認できません')
 
 
+def require_generation_drain(paused_since, timeout_seconds, now):
+    if not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z',paused_since or ''):
+        raise studio.Stop('生成受付の停止を確認し、停止時刻を --generation-paused-since にUTCで指定してください')
+    start = datetime.fromisoformat(paused_since)
+    wait_seconds = max(120,timeout_seconds+30)
+    if (now-start).total_seconds()<wait_seconds:
+        raise studio.Stop(f'受付の停止から {wait_seconds} 秒以上経過していません')
+
+
 def restore_plan(client, receipt, archive, projection, previous, reviewed, release=PR108):
     if (question.content_hash(archive) != receipt['installedHash'] or
         question.audit.digest(projection) != receipt['configurationHash']):
@@ -96,6 +110,8 @@ def main():
     parser.add_argument('--apply-approved',metavar='PREFLIGHT_SHA256')
     parser.add_argument('--pr',type=int,choices=RELEASES,default=108)
     parser.add_argument('--receipt',type=Path)
+    parser.add_argument('--generation-paused-since',metavar='YYYY-MM-DDTHH:MM:SSZ',
+                        help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = RELEASES[args.pr]
     receipt_path = args.receipt or Path(f'studio-pr{release.number}-before.json')
@@ -103,13 +119,14 @@ def main():
         raise studio.Stop('読み取り専用の事前確認で得た照合値を指定してください')
     studio.command('git','fetch','--quiet','origin','+refs/heads/main:refs/remotes/origin/main')
     previous = runtime.source_at(release.before,question.FILES)
-    reviewed = runtime.source_at(release.after,question.FILES)
-    if runtime.source_at('origin/main',question.FILES) != reviewed:
+    source_files = (*question.FILES,*release.added)
+    reviewed = runtime.source_at(release.after,source_files)
+    if runtime.source_at('origin/main',source_files) != reviewed:
         raise studio.Stop(f'最新mainの実行ファイルに PR #{release.number} 以外の差分があります')
     client = studio.Client()
     original = studio.snapshot(client)
     info = studio.matching_runtime(original)
-    if release==PR113:
+    if release in (PR113,PR116):
         check_generation_headroom(original,info)
     connections = connection_status(original)
     archive = studio.source_archive(client,original[0])
@@ -127,16 +144,21 @@ def main():
         f'pr{release.number}Deployed':baseline==release.target,'sourceChanges':changes,'preflightSha256':fingerprint,
         'mainCommit':main_commit,'publishedFileSha':published_sha,
         'pagesFiles':release.pages,
+        **({'generationDrainRequired':bool(changes),'runInvokerPublic':info['runInvokerPublic'],
+            'invokerIamDisabled':info['invokerIamDisabled']} if release==PR116 else {}),
         'model':info['model'],'timeoutSeconds':info['timeoutSeconds'],'trafficPercent':info['trafficPercent'],
         **connections}),flush=True)
     if args.apply_approved is None or not changes:
         return
+    if release==PR116:
+        require_generation_drain(args.generation_paused_since,info['timeoutSeconds'],datetime.now(timezone.utc))
     if args.apply_approved != fingerprint or studio.snapshot(client) != original:
         raise studio.Stop('照合値または稼働設定が変化しました。事前確認をやり直してください')
     if args.phase == 'check':
         source = original[0]['buildConfig']['sourceProvenance']['resolvedStorageSource']
         receipt = {'source':source,'installedHash':question.content_hash(planned),
-                   'archiveSha256':hashlib.sha256(archive).hexdigest(),'configurationHash':question.audit.digest(before)}
+                   'archiveSha256':hashlib.sha256(archive).hexdigest(),'configurationHash':question.audit.digest(before),
+                   'configurationSectionHashes':{name:question.audit.digest(value) for name,value in before.items()}}
         fd = os.open(receipt_path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
         with os.fdopen(fd,'w') as file:
             json.dump(receipt,file)

@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import io
@@ -92,6 +93,36 @@ class PublicationPreflight(unittest.TestCase):
         for timeout,seconds in [('60s',60),('90s',89),('89s',90),(None,90)]:
             with self.assertRaises(preflight.studio.Stop):
                 preflight.check_generation_headroom((None,None,{'timeout':timeout}),{'timeoutSeconds':seconds})
+
+    def test_pr116_adds_only_the_quota_module_and_can_restore_its_absence(self):
+        release = preflight.PR116
+        files = (*preflight.question.FILES,*release.added)
+        previous = preflight.runtime.source_at(release.before,preflight.question.FILES)
+        target = preflight.runtime.source_at(release.after,files)
+        self.assertEqual(previous,preflight.runtime.source_at(preflight.PR113.after,preflight.question.FILES))
+        original = zip_bytes({**previous,'untouched':b'archive member'})
+        baseline, changes, planned = preflight.plan_update(original,previous,target,release)
+        self.assertEqual((baseline,set(changes)),('pre-pr116',{'index.js','generation-quota.cjs'}))
+        self.assertEqual(preflight.runtime.zip_contents(planned),{**target,'untouched':b'archive member'})
+        self.assertEqual(preflight.plan_update(planned,previous,target,release),('pr116',[],planned))
+        with self.assertRaises(preflight.studio.Stop):
+            preflight.plan_update(zip_bytes({**previous,'generation-quota.cjs':b'unknown'}),previous,target,release)
+        settings = {'secrets':'unchanged'}
+        receipt = {'source':{'generation':'123'},'archiveSha256':hashlib.sha256(original).hexdigest(),
+            'installedHash':preflight.question.content_hash(planned),
+            'configurationHash':preflight.question.audit.digest(settings)}
+        with patch.object(preflight.studio,'source_archive',return_value=original):
+            restored = preflight.restore_plan(Mock(),receipt,planned,settings,previous,target,release)
+        self.assertEqual(restored,original)
+        self.assertNotIn('generation-quota.cjs',preflight.runtime.zip_contents(restored))
+
+    def test_pr116_requires_timely_administrator_drain_attestation(self):
+        now = datetime(2026,11,29,0,2,0,tzinfo=timezone.utc)
+        preflight.require_generation_drain('2026-11-29T00:00:00Z',90,now)
+        for paused_since,timeout in [(None,90),('2026-11-29T00:00:01Z',90),
+            ('2026-11-29T00:00:00Z',120),('2026-11-29T00:03:00Z',90)]:
+            with self.assertRaises(preflight.studio.Stop):
+                preflight.require_generation_drain(paused_since,timeout,now)
 
     def test_source_only_update_has_no_environment_update_mask(self):
         client=Mock()
