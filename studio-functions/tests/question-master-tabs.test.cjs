@@ -133,3 +133,97 @@ test('manual add, edit and delete preserve question IDs, source row and version 
  assert.equal(stored.length,initial.rows.length+2);
  assert.deepEqual(stored.at(-1),initial.sourceRow);
 });
+
+test('protected edit tab imports typed rows once and a concurrent Studio CAS cannot overwrite the winner',async()=>{
+ const batchId=ids[0],canonical=master.numericId(batchId);
+ const initial=master.prepareBatch(batch(batchId),'teacher','2026-11-29T00:00:00Z');
+ initial.rows[0][10]='承認済';
+ initial.rows[1][10]='公開済';initial.rows[1][16]='studio-content.json';
+ const grid=(sheetId,title)=>({sheetId,title,gridProperties:{rowCount:101,columnCount:20}});
+ const sheets=new Map([[canonical,{properties:grid(canonical,legacy(batchId)),
+  rows:[master.HEADER,...initial.rows,initial.sourceRow],protectedRanges:[]}]]);
+ const metadata=new Map();
+ const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'mock-private-master-12345',
+  STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@example-project.iam.gserviceaccount.com'};
+ const reply=(data,status=200)=>new Response(JSON.stringify(data),{status});
+ let snapshotRace;
+ const options={config,getRuntimeToken:async()=>'runtime',async fetcher(url,opts){
+  if(url.includes('iamcredentials'))return reply({accessToken:'writer'});
+  if(url.includes('?fields='))return reply({sheets:[...sheets.values()]});
+  if(url.includes('/developerMetadata/')){
+   const key=Number(url.split('/').at(-1));
+   return metadata.has(key)?reply(metadata.get(key)):reply({},404);
+  }
+  const body=JSON.parse(opts.body);
+  if(url.endsWith('/values:batchGetByDataFilter'))return reply({valueRanges:body.dataFilters.map(filter=>({
+   dataFilters:[filter],valueRange:{values:sheets.get(filter.gridRange.sheetId).rows},
+  }))});
+  assert.ok(url.endsWith(':batchUpdate'));
+  const {requests}=body;
+  if(snapshotRace&&requests.some(r=>r.createDeveloperMetadata?.developerMetadata.metadataKey==='studio-sheet-import')){
+   const race=snapshotRace;snapshotRace=null;
+   await race();
+  }
+  if(requests.some(r=>metadata.has(r.createDeveloperMetadata?.developerMetadata.metadataId)))return reply({},400);
+  for(const request of requests){
+   if(request.addSheet){
+    const {properties}=request.addSheet;
+    sheets.set(properties.sheetId,{properties,rows:[],protectedRanges:[]});
+   }
+   if(request.addProtectedRange){
+    const p=request.addProtectedRange.protectedRange;
+    sheets.get(p.range.sheetId).protectedRanges.push(p);
+   }
+   if(request.createDeveloperMetadata){
+    const m=request.createDeveloperMetadata.developerMetadata;
+    metadata.set(m.metadataId,m);
+   }
+   if(request.updateCells){
+    const {start,range,rows}=request.updateCells;
+    const sheet=sheets.get((start||range).sheetId);
+    const rowIndex=start?.rowIndex??range.startRowIndex;
+    const remove=range?range.endRowIndex-rowIndex:rows.length;
+    sheet.rows.splice(rowIndex,remove,...rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue)));
+   }
+  }
+  return reply({});
+ }};
+ const edit=(operation,version,extra={})=>master.sheetEditing({batchId,version,...extra},'teacher',options,operation);
+ const open=await edit('open',1);
+ assert.equal((await edit('open',1)).url,open.url);
+ assert.equal(sheets.get(canonical).protectedRanges[0].warningOnly,false);
+ const stage=sheets.get(Number(open.url.split('#gid=')[1]));
+ assert.deepEqual(stage.protectedRanges[0].unprotectedRanges[0],{
+  sheetId:stage.properties.sheetId,startRowIndex:1,endRowIndex:101,startColumnIndex:0,endColumnIndex:5,
+ });
+ stage.rows[1][1]='changed word';
+ stage.rows[3][4]='削除';
+ stage.rows.push(['qa','New question?','New answer','訳']);
+ stage.rows[2][1]='public edit';
+ await assert.rejects(edit('preview',1),/公開・取り下げ済み/);
+ stage.rows[2][1]=initial.rows[1][7];
+ const valid=await edit('preview',1);
+ assert.deepEqual(valid.changes.map(change=>change.operation),['編集','削除','追加']);
+ stage.rows.at(-1)[1]='changed after preview';
+ await assert.rejects(edit('import',1,{fingerprint:valid.fingerprint}),/編集内容が変更/);
+ stage.rows.at(-1)[1]='New question?';
+ snapshotRace=()=>master.updateQuestion({batchId,version:1,operation:'return',questionId:initial.rows[0][2]},options);
+ await assert.rejects(edit('import',1,{fingerprint:valid.fingerprint}),/更新競合/);
+ assert.equal(sheets.get(canonical).rows[1][7],initial.rows[0][7]);
+ const fresh=await edit('open',2);
+ const nextStage=sheets.get(Number(fresh.url.split('#gid=')[1]));
+ nextStage.rows[1][1]='changed word';
+ nextStage.rows[3][4]='削除';
+ nextStage.rows.push(['qa','New question?','New answer','訳']);
+ const plan=await edit('preview',2);
+ assert.equal((await edit('import',2,{fingerprint:plan.fingerprint})).version,3);
+ assert.equal((await edit('import',2,{fingerprint:plan.fingerprint})).alreadyImported,true);
+ const stored=sheets.get(canonical).rows;
+ assert.equal(stored[1][2],initial.rows[0][2]);
+ assert.deepEqual(stored[1].slice(7,11),['changed word','answer','translation','要確認']);
+ assert.equal(stored[2][10],'公開済');
+ assert.ok(!stored.some(row=>row[2]===initial.rows[2][2]));
+ assert.match(stored.at(-2)[2],/:sheet:[a-f0-9]{24}$/);
+ assert.deepEqual(stored.at(-1),initial.sourceRow);
+ assert.equal(nextStage.rows.at(-1)[1],'New question?');
+});

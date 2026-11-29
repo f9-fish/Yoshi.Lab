@@ -9,7 +9,7 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for width in [390,1366]:
   context=browser.new_context(viewport={'width':width,'height':900});page=context.new_page();calls=[];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-  shared=False; saved=[]; retry_ids=[]
+  shared=False; publication_fixture=False; saved=[]; retry_ids=[]
   def route(r):
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
@@ -36,8 +36,20 @@ with sync_playwright() as p:
     elif u.path=='/question-master/search':
      batch=saved[0]
      r.fulfill(json={'batches':[{'batchId':batch['batchId'],'subject':'英C','lesson':'TEST','part':'1',
-       'createdAt':'2026-11-26T15:00:00Z','version':1,'items':[{'id':'mock-id','type':'vocabulary','status':'要確認',
+       'createdAt':'2026-11-26T15:00:00Z','version':1,'items':[{'id':'mock-id','type':'vocabulary','status':'公開済' if publication_fixture else '要確認',
        'question':'ocean','answer':'海','translation':'海の意味','accepted':True,'version':1}]}],'nextCursor':None})
+    elif u.path=='/question-master/sheet/open':
+     r.fulfill(json={'url':'https://docs.google.com/spreadsheets/d/mock-sheet/edit#gid=123'})
+    elif u.path=='/question-master/sheet/preview':
+     r.fulfill(json={'fingerprint':'mock-digest','changes':[{'operation':'追加','type':'qa','question':'New question?','answer':'New answer.', 'translation':'訳'}]})
+    elif u.path=='/question-master/sheet/import':
+     assert r.request.post_data_json['fingerprint']=='mock-digest'
+     r.fulfill(json={'version':2})
+    elif u.path=='/question-master/withdraw/preview':
+     r.fulfill(json={'sha':'mock-withdraw-sha','question':'ocean'})
+    elif u.path=='/question-master/withdraw/apply':
+     assert r.request.post_data_json['expectedSha']=='mock-withdraw-sha'
+     r.fulfill(json={'commit':'mock-withdraw-commit'})
     elif u.path=='/textbook-master/check':
      assert r.request.post_data_json=={}
      assert r.request.headers.get('authorization')=='Bearer mock-token'
@@ -138,6 +150,29 @@ with sync_playwright() as p:
   history_page.locator('#historyResults > details > summary').click()
   history_page.get_by_text('単語 / 要確認 / ocean').click()
   assert history_page.get_by_role('button',name='保存済みの内容を承認').is_visible()
+  assert not errors,errors
+  history_page.get_by_role('button',name='シート編集タブを準備').click()
+  assert history_page.get_by_role('link',name='Google Sheetsで編集タブを開く').get_attribute('href').endswith('#gid=123')
+  history_page.get_by_role('button',name='シート編集の取込を確認').click()
+  dialog=history_page.get_by_role('dialog',name='シート編集の取込内容')
+  assert 'New question?' in dialog.inner_text()
+  assert dialog.evaluate('(dialog) => dialog.getBoundingClientRect().width <= innerWidth')
+  dialog.get_by_role('button',name='キャンセル').click()
+  assert '/question-master/sheet/import' not in calls
+  history_page.get_by_role('button',name='シート編集の取込を確認').click()
+  dialog.get_by_role('button',name='この差分を取り込む').click()
+  history_page.get_by_text('シート編集を取り込みました。変更した問題は要確認です').wait_for()
+  publication_fixture=True
+  history_page.get_by_role('button',name='履歴を検索').click()
+  history_page.locator('#historyResults > details > summary').click()
+  history_page.get_by_text('単語 / 公開済 / ocean').click()
+  history_page.once('dialog',lambda confirm:confirm.dismiss())
+  history_page.get_by_role('button',name='取り下げ内容を確認').click()
+  history_page.wait_for_function("!Array.from(document.querySelectorAll('button')).find(x=>x.textContent==='取り下げ内容を確認').disabled")
+  assert '/question-master/withdraw/apply' not in calls
+  history_page.once('dialog',lambda confirm:confirm.accept())
+  history_page.get_by_role('button',name='取り下げ内容を確認').click()
+  history_page.get_by_text('公開教材から取り下げました。コミット mock-withdraw-commit').wait_for()
   assert not errors,errors
   history_context.close()
   manual_context,manual_page=teacher_context()
