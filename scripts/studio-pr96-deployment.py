@@ -115,7 +115,7 @@ def snapshot(client):
     return function, service, deployed, function_iam, run_iam
 
 
-def matching_runtime(state, expected_revision=None):
+def matching_runtime(state, expected_revision=None, *, expected_model='gemini-3.8-flash'):
     function, service, revision, _, run_iam = state
     revision_name = revision['name'].rsplit('/', 1)[-1]
     config = function.get('serviceConfig', {})
@@ -138,7 +138,7 @@ def matching_runtime(state, expected_revision=None):
     cors_ok = 'https://f9-fish.github.io' in {value.strip().rstrip('/') for value in origin_values.split(',')}
     refs = {name: bool(env.get(name, {}).get('valueSource', {}).get('secretKeyRef'))
             for name in ('STUDIO_GEMINI_API_KEY', 'STUDIO_GITHUB_TOKEN')}
-    if model != 'gemini-3.8-flash' or not cors_ok or not all(refs.values()):
+    if model != expected_model or not cors_ok or not all(refs.values()):
         raise Stop('モデル・PagesのCORS・既存のSecret参照が想定と一致しません')
     public_invoker = any(entry.get('role') == 'roles/run.invoker' and not entry.get('condition') and
                          'allUsers' in entry.get('members', []) for entry in run_iam.get('bindings', []))
