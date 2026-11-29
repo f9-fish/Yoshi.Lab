@@ -450,3 +450,17 @@ test('deadline while backing off prevents a further Gemini request',async()=>{
  assert.equal(h.logs[0].outcome,'deadline');
  assert.deepEqual([...liveTimers],[]);
 });
+
+test('PR 113 never retries other HTTP statuses or a transport failure',async()=>{
+ for(const status of [400,401,403,404,500,502,504]){
+  const h=harness({geminiResponse:()=>new Response(null,{status})});
+  assert.equal((await h.send('generate')).code,502);
+  assert.equal(h.calls.length,1);
+  assert.deepEqual(h.logs[0].attemptStatuses,[status]);
+  assert.equal(h.logs[0].retryStop,'status_not_retryable');
+ }
+ const transport=harness({geminiResponse:()=>{throw new TypeError('mock connection failure')}});
+ assert.equal((await transport.send('generate')).code,500);
+ assert.equal(transport.calls.length,1);
+ assert.doesNotMatch(JSON.stringify(transport.logs),/mock connection failure/);
+});
