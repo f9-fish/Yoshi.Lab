@@ -13,6 +13,8 @@ on:
       - 'writing.html'
       - 'studio-config.js'
       - 'scripts/studio-gemini-comparison.cjs'
+      - 'scripts/studio-gemini36-rollout.py'
+      - 'tests/studio-gemini36-rollout.py'
       - 'tests/studio-gemini-comparison.test.cjs'
       - 'scripts/studio-publication-audit.cjs'
       - 'tests/studio-publication-audit.test.cjs'
@@ -47,6 +49,7 @@ jobs:
           node-version: '22'
       - run: node --test studio-functions/tests/*.test.cjs tests/studio-gemini-comparison.test.cjs tests/studio-publication-audit.test.cjs tests/studio-practice-integration.test.cjs
       - run: python3 tests/studio-master-runtime-check.py
+      - run: python3 tests/studio-gemini36-rollout.py
       - run: python3 tests/studio-publication-runtime-preflight.py
       - run: python3 tests/studio-question-master-deployment.py
       - run: node --check studio-functions/index.js

@@ -38,14 +38,16 @@ test('explicit model setting is trimmed and used without substitution',async()=>
 test('missing generation model does not disable content preview',async()=>{const h=harness({model:''});assert.equal((await h.send('preview',{...input,questions:questions()})).code,200);});
 
 test('Gemini 3.8 Flash requests LOW only for a small batch and keeps the output and time caps', async () => {
- const model='gemini-3.8-flash',h=harness({model});
+ const model='gemini-3.8-flash';
+ const ten=Object.fromEntries(Object.entries(questions()).map(([type,rows])=>[type,[rows[0],{...rows[0],question:'Second: '+rows[0].question}]]));
+ const h=harness({model,geminiResponse:()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions:ten})}]}}]}))});
  assert.equal((await h.send('generate',{...input,count:2})).code,200);
  const request=JSON.parse(h.calls[0].opts.body);
  assert.deepEqual(request.generationConfig,{
   temperature:0.35,responseMimeType:'application/json',maxOutputTokens:8192,
   thinkingConfig:{thinkingLevel:'LOW',includeThoughts:false},
  });
- assert.match(request.contents[0].parts[0].text,/Each array should have up to 2/);
+ assert.match(request.contents[0].parts[0].text,/Each array should have exactly 2/);
  assert.equal(h.logs[0].timeoutMs,55000);
  assert.equal(h.logs[0].profile,'low');
  for(const [chosen,count] of [[model,3],['gemini-other',2]]){
@@ -522,4 +524,55 @@ test('diagnostic comparison fixture uses the same body as Studio production gene
  const h=harness({model:'gemini-3.8-flash'});
  await h.send('generate',FIXTURE);
  assert.deepEqual(JSON.parse(h.calls[0].opts.body),payload());
+});
+
+test('3.6 Flash fills a single missing discussion within one request and charges a single success',async()=>{
+ const base=questions();
+ delete base.trueFalse;
+ base.idiom=[{question:'due to',answer:'理由',translation:'原因を示す'}];
+ const supplement={...base.discussion[0],question:'What would you do instead?'};
+ for(const [type,rows] of Object.entries(base))if(type!=='discussion')rows.push({...rows[0],question:'Second: '+rows[0].question});
+ let calls=0;
+ const h=harness({model:'gemini-3.6-flash',geminiResponse(options){
+  const request=JSON.parse(options.body);
+  assert.equal(request.generationConfig.thinkingConfig.thinkingLevel,'LOW');
+  assert.match(request.contents[0].parts[0].text,calls?/exactly one item in discussion/:/exactly 2/);
+  const generated=calls++?{vocabulary:[],idiom:[],cloze:[],qa:[],discussion:[supplement]}:base;
+  return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions:generated})}]}}]}));
+ }});
+ const result=await h.send('generate',{...input,practiceFormat:2,count:2});
+ assert.equal(result.code,200);
+ assert.equal(Object.values(result.data.questions).flat().length,10);
+ assert.equal(result.data.quota.successRemaining,9);
+ assert.equal(result.data.quota.requestsRemaining,19);
+ assert.equal(calls,2);
+ assert.equal(h.calls[0].opts.signal,h.calls[1].opts.signal);
+ assert.ok(h.calls.every(call=>call.url.includes('/gemini-3.6-flash:')));
+});
+
+test('a late or unsuccessful completion releases the success slot and returns no draft',async()=>{
+ for(const completion of ['late','incomplete','unavailable']){
+  const base=questions();
+  delete base.trueFalse;
+  base.idiom=[{question:'due to',answer:'理由',translation:'原因を示す'}];
+  for(const [type,rows] of Object.entries(base))if(type!=='discussion')rows.push({...rows[0],question:'Second: '+rows[0].question});
+  const clock=retryClock();
+  let calls=0;
+  const h=harness({clock,model:'gemini-3.6-flash',masterConfig:{
+   STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'configured-test-sheet',
+  },geminiResponse(){
+   const first=calls++===0;
+   if(first&&completion==='late')clock.advance(36000);
+   if(!first&&completion==='unavailable')return new Response(null,{status:503});
+   return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions:base})}]}}]}));
+  }});
+  const result=await h.send('generate',{...input,practiceFormat:2,count:2});
+  assert.equal(result.code,502);
+  assert.equal(result.data.questions,undefined);
+  assert.equal(result.data.sharedDraft,undefined);
+  assert.equal(result.data.quota.successRemaining,10);
+  assert.equal(result.data.quota.requestsRemaining,19);
+  assert.equal(calls,completion==='late'?1:2);
+  assert.ok(h.calls.every(call=>call.url.includes('generativelanguage')));
+ }
 });
