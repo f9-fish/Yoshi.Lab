@@ -1,7 +1,10 @@
+from contextlib import ExitStack, redirect_stdout
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
 import io
+import json
+import tempfile
 from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
@@ -114,6 +117,81 @@ class PublicationPreflight(unittest.TestCase):
         self.assertEqual(preflight.plan_update(planned, previous, target, release), ('issue124', [], planned))
         with self.assertRaises(preflight.studio.Stop):
             preflight.plan_update(archive, previous, {**target, 'studio-core.cjs': b'drift'}, release)
+
+    def test_staged_main_rejects_missing_merge_and_unreviewed_runtime_tree(self):
+        p = preflight
+        p.verify_staged_main(p.PHASE2_MERGE)
+        with self.assertRaisesRegex(p.studio.Stop, '#125'):
+            p.verify_staged_main(p.PHASE1_MERGE)
+        main = p.studio.command('git','rev-parse','origin/main').decode().strip()
+        tree = p.runtime_tree
+        with patch.object(p,'runtime_tree',side_effect=lambda ref:
+                {**tree(ref), b'unreviewed.cjs': b'unreviewed blob'} if ref==main else tree(ref)):
+            with self.assertRaisesRegex(p.studio.Stop, 'レビュー済みPhase 2'):
+                p.verify_staged_main(main)
+
+    def test_staged_cli_sequence_approval_and_reverse_rollback(self):
+        p = preflight
+        files = (*p.question.FILES,*p.ISSUE122.common)
+        original = zip_bytes({**p.runtime.source_at(p.ISSUE122.before,files),'untouched':b'extra'})
+        deployed = original
+        revision = 12
+        archives = {revision: original}
+
+        def fetch_archive(client, fn):
+            return archives[int(fn['buildConfig']['sourceProvenance']['resolvedStorageSource']['generation'])]
+
+        def state(client):
+            return [{'buildConfig':{'sourceProvenance':{'resolvedStorageSource':{'generation':str(revision)}}}},
+                    {}, {'timeout':'90s'}]
+
+        def submit(client, planned):
+            nonlocal deployed, revision
+            deployed = planned
+            revision += 1
+            archives[revision] = planned
+
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as stack:
+            for name, replace in {
+                'Client': Mock(), 'snapshot': state, 'source_archive': fetch_archive, 'submit': Mock(side_effect=submit),
+                'matching_runtime': lambda *args, **kwargs: {'revision':str(revision),'model':'gemini-3.6-flash',
+                    'timeoutSeconds':90,'trafficPercent':100},
+                'config_projection': lambda _: {'secrets':'unchanged'},
+            }.items():
+                stack.enter_context(patch.object(p.studio,name,replace))
+            stack.enter_context(patch.object(p,'fetch_main',return_value=p.PHASE2_MERGE))
+            stack.enter_context(patch.object(p,'connection_status',return_value={}))
+
+            def run(number, *args):
+                output = io.StringIO()
+                with patch('sys.argv',['preflight','--issue-'+str(number),'--receipt',str(Path(tmp)/str(number)),*args]), redirect_stdout(output):
+                    p.main()
+                return [json.loads(line) for line in output.getvalue().splitlines()]
+
+            with self.assertRaisesRegex(p.studio.Stop,'稼働ソース'):
+                run(124)
+            for number in (122,124):
+                check, = run(number)
+                self.assertEqual(check['runtimeSource'],f'pre-issue{number}')
+                with self.assertRaisesRegex(p.studio.Stop,'照合値'):
+                    run(number,'--apply-approved','0'*64)
+                self.assertFalse((Path(tmp)/str(number)).exists())
+                applied = run(number,'--apply-approved',check['preflightSha256'])
+                self.assertTrue(applied[1]['sourceMatches'])
+                self.assertTrue(applied[2]['publishedFileUnchanged'])
+                again, = run(number,'--apply-approved',check['preflightSha256'])
+                self.assertTrue(again[f'issue{number}Deployed'])
+                self.assertEqual(again['sourceChanges'],[])
+            self.assertEqual(p.runtime.zip_contents(deployed),
+                             {**p.runtime.source_at(p.PHASE2_MERGE,files),'untouched':b'extra'})
+            with self.assertRaisesRegex(p.studio.Stop,'稼働ソース'):
+                run(122,'rollback')
+            for number in (124,122):
+                rollback, = run(number,'rollback')
+                restored = run(number,'rollback','--apply-approved',rollback['preflightSha256'])
+                self.assertTrue(restored[1]['sourceMatches'])
+            self.assertEqual(deployed,original)
+            self.assertEqual(p.studio.submit.call_count,4)
 
     def test_pr113_checks_existing_run_and_function_deadlines(self):
         preflight.check_generation_headroom((None,None,{'timeout':'90s'}),{'timeoutSeconds':90})
