@@ -13,6 +13,7 @@ on:
       - 'writing.html'
       - 'studio-config.js'
       - 'scripts/studio-gemini-comparison.cjs'
+      - 'scripts/studio-question-tab-migration.cjs'
       - 'scripts/studio-gemini36-rollout.py'
       - 'tests/studio-gemini36-rollout.py'
       - 'tests/studio-gemini-comparison.test.cjs'

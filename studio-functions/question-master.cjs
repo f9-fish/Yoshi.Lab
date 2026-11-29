@@ -9,7 +9,20 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{1
 const fail = (status,message) => Object.assign(new Error(message),{status});
 const hash = data => createHash('sha256').update(data).digest('hex');
 const numericId = key => parseInt(hash(key).slice(0,8),16)%2147483647+1;
-const sheetTitle = id => 'batch_'+id.replaceAll('-','_');
+const legacyTitle=/^batch_([a-f0-9_]{36})$/;
+const titlePart=(value,prefix)=>value.normalize('NFKC').trim()
+ .replace(new RegExp('^'+prefix+'(?=\\s|[0-9])','i'),'').trim()
+ .replace(/[^\p{L}\p{N}_-]+/gu,'_').replace(/^_+|_+$/g,'')||'NA';
+const batchTitle=(subject,lesson,part)=>subject+'_Lesson'+titlePart(lesson,'Lesson')+'_Part'+titlePart(part,'Part');
+function availableTitle(base,titles){
+ const used=new Set(titles.map(title=>title.toLowerCase()));
+ for(let n=1;n<=used.size+1;n++){
+  const suffix=n===1?'':'_'+String(n).padStart(2,'0');
+  const candidate=base.slice(0,100-suffix.length).replace(/[\uD800-\uDBFF]$/,'')+suffix;
+  if(!used.has(candidate.toLowerCase()))return candidate;
+ }
+ throw fail(409,'利用できるタブ名を確認できません');
+}
 const rowData = rows => rows.map(row=>({values:row.map(stringValue=>({userEnteredValue:{stringValue}}))}));
 
 function prepareBatch(body,uid,now) {
@@ -27,7 +40,7 @@ function prepareBatch(body,uid,now) {
  ]));
  const sourceRow=['1',batchId,batchId+':source',subject,lesson,part,'source',body.source,'','',
   '', '',now,now,uid,sourceHash,'','','1',fingerprint];
- return {batchId,title:sheetTitle(batchId),fingerprint,rows,sourceRow};
+ return {batchId,title:batchTitle(subject,lesson,part),fingerprint,rows,sourceRow};
 }
 
 function validSavedBatch(values,batch) {
@@ -91,28 +104,75 @@ async function checkQuestionMaster(options) {
  }
 }
 
+async function sheetProperties(request){
+ const response=await request('?fields=sheets(properties(sheetId,title,sheetType,gridProperties(rowCount,columnCount)))');
+ if(!response.ok)throw fail(502,'問題マスターのタブ情報を取得できません');
+ const {sheets=[]}=await response.json();
+ return sheets.map(item=>item.properties).filter(sheet=>Number.isInteger(sheet?.sheetId)&&typeof sheet.title==='string');
+}
+
+async function valuesById(request,sheets){
+ if(!sheets.length)return new Map();
+ const dataFilters=sheets.map(sheet=>({gridRange:{sheetId:sheet.sheetId,
+  endRowIndex:Math.min(sheet.gridProperties?.rowCount||103,103),
+  endColumnIndex:Math.min(sheet.gridProperties?.columnCount||HEADER.length,HEADER.length)}}));
+ const response=await request('/values:batchGetByDataFilter',{dataFilters,majorDimension:'ROWS'});
+ if(!response.ok)throw fail(502,'問題マスターのバッチを取得できません');
+ const {valueRanges}=await response.json();
+ if(!Array.isArray(valueRanges))throw fail(502,'問題マスターの応答形式が不正です');
+ const allowed=new Set(sheets.map(sheet=>sheet.sheetId)), rows=new Map();
+ for(const range of valueRanges){
+  const filters=range.dataFilters;
+  const id=filters?.[0]?.gridRange?.sheetId;
+  if(filters?.length!==1||!allowed.has(id)||rows.has(id))
+   throw fail(502,'問題マスターのタブIDが応答と一致しません');
+  rows.set(id,range.valueRange?.values);
+ }
+ return rows;
+}
+
+function managedBatch(values,sheetId){
+ const rows=Array.isArray(values)?values.slice(1):[];
+ const first=rows[0], id=first?.[1];
+ if(!Array.isArray(first)||rows.length>101||JSON.stringify(values[0])!==JSON.stringify(HEADER)||
+    !UUID.test(id)||numericId(id)!==sheetId||!TYPES.includes(first[6])||
+    !['英C','論表'].includes(first[3])||!first[4]||!first[5]||
+    rows.some((row,i)=>!Array.isArray(row)||row.length!==HEADER.length||row.some(cell=>typeof cell!=='string')||row[0]!=='1'||row[1]!==id||
+     row[3]!==first[3]||row[4]!==first[4]||row[5]!==first[5]||
+     !(TYPES.includes(row[6])||(i===rows.length-1&&row[6]==='source'))))
+  return null;
+ return rows;
+}
+
 async function saveBatch(body,uid,options) {
  const batch=prepareBatch(body,uid,new Date().toISOString());
  try{
   const request=await authenticatedSheets(options);
-  const path='/values/'+encodeURIComponent("'"+batch.title+"'!A:T");
   const sheetId=numericId(batch.batchId);
   const rows=rowData([HEADER,...batch.rows,batch.sourceRow]);
-  // The unique tab and its complete contents are created atomically in one request.
-  let write;
-  try{
-   write=await request(':batchUpdate',{requests:[
-    {addSheet:{properties:{sheetId,title:batch.title,gridProperties:{rowCount:batch.rows.length+3,columnCount:HEADER.length}}}},
-    {updateCells:{start:{sheetId,rowIndex:0,columnIndex:0},rows,fields:'userEnteredValue'}}
-   ]});
-  }catch{/* A lost response may follow a successful commit. Verify by reading. */}
-  const verification=await request(path);
-  if(verification.ok){
-   const {values}=await verification.json();
-   if(!validSavedBatch(values,batch))throw fail(409,'同じバッチIDの保存内容が一致しません。管理者に確認してください');
-   return {batchId:batch.batchId,savedCount:batch.rows.length,status:'要確認'};
+  let sheets=await sheetProperties(request);
+  for(let attempt=0;attempt<=3;attempt++){
+   const found=sheets.find(sheet=>sheet.sheetId===sheetId);
+   if(found){
+    const values=(await valuesById(request,[found])).get(sheetId);
+    if(!managedBatch(values,sheetId)||!validSavedBatch(values,batch))
+     throw fail(409,'同じバッチIDの保存内容が一致しません。管理者に確認してください');
+    return {batchId:batch.batchId,savedCount:batch.rows.length,status:'要確認'};
+   }
+   if(attempt===3)break;
+   const title=availableTitle(batch.title,sheets.map(sheet=>sheet.title));
+   let write;
+   try{
+    write=await request(':batchUpdate',{requests:[
+     {addSheet:{properties:{sheetId,title,gridProperties:{rowCount:batch.rows.length+3,columnCount:HEADER.length}}}},
+     {updateCells:{start:{sheetId,rowIndex:0,columnIndex:0},rows,fields:'userEnteredValue'}}
+    ]});
+   }catch{/* Verify by immutable ID if the write response was lost. */}
+   if(write?.status===403)throw fail(502,'問題マスターへの編集権限を確認してください');
+   sheets=await sheetProperties(request);
+   if(!sheets.some(sheet=>sheet.sheetId===sheetId)&&
+      !([400,409].includes(write?.status)&&sheets.some(sheet=>sheet.title.toLowerCase()===title.toLowerCase())))break;
   }
-  if(write?.status===403||verification.status===403)throw fail(502,'問題マスターへの編集権限を確認してください');
   throw fail(502,'全問の保存を確認できませんでした。同じバッチを再試行してください');
  }catch(error){
   if(error.status)throw error;
@@ -120,35 +180,34 @@ async function saveBatch(body,uid,options) {
  }
 }
 
+function cursorId(cursor){
+ if(!cursor)return Infinity;
+ if(/^id:[0-9]{1,10}$/.test(cursor)){
+  const id=Number(cursor.slice(3));
+  if(id>0&&id<=2147483647)return id;
+ }
+ const legacy=legacyTitle.exec(cursor)?.[1].replaceAll('_','-');
+ if(legacy&&UUID.test(legacy))return numericId(legacy);
+ throw fail(400,'履歴の検索条件が不正です');
+}
+
 async function searchBatches(body,options) {
  const {subject='',lesson='',part='',type='',status='',date='',cursor=''}=body;
  if([subject,lesson,part,type,status,date,cursor].some(value=>typeof value!=='string'||value.length>80)||
     (subject&&!['英C','論表'].includes(subject))||(type&&!TYPES.includes(type))||
-    (status&&!['要確認','承認済','公開済'].includes(status))||(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date))||
-    (cursor&&!/^batch_[a-f0-9_]{36}$/.test(cursor)))throw fail(400,'履歴の検索条件が不正です');
+    (status&&!['要確認','承認済','公開済'].includes(status))||(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date)))throw fail(400,'履歴の検索条件が不正です');
+ const previous=cursorId(cursor);
  try{
-  const request=await authenticatedSheets(options);
-  const metadata=await request('?fields=sheets(properties(title,index))');
-  if(!metadata.ok)throw fail(502,'問題マスターの履歴を取得できません');
-  const {sheets=[]}=await metadata.json();
-  const titles=sheets.map(s=>s.properties).filter(p=>/^batch_[a-f0-9_]{36}$/.test(p.title))
-   .sort((a,b)=>b.index-a.index).map(p=>p.title);
-  const previous=cursor?titles.indexOf(cursor):-1;
-  if(cursor&&previous<0)throw fail(409,'履歴が変わりました。最初から検索してください');
-  const candidates=titles.slice(previous+1,previous+9);
-  if(!candidates.length)return {batches:[],nextCursor:null};
-  const ranges=new URLSearchParams(candidates.map(title=>['ranges',"'"+title+"'!A:T"]));
-  const response=await request('/values:batchGet?'+ranges);
-  if(!response.ok)throw fail(502,'問題マスターの履歴を取得できません');
-  const {valueRanges}=await response.json();
-  if(valueRanges?.length!==candidates.length)throw fail(502,'履歴の保存形式を確認できません');
+  const request=await authenticatedSheets(options,true);
+  const candidates=(await sheetProperties(request)).filter(sheet=>sheet.sheetId>0&&sheet.sheetId<previous&&
+   (!sheet.sheetType||sheet.sheetType==='GRID')).sort((a,b)=>b.sheetId-a.sheetId);
+  const page=candidates.slice(0,8);
+  const values=await valuesById(request,page);
   const batches=[];
-  for(const [i,range] of valueRanges.entries()){
-   const rows=range.values;
-   if(!Array.isArray(rows)||rows.length<2||rows.length>102||JSON.stringify(rows[0])!==JSON.stringify(HEADER)||
-      rows.slice(1).some(row=>row.length!==HEADER.length||row[0]!=='1'||!UUID.test(row[1])||
-       'batch_'+row[1].replaceAll('-','_')!==candidates[i]))
-    throw fail(502,'履歴の保存形式を確認できません');
+  for(const sheet of page){
+   const managed=managedBatch(values.get(sheet.sheetId),sheet.sheetId);
+   if(!managed)continue;
+   const rows=[HEADER,...managed];
    const [,batchId,,savedSubject,savedLesson,savedPart]=rows[1];
    const createdAt=rows[1][12];
    if((subject&&subject!==savedSubject)||(lesson&&lesson!==savedLesson)||(part&&part!==savedPart)||
@@ -160,7 +219,7 @@ async function searchBatches(body,options) {
    }));
    if(items.length)batches.push({batchId,subject:savedSubject,lesson:savedLesson,part:savedPart,createdAt,items,source,version:Number(rows[1][18]),pending:rows.slice(1).some(row=>row[16].startsWith('pending:'))});
   }
-  return {batches,nextCursor:titles.length>previous+1+candidates.length?candidates.at(-1):null};
+  return {batches,nextCursor:candidates.length>page.length?'id:'+page.at(-1).sheetId:null};
  }catch(error){
   if(error.status)throw error;
   throw fail(502,'問題マスターの履歴に接続できません');
@@ -205,15 +264,12 @@ async function updateQuestion(body,options) {
 }
 
 async function readRows(request,batchId) {
-  const path='/values/'+encodeURIComponent("'"+sheetTitle(batchId)+"'!A:T");
-  const response=await request(path);
-  if(!response.ok)throw fail(response.status===400?404:502,'変更対象のバッチを取得できません');
-  const {values}=await response.json();
-  if(!Array.isArray(values)||values.length<2||values.length>102||JSON.stringify(values[0])!==JSON.stringify(HEADER)||
-   values.slice(1).some((row,i)=>row.length!==HEADER.length||row[0]!=='1'||row[1]!==batchId||
-    !(TYPES.includes(row[6])||(i===values.length-2&&row[6]==='source'))))
-   throw fail(502,'バッチの保存形式を確認できません');
-  return values.slice(1).filter(row=>row[6]!=='source');
+ const sheetId=numericId(batchId);
+ const sheet=(await sheetProperties(request)).find(item=>item.sheetId===sheetId);
+ if(!sheet)throw fail(404,'変更対象のバッチを取得できません');
+ const rows=managedBatch((await valuesById(request,[sheet])).get(sheetId),sheetId);
+ if(!rows||rows[0][1]!==batchId)throw fail(502,'バッチの保存形式を確認できません');
+ return rows.filter(row=>row[6]!=='source');
 }
 
 async function writeRows(request,batchId,version,rows) {
@@ -286,4 +342,4 @@ async function managedPublication(body,options,preview,selectQuestions) {
  }
 }
 
-module.exports={HEADER,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication};
+module.exports={HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication};

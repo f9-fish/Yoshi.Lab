@@ -2,6 +2,9 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const core=require('../studio-core.cjs');
 const master=require('../textbook-master.cjs');
+const {numericId}=require('../question-master.cjs');
+const sheetMetadata=(batchId,title)=>({sheets:[{properties:{sheetId:numericId(batchId),title}}]});
+const sheetValues=(opts,values)=>({valueRanges:JSON.parse(opts.body).dataFilters.map(filter=>({dataFilters:[filter],valueRange:{values}}))});
 const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'海'}],cloze:[{question:'We (protect) the ocean.',answer:'私たちは海を守る。',translation:'protectは守る'}],qa:[{question:'What do we protect?',answer:'The ocean.',translation:'何を守りますか'}],trueFalse:[{question:'We protect the ocean.',answer:'True',translation:'海を守る'}],discussion:[{question:'How can you help?',answer:'I collect rubbish.',translation:'どう協力できますか'}]});
 const input={subject:'英C',lesson:'TEST',part:'1',source:'We protect the ocean.',count:1};
 function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,clock,masterConfig={},masterResponse}={}){
@@ -186,10 +189,9 @@ test('separate save atomically stores all ten generated questions and verifies r
     cells=update.updateCells.rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue));
     throw Error('response lost after commit');
    }
-   if(url.includes('?fields='))return {ok:true,json:async()=>({sheets:[{properties:{title:'batch_'+batchId.replaceAll('-','_'),index:1}}]})};
-   if(url.includes(':batchGet'))return {ok:true,json:async()=>({valueRanges:[{values:cells}]})};
-   assert.equal(opts.method,'GET');
-   return {ok:true,json:async()=>({values:cells})};
+   if(url.includes('?fields='))return {ok:true,json:async()=>cells?sheetMetadata(batchId,'任意の改名済みタブ'):{sheets:[]}};
+   assert.ok(url.endsWith('/values:batchGetByDataFilter'));
+   return {ok:true,json:async()=>sheetValues(opts,cells)};
   }});
  const generated=await h.send('generate',{...input,count:2});
  assert.equal(generated.code,200);
@@ -224,6 +226,7 @@ test('question master saves fail closed for unauthorized teachers, permission an
  for(const reply of [()=>({ok:false,status:403}),()=>{throw new DOMException('timeout','TimeoutError')}]){
   const h=harness({masterConfig:config,masterResponse(url){
    if(url.includes('iamcredentials'))return {ok:true,json:async()=>({accessToken:'writer-secret-response'})};
+   if(url.includes('?fields='))return {ok:true,json:async()=>({sheets:[]})};
    return reply();
   }});
   const saved=await h.send('question-master/save',data);
@@ -250,7 +253,9 @@ for(const replacing of [false,true])test('managed publication preserves other gr
   masterConfig:config,
   masterResponse(url,opts){
    if(url.includes('iamcredentials'))return reply({accessToken:'writer-token'});
-   if(!url.endsWith(':batchUpdate'))return reply({values:rows});
+   if(url.includes('?fields='))return reply(rows?sheetMetadata(batchId,'改名済みの旧バッチ'):{sheets:[]});
+   if(url.endsWith('/values:batchGetByDataFilter'))return reply(sheetValues(opts,rows));
+   assert.ok(url.endsWith(':batchUpdate'));
    const [guard,update]=JSON.parse(opts.body).requests;
    const changed=update.updateCells.rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue));
    if(guard.addSheet){rows=changed;return reply({});}
@@ -284,7 +289,7 @@ for(const replacing of [false,true])test('managed publication preserves other gr
  assert.equal((await h.send('question-master/update',{batchId,questionId:first,version:2,operation:'approve'})).code,200);
  const beforePreview=h.calls.length;
  const preview=await h.send('preview',{batchId,version:3});
- assert.ok(h.calls.slice(beforePreview).every(({url,opts})=>opts.method==='GET'||url.includes('iamcredentials')));
+ assert.ok(h.calls.slice(beforePreview).every(({url,opts})=>opts.method==='GET'||url.includes('iamcredentials')||url.endsWith('/values:batchGetByDataFilter')));
  assert.equal(preview.data.slot,'英C / Lesson 8 / Part 1');
  assert.equal(preview.code,200);
  assert.equal(preview.data.newCount,1);

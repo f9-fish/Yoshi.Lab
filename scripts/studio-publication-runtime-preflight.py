@@ -24,14 +24,17 @@ class Release:
     files: frozenset
     pages: tuple = ()
     added: tuple = ()
+    common: tuple = ()
+    model: str = 'gemini-3.8-flash'
+    issue: bool = False
 
     @property
     def baseline(self):
-        return f'pre-pr{self.number}'
+        return f'pre-{self.target}'
 
     @property
     def target(self):
-        return f'pr{self.number}'
+        return f'issue{self.number}' if self.issue else f'pr{self.number}'
 
 
 PR108 = Release(108, 'fe321dcb39f71364b5489123c9763826f11c2717',
@@ -46,6 +49,9 @@ PR113 = Release(113, '983e3fc78fc7cfa37ab8fe0958cc6c3f7fb31635',
 PR116 = Release(116, '338055c232bc63f735032d43bcce69e4069bff5b',
                 '302d5daecf9efae2a619b0a7ef66706479a8c97d',
                 frozenset({'index.js','generation-quota.cjs'}), ('teacher-studio.html',), ('generation-quota.cjs',))
+ISSUE120 = Release(120, '3635bc7c931700ab1dda8715f629240617ecb08b', 'HEAD',
+                   frozenset({'question-master.cjs'}), common=('generation-quota.cjs',),
+                   model='gemini-3.6-flash', issue=True)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
 
@@ -53,7 +59,7 @@ def plan_update(archive, previous, reviewed, release=PR108):
     if {name for name in reviewed if reviewed[name] != previous.get(name)} != release.files:
         raise studio.Stop(f'PR #{release.number} の実行ソース差分が想定と一致しません')
     return question.source_plan(archive,{release.baseline:previous,release.target:reviewed},reviewed,
-                                allowed_changes=release.files,source_files=(*question.FILES,*release.added))
+                                allowed_changes=release.files,source_files=(*question.FILES,*release.common,*release.added))
 
 
 def connection_status(state):
@@ -108,27 +114,35 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase',choices=('check','rollback'),nargs='?',default='check')
     parser.add_argument('--apply-approved',metavar='PREFLIGHT_SHA256')
-    parser.add_argument('--pr',type=int,choices=RELEASES,default=108)
+    release_arg=parser.add_mutually_exclusive_group()
+    release_arg.add_argument('--pr',type=int,choices=RELEASES,default=108)
+    release_arg.add_argument('--issue-120',action='store_true')
     parser.add_argument('--receipt',type=Path)
+    parser.add_argument('--question-master-sheet-id')
     parser.add_argument('--generation-paused-since',metavar='YYYY-MM-DDTHH:MM:SSZ',
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
-    release = RELEASES[args.pr]
-    receipt_path = args.receipt or Path(f'studio-pr{release.number}-before.json')
+    release = ISSUE120 if args.issue_120 else RELEASES[args.pr]
+    receipt_path = args.receipt or Path(f'studio-{release.target}-before.json')
     if args.apply_approved is not None and not re.fullmatch(r'[a-f0-9]{64}',args.apply_approved):
         raise studio.Stop('読み取り専用の事前確認で得た照合値を指定してください')
     studio.command('git','fetch','--quiet','origin','+refs/heads/main:refs/remotes/origin/main')
-    previous = runtime.source_at(release.before,question.FILES)
-    source_files = (*question.FILES,*release.added)
+    previous = runtime.source_at(release.before,(*question.FILES,*release.common))
+    source_files = (*question.FILES,*release.common,*release.added)
     reviewed = runtime.source_at(release.after,source_files)
-    if runtime.source_at('origin/main',source_files) != reviewed:
-        raise studio.Stop(f'最新mainの実行ファイルに PR #{release.number} 以外の差分があります')
+    latest = runtime.source_at('origin/main',source_files)
+    merged = latest == reviewed
+    if not merged and not (release.issue and latest == previous):
+        raise studio.Stop('最新mainの実行ファイルに未確認の差分があります')
     client = studio.Client()
     original = studio.snapshot(client)
-    info = studio.matching_runtime(original)
-    if release in (PR113,PR116):
+    info = studio.matching_runtime(original,expected_model=release.model)
+    if release in (PR113,PR116,ISSUE120):
         check_generation_headroom(original,info)
     connections = connection_status(original)
+    if args.question_master_sheet_id is not None and (release!=ISSUE120 or
+        original[0].get('serviceConfig',{}).get('environmentVariables',{}).get(question.SHEET)!=args.question_master_sheet_id):
+        raise studio.Stop('改名対象が稼働関数の問題マスター設定と一致しません')
     archive = studio.source_archive(client,original[0])
     before = studio.config_projection(original)
     baseline, changes, planned = plan_update(archive,previous,reviewed,release)
@@ -141,9 +155,9 @@ def main():
     published_sha = studio.command('git','rev-parse',main_commit+':studio-content.json').decode().strip()
     fingerprint = studio.preflight_fingerprint([original,args.phase,release.number,published_sha],archive,planned)
     print(json.dumps({'revision':info['revision'],'phase':args.phase,'runtimeSource':baseline,
-        f'pr{release.number}Deployed':baseline==release.target,'sourceChanges':changes,'preflightSha256':fingerprint,
+        f'{release.target}Deployed':baseline==release.target,'sourceChanges':changes,'preflightSha256':fingerprint,
         'mainCommit':main_commit,'publishedFileSha':published_sha,
-        'pagesFiles':release.pages,
+        'pagesFiles':release.pages,'merged':merged,
         **({'generationDrainRequired':bool(changes),'runInvokerPublic':info['runInvokerPublic'],
             'invokerIamDisabled':info['invokerIamDisabled']} if release==PR116 else {}),
         'model':info['model'],'timeoutSeconds':info['timeoutSeconds'],'trafficPercent':info['trafficPercent'],
@@ -152,7 +166,7 @@ def main():
         return
     if release==PR116:
         require_generation_drain(args.generation_paused_since,info['timeoutSeconds'],datetime.now(timezone.utc))
-    if args.apply_approved != fingerprint or studio.snapshot(client) != original:
+    if not merged or args.apply_approved != fingerprint or studio.snapshot(client) != original:
         raise studio.Stop('照合値または稼働設定が変化しました。事前確認をやり直してください')
     if args.phase == 'check':
         source = original[0]['buildConfig']['sourceProvenance']['resolvedStorageSource']
@@ -164,7 +178,7 @@ def main():
             json.dump(receipt,file)
     studio.submit(client,planned)
     after = studio.snapshot(client)
-    ready = studio.matching_runtime(after)
+    ready = studio.matching_runtime(after,expected_model=release.model)
     settings = studio.config_projection(after)
     differences = sorted(name for name in before if before[name]!=settings[name])
     verified = question.content_hash(studio.source_archive(client,after[0]))==question.content_hash(planned)
