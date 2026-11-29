@@ -10,6 +10,7 @@ with sync_playwright() as p:
  for width in [390,1366]:
   context=browser.new_context(viewport={'width':width,'height':900});page=context.new_page();calls=[];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   shared=False; publication_fixture=False; saved=[]; retry_ids=[]
+  recovery_payloads=None; failures=[]
   def route(r):
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
@@ -19,7 +20,16 @@ with sync_playwright() as p:
     calls.append(u.path)
     if u.path=='/generate':
      counts=r.request.post_data_json['counts']
-     assert counts=={'vocabulary':2,'idiom':2,'cloze':2,'qa':2,'discussion':2}
+     if recovery_payloads is not None:
+      recovery_payloads.append(r.request.post_data_json)
+      if failures:
+       code=failures.pop(0)
+       if code=='network':r.abort();return
+       r.fulfill(status=code,json={'error':{
+        502:'AI生成サービスが応答しませんでした（HTTP 503）',504:'AIの応答がタイムアウトしました',
+       }[code],'quota':{'successRemaining':10,'requestsRemaining':20-len(recovery_payloads)}})
+       return
+     else:assert counts=={'vocabulary':2,'idiom':2,'cloze':2,'qa':2,'discussion':2}
      generated={k:[dict(questions.get(k,questions['vocabulary'])[0],question=questions.get(k,questions['vocabulary'])[0]['question']+(f' {i}' if i else '')) for i in range(n)] for k,n in counts.items()}
      generated['trueFalse']=[]
      r.fulfill(json={'questions':generated,**({'sharedDraft':True} if shared else {})})
@@ -193,5 +203,30 @@ with sync_playwright() as p:
   assert len(saved[-1]['questions']['qa'])==1
   assert not errors,errors
   manual_context.close()
+  shared=False
+  recovery_payloads=[];failures=[502,504,'network']
+  recovery_context,recovery_page=teacher_context()
+  recovery_page.locator('#lesson').fill('RETRY')
+  passage='First paragraph.\n\nSecond paragraph.'
+  recovery_page.locator('#source').fill(passage)
+  fields=recovery_page.locator('#categoryCounts input')
+  expected_counts=['1','0','3','2','0']
+  for field,value in zip(fields.all(),expected_counts):field.fill(value)
+  before=len(calls)
+  for message in ['一時的に応答できません','制限時間内に届きませんでした','通信が途切れました']:
+   recovery_page.locator('#generate').click()
+   recovery_page.get_by_text(message,exact=False).wait_for()
+   assert recovery_page.locator('#generate').inner_text()=='AIで再生成'
+   assert recovery_page.locator('#source').input_value()==passage
+   assert [field.input_value() for field in fields.all()]==expected_counts
+   assert recovery_page.locator('#review').is_hidden()
+   assert '成功枠 10 / 10' in recovery_page.locator('#generationQuota').inner_text()
+  assert calls[before:]==['/generate']*3
+  recovery_page.get_by_role('button',name='AIで再生成').click()
+  recovery_page.get_by_text('生成完了。',exact=False).wait_for()
+  assert recovery_page.locator('.question').count()==6
+  assert len(recovery_payloads)==4 and all(item==recovery_payloads[0] for item in recovery_payloads)
+  assert not errors,errors
+  recovery_context.close()
   print('PASS',width,'teacher auth, generation, edit, draft, publish cancel/confirm (mock), logout; student five types, subjects, filters, no XP writes',flush=True)
  browser.close()
