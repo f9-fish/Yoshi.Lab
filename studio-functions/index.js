@@ -146,28 +146,89 @@ const prompt=(input)=>[
  'PASSAGE BEGIN\n'+input.source+'\nPASSAGE END'
 ].join('\n');
 const generationTimeoutMs=55000;
+const generationRequestBudgetMs=80000;
+const maxGenerationAttempts=3;
+const minRetryBudgetMs=15000;
+const retryableGenerationStatuses=new Set([429,503]);
+function retryAfterMs(header){
+ if(typeof header!=='string'||!header.trim())return 0;
+ const value=header.trim();
+ if(/^\d+$/.test(value))return Number(value)*1000;
+ const date=Date.parse(value);
+ return Number.isFinite(date)?Math.max(0,date-Date.now()):0;
+}
+function waitForRetry(ms,signal){
+ return new Promise((resolve,reject)=>{
+  if(signal.aborted){reject(signal.reason);return}
+  const abort=()=>{clearTimeout(timer);reject(signal.reason)};
+  const timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve()},ms);
+  signal.addEventListener('abort',abort,{once:true});
+ });
+}
 const maxOutputTokens=8192;
 const usageFields=['promptTokenCount','candidatesTokenCount','thoughtsTokenCount','totalTokenCount'];
 const finishReasons=new Set(['STOP','MAX_TOKENS','SAFETY','RECITATION','BLOCKLIST','PROHIBITED_CONTENT','SPII','OTHER']);
-async function generate(input){
+async function generate(input,requestStarted){
  const url='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent';
  const lowThinking=model==='gemini-3.8-flash'&&input.count<=2;
  const generationConfig={temperature:0.35,responseMimeType:'application/json',maxOutputTokens,
   ...(lowThinking?{thinkingConfig:{thinkingLevel:'LOW',includeThoughts:false}}:{})};
- const started=Date.now(),elapsed=()=>Math.max(0,Date.now()-started);
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),generationTimeoutMs);
+ const started=performance.now(),elapsed=()=>Math.floor(performance.now()-started);
+ const budgetMs=Math.min(generationTimeoutMs,Math.floor(generationRequestBudgetMs-(started-requestStarted)));
+ const remaining=()=>budgetMs-(performance.now()-started);
+ const controller=new AbortController();
+ const timeout=budgetMs>0?setTimeout(()=>controller.abort(),budgetMs):null;
  const timing={event:'studio_gemini_generation',stage:'headers',outcome:'error',
-  profile:lowThinking?'low':'default',requestedPerType:input.count,timeoutMs:generationTimeoutMs,maxOutputTokens};
+  profile:lowThinking?'low':'default',requestedPerType:input.count,timeoutMs:Math.max(0,budgetMs),maxOutputTokens,
+  attempts:0,attemptStatuses:[],retryDelaysMs:[]};
+ const checkDeadline=()=>{
+  if(remaining()<=0&&!controller.signal.aborted)controller.abort();
+  controller.signal.throwIfAborted();
+ };
  try{
-  const r=await fetch(url,{method:'POST',signal:controller.signal,
+  checkDeadline();
+  const request={
+   method:'POST',signal:controller.signal,
    headers:{'Content-Type':'application/json','x-goog-api-key':geminiKey.value()},
-   body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt(input)}]}],generationConfig})});
-  timing.headersMs=elapsed();
-  if(Number.isInteger(r.status))timing.upstreamStatus=r.status;
-  if(!r.ok){timing.outcome='upstream_http_error';throw fail(502,'AI生成サービスが応答しませんでした（HTTP '+r.status+'）')}
+   body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt(input)}]}],generationConfig})
+  };
+  let r;
+  for(let attempt=1;attempt<=maxGenerationAttempts;attempt++){
+   timing.stage='headers';
+   checkDeadline();
+   timing.attempts=attempt;
+   delete timing.upstreamStatus;
+   delete timing.headersMs;
+   r=await fetch(url,request);
+   timing.headersMs=elapsed();
+   const status=Number.isInteger(r.status)?r.status:null;
+   timing.attemptStatuses.push(status);
+   if(status!==null)timing.upstreamStatus=status;
+   checkDeadline();
+   if(r.ok)break;
+   void r.body?.cancel().catch(()=>{});
+   if(!retryableGenerationStatuses.has(status)||attempt===maxGenerationAttempts){
+    timing.retryStop=retryableGenerationStatuses.has(status)?'attempt_limit':'status_not_retryable';
+    break;
+   }
+   const baseDelay=500*2**(attempt-1);
+   const delay=Math.max(Math.floor(baseDelay*(1+Math.random())),retryAfterMs(r.headers?.get('Retry-After')));
+   if(delay+minRetryBudgetMs>remaining()){
+    timing.retryStop='insufficient_budget';
+    break;
+   }
+   timing.stage='backoff';
+   timing.retryDelaysMs.push(delay);
+   await waitForRetry(delay,controller.signal);
+  }
+  if(!r.ok){
+   timing.outcome='upstream_http_error';
+   throw fail(502,'AI生成サービスが応答しませんでした（HTTP '+(timing.upstreamStatus??'不明')+'）');
+  }
   timing.stage='body';
   const payload=await r.json();
   timing.bodyReadyMs=elapsed();
+  checkDeadline();
   const candidate=payload.candidates?.[0];
   if(finishReasons.has(candidate?.finishReason))timing.finishReason=candidate.finishReason;
   for(const field of usageFields){
@@ -182,19 +243,21 @@ async function generate(input){
   const questions=checkQuestions(data.questions,{allowEmpty:false,requireAllTypes:true,generationTypes:input.practiceFormat===2?PRACTICE_TYPES:LEGACY_TYPES});
   if(input.practiceFormat===2&&questions.trueFalse.length)throw fail(502,'問題種別が指定と一致しません');
   if(input.practiceFormat!==2&&!questions.idiom.length)delete questions.idiom;
+  checkDeadline();
   timing.outcome='success';
   timing.questionCount=Object.values(questions).reduce((sum,items)=>sum+items.length,0);
   return {questions};
  }catch(error){
-  if(error.name==='AbortError'){timing.outcome='deadline';throw fail(504,'AIの応答がタイムアウトしました')}
+  if(controller.signal.aborted||error.name==='AbortError'){timing.outcome='deadline';throw fail(504,'AIの応答がタイムアウトしました')}
   throw error;
  }finally{
-  clearTimeout(timeout);
+  if(timeout!==null)clearTimeout(timeout);
   // Only fixed labels, timings and counts. Never include response or request content.
   console.info(JSON.stringify({...timing,elapsedMs:elapsed()}));
  }
 }
 exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubToken],memory:'512MiB',timeoutSeconds:90,invoker:'public'},async(req,res)=>{
+ const requestStarted=performance.now();
  if(!responseCors(req,res))return json(res,403,{error:'許可されていない送信元です'});
  if(req.method==='OPTIONS')return res.status(204).end();
  if(req.method!=='POST')return json(res,405,{error:'POSTのみ利用できます'});
@@ -255,7 +318,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
   if(action==='generate'){
    const input=checkInput(req.body);
    // Never log passages, tokens, model output or user emails.
-   const result=await generate(input);
+   const result=await generate(input,requestStarted);
    return json(res,200,shared?{...result,sharedDraft:true}:result);
   }
   if(action==='preview'){

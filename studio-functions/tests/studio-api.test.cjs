@@ -6,7 +6,7 @@ const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'�
 const input={subject:'英C',lesson:'TEST',part:'1',source:'We protect the ocean.',count:1};
 function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,clock,masterConfig={},masterResponse}={}){
  let handler;const calls=[],reads=[],logs=[];
- const ctx={exports:{},Buffer,AbortController,setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='firebase-admin/auth')return {getAuth:()=>({verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:p=>(reads.push(p),{get:async()=>({val:()=>teacher}),transaction:async()=>({committed:quota})})})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
+ const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='firebase-admin/auth')return {getAuth:()=>({verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:p=>(reads.push(p),{get:async()=>({val:()=>teacher}),transaction:async()=>({committed:quota})})})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
  if(model===null)delete ctx.process.env.STUDIO_GEMINI_MODEL;
  vm.runInNewContext(fs.readFileSync(require.resolve('../index.js'),'utf8'),ctx);
  return {calls,reads,logs,async send(action,body=input,{auth=true,origin='https://f9-fish.github.io',method='POST'}={}){const req={headers:{origin,...(auth?{authorization:'Bearer mock-token'}:{})},method,path:'/'+action,body,is:()=>true};let code=200,data;const res={set(){return this},status(c){code=c;return this},json(d){data=d;return this},end(){return this}};await handler(req,res);return {code,data};}};
@@ -15,7 +15,7 @@ test('studio API rejects unauthenticated, unverified, non-Google and non-teacher
 test('studio API checks CORS before auth or service access',async()=>{const h=harness();assert.equal((await h.send('generate',input,{origin:'https://invalid.example'})).code,403);assert.equal(h.reads.length,0);});
 test('studio API quota denial makes no Gemini call',async()=>{const h=harness({quota:false});assert.equal((await h.send('generate')).code,429);assert.equal(h.calls.length,0);});
 test('generation uses configured model and sends no UID to Gemini',async()=>{const h=harness();const result=await h.send('generate');assert.equal(result.code,200);assert.equal(Object.keys(result.data.questions).length,5);assert.match(h.calls[0].url,/gemini-configured-test-model/);assert.ok(!h.calls[0].opts.body.includes('teacher-test'));assert.ok(h.reads.includes('studioQuota/teacher-test/generate'));});
-test('generation failure returns error without publication',async()=>{const h=harness({geminiFail:true});assert.equal((await h.send('generate')).code,502);assert.equal(h.calls.length,1);});
+test('generation failure returns error without publication',async()=>{const h=harness({geminiResponse:()=>({ok:false,status:403})});assert.equal((await h.send('generate')).code,502);assert.equal(h.calls.length,1);});
 test('preview reads existing content without GitHub writes',async()=>{const h=harness();const r=await h.send('preview',{...input,questions:questions()});assert.equal(r.code,200);assert.equal(r.data.sha,'old');assert.ok(h.calls.every(c=>c.opts.method==='GET'));});
 test('stale publish confirmation refuses GitHub write',async()=>{const h=harness();assert.equal((await h.send('publish',{...input,questions:questions(),expectedSha:'stale'})).code,409);assert.ok(h.calls.every(c=>c.opts.method==='GET'));});
 test('mock publish writes only studio-content.json on main with expected SHA',async()=>{const h=harness();const r=await h.send('publish',{...input,questions:questions(),expectedSha:'old'});assert.equal(r.code,200);const put=h.calls.find(c=>c.opts.method==='PUT');assert.equal(put.url,'https://api.github.com/repos/f9-fish/Yoshi.Lab/contents/studio-content.json');const body=JSON.parse(put.opts.body);assert.equal(body.branch,'main');assert.equal(body.sha,'old');const content=JSON.parse(Buffer.from(body.content,'base64').toString());assert.equal(content[0].id,'TEST');});
@@ -42,7 +42,7 @@ test('Gemini 3.8 Flash requests LOW only for a small batch and keeps the output 
  }
 });
 
-test('distinguishes a local deadline before headers or during body from an upstream HTTP error without retry', async () => {
+test('distinguishes a local deadline before headers or during body from an upstream HTTP error', async () => {
  for(const stage of ['headers','body']){
   const callbacks=[]; let cleared;
   const pending=signal=>new Promise((_,reject)=>{
@@ -58,7 +58,7 @@ test('distinguishes a local deadline before headers or during body from an upstr
   assert.equal(h.logs[0].outcome,'deadline');
   assert.equal(h.logs[0].upstreamStatus,stage==='body'?200:undefined);
  }
- const upstream=harness({geminiFail:true});
+ const upstream=harness({geminiResponse:()=>({ok:false,status:503,headers:new Headers({'Retry-After':'60'})})});
  assert.equal((await upstream.send('generate')).code,502);
  assert.equal(upstream.logs[0].upstreamStatus,503);
  assert.equal(upstream.logs[0].outcome,'upstream_http_error');
@@ -356,4 +356,97 @@ test('practice format generates ten questions with separate words and idioms and
  assert.equal(result.data.questions.idiom.length,2);
  assert.deepEqual(result.data.questions.trueFalse,[]);
  assert.equal(Object.values(result.data.questions).flat().length,10);
+});
+
+function retryClock() {
+ let now=0, firstDeadline;
+ const delays=[];
+ return {
+  now:()=>now,advance:ms=>{now+=ms;},delays,
+  setTimeout(fn,ms){
+   if(!firstDeadline){firstDeadline=fn;return 1}
+   delays.push(ms);
+   queueMicrotask(()=>{now+=ms;fn()});
+   return 2;
+  },
+  clearTimeout(){},
+ };
+}
+
+test('503 and 429 retry within one generation, then return ten validated Practice items without Sheets writes',async()=>{
+ const clock=retryClock();
+ const kinds=questions();
+ delete kinds.trueFalse;
+ kinds.idiom=[{question:'due to',answer:'理由',translation:'原因の表現'}];
+ for(const rows of Object.values(kinds))rows.push({...rows[0],question:rows[0].question+' 2'});
+ const attempts=[new Response('sensitive upstream body',{status:503}),
+  new Response(null,{status:429,headers:{'Retry-After':'3'}}),
+  new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions:kinds})}]}}]}))];
+ const h=harness({clock,model:'gemini-3.8-flash',masterConfig:{
+  STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'independent-sheet-id-123456789',
+ },geminiResponse:()=>attempts.shift()});
+ const result=await h.send('generate',{...input,count:2,practiceFormat:2});
+ assert.equal(result.code,200);
+ assert.equal(Object.values(result.data.questions).flat().length,10);
+ assert.equal(result.data.sharedDraft,true);
+ assert.equal(h.calls.length,3);
+ assert.ok(h.calls.every(call=>call.url.includes('generativelanguage')&&call.opts===h.calls[0].opts));
+ assert.equal(h.reads.filter(path=>path==='studioQuota/teacher-test/generate').length,1);
+ assert.deepEqual(h.logs[0].attemptStatuses,[503,429,200]);
+ assert.ok(clock.delays[0]>=500&&clock.delays[0]<1000);
+ assert.equal(clock.delays[1],3000);
+ assert.doesNotMatch(JSON.stringify(h.logs),/sensitive|mock-secret|ocean/);
+});
+
+test('retry limits are enforced for repeated 503 and insufficient remaining time',async()=>{
+ for(const elapsed of [0,43000]){
+  const clock=retryClock();
+  const h=harness({clock,geminiResponse:()=>{clock.advance(elapsed);return {ok:false,status:503}}});
+  assert.equal((await h.send('generate')).code,502);
+  assert.equal(h.calls.length,elapsed?1:3);
+  assert.equal(h.logs[0].retryStop,elapsed?'insufficient_budget':'attempt_limit');
+  if(!elapsed){
+   assert.ok(clock.delays[1]>=1000&&clock.delays[1]<2000);
+   assert.equal(h.logs[0].timeoutMs,55000);
+  }
+ }
+});
+
+test('request time spent before generation reduces the Gemini budget',async()=>{
+ let reads=0;
+ const clock={now:()=>reads++?30000:0,setTimeout(fn,ms){assert.equal(ms,50000);return 1},clearTimeout(){}};
+ const h=harness({clock});
+ assert.equal((await h.send('generate')).code,200);
+ assert.equal(h.logs[0].timeoutMs,50000);
+ const late=harness({clock:{now:(()=>{let n=0;return ()=>n++?81000:0})()}});
+ assert.equal((await late.send('generate')).code,504);
+ assert.equal(late.calls.length,0);
+});
+
+test('a malformed successful response does not trigger generation retry',async()=>{
+ const h=harness({geminiResponse:()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:'not JSON'}]}}]}))});
+ assert.equal((await h.send('generate')).code,502);
+ assert.equal(h.calls.length,1);
+ assert.equal(h.logs[0].stage,'validate');
+});
+
+test('deadline while backing off prevents a further Gemini request',async()=>{
+ const liveTimers=new Set();
+ let deadline,stopId=0;
+ const clock={
+  setTimeout(fn){
+   const id=++stopId;
+   liveTimers.add(id);
+   if(id===1)deadline=fn;
+   else queueMicrotask(deadline);
+   return id;
+  },
+  clearTimeout(id){liveTimers.delete(id)},
+ };
+ const h=harness({clock,geminiResponse:()=>({ok:false,status:503})});
+ assert.equal((await h.send('generate')).code,504);
+ assert.equal(h.calls.length,1);
+ assert.equal(h.logs[0].stage,'backoff');
+ assert.equal(h.logs[0].outcome,'deadline');
+ assert.deepEqual([...liveTimers],[]);
 });
