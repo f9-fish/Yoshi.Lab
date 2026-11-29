@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -84,7 +85,7 @@ def await_probe(urls, ready, limit=65):
         if ready(codes):
             return codes
         if time.monotonic()>=end:
-            raise studio.Stop('公開URLの応答が想定と一致しません。IAM設定を確認してください')
+            raise studio.Stop('公開URLの応答が想定と一致しません。最終HTTP確認: '+json.dumps(codes))
         time.sleep(3)
 
 
@@ -151,9 +152,12 @@ def main():
     if args.mode=='pause':
         if receipt['revision']!=info['revision'] or canonical(current)!=canonical(before):
             raise studio.Stop('停止前のリビジョンまたはIAMがバックアップと一致しません')
+        print('pause: Cloud Run IAMの一時停止を適用します',file=sys.stderr,flush=True)
         write_policy(client,paused,current)
+        print('pause: IAM変更の読み戻しを確認します',file=sys.stderr,flush=True)
         if canonical(studio.snapshot(client)[4])!=canonical(paused):
             raise studio.Stop('停止後のIAMポリシーに想定外の差分があります')
+        print('pause: 3つの公開URLのHTTP 403を待っています',file=sys.stderr,flush=True)
         codes = await_probe(receipt['urls'],lambda observed:all(code==403 for code in observed.values()))
         print(json.dumps({'mode':args.mode,'http':codes,'pausedSince':datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}))
     elif args.mode=='restore':
@@ -175,5 +179,5 @@ if __name__=='__main__':
     try:
         main()
     except (studio.Stop,OSError,subprocess.TimeoutExpired,ValueError,TypeError,KeyError) as error:
-        print(str(error) if isinstance(error,studio.Stop) else 'IAM確認に失敗しました。バックアップを保持してください')
+        print(str(error) if isinstance(error,studio.Stop) else 'IAM確認に失敗しました。バックアップを保持してください',file=sys.stderr,flush=True)
         raise SystemExit(1)

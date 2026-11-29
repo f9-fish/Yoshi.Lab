@@ -30,7 +30,14 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 mutation_started=1
-pause=$(python3 scripts/studio-pr116-public-invoker.py pause --receipt "$iam_backup" --apply-approved)
+if pause=$(python3 scripts/studio-pr116-public-invoker.py pause --receipt "$iam_backup" --apply-approved); then
+  :
+else
+  status=$?
+  printf '%s\n' "公開停止で中断しました（終了コード $status）。デプロイは開始していません。" >&2
+  if [[ -n "$pause" ]]; then printf '%s\n' "$pause" >&2; fi
+  exit "$status"
+fi
 printf '%s\n' "$pause"
 paused_since=$(jq -er '.pausedSince' <<< "$pause")
 echo '受け付け停止の確認後、120秒待機します。'
@@ -40,7 +47,13 @@ python3 scripts/studio-pr116-public-invoker.py verify-paused --receipt "$iam_bac
 gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="studioapi" AND resource.labels.revision_name="studioapi-00009-wuc" AND log_id("run.googleapis.com/requests") AND httpRequest.requestMethod="POST" AND httpRequest.requestUrl=~"/generate([?].*)?$"'   --project=yoshi-lab-db3eb --freshness=10m --limit=100 --format='table(timestamp,httpRequest.status,httpRequest.latency)'
 read -r -p '所有者が上記ログと実行終了を確認し、続行する場合のみ DRAINED と入力: ' drain
 [[ "$drain" == DRAINED ]]
-preflight=$(python3 scripts/studio-publication-runtime-preflight.py --pr 116)
+if preflight=$(python3 scripts/studio-publication-runtime-preflight.py --pr 116); then
+  :
+else
+  status=$?
+  printf '%s\n' "停止後の事前確認で中断しました（終了コード $status）。デプロイは開始していません。" "$preflight" >&2
+  exit "$status"
+fi
 printf '%s\n' "$preflight"
 jq -e '.revision=="studioapi-00009-wuc" and .pr116Deployed==false and .timeoutSeconds==90 and .trafficPercent==100 and .runInvokerPublic==false and .invokerIamDisabled==false' <<< "$preflight" >/dev/null
 fingerprint=$(jq -er '.preflightSha256' <<< "$preflight")
