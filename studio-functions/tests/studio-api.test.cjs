@@ -626,3 +626,76 @@ test('over-production, an item in a zero category and duplicate output never suc
   assert.equal(h.calls.length,1);
  }
 });
+
+test('withdrawal requires exact provenance, checks SHA, and recovers a GitHub commit without a second PUT',async()=>{
+ const qm=require('../question-master.cjs');
+ const batchId='751fc4af-84a0-48b0-9981-79e998adf540';
+ const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'independent-sheet-id-123456789',
+  STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@sample-project.iam.gserviceaccount.com'};
+ const initial=qm.prepareBatch({...input,batchId,questions:questions()},'teacher-test',new Date().toISOString());
+ for(const row of initial.rows.slice(0,2)){row[10]='公開済';row[16]='studio-content.json';}
+ const [target,legacy]=initial.rows, questionId=target[2];
+ let rows=[qm.HEADER,...initial.rows,initial.sourceRow],failFinish=true;
+ const [oldSha,newSha,oldCommit,newCommit]=['a','c','d','e'].map(x=>x.repeat(40));
+ const reply=(value,status=200)=>({ok:status===200,status,json:async()=>structuredClone(value)});
+ const question={question:target[7],answer:target[8],translation:target[9]};
+ const oldContent=[
+  {subject:target[3],id:target[4],name:target[5],questions:{
+   ...questions(),vocabulary:[{...question,studioQuestionId:questionId}],
+  }},
+  {subject:'論表',id:target[4],name:target[5],questions:{...questions(),vocabulary:[question]}},
+ ];
+ let current=oldContent, history=[],putCount=0, locks=new Set();
+ const setup={
+  masterConfig:config,
+  masterResponse(url,opts){
+   if(url.includes('iamcredentials'))return reply({accessToken:'writer-token'});
+   if(url.includes('?fields='))return reply(sheetMetadata(batchId,'batch_legacy_or_renamed'));
+   if(url.endsWith('/values:batchGetByDataFilter'))return reply(sheetValues(opts,rows));
+   const [guard,update]=JSON.parse(opts.body).requests;
+   const key=guard.createDeveloperMetadata.developerMetadata.metadataId;
+   if(locks.has(key))return reply({},400);
+   const changed=update.updateCells.rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue));
+   if(changed.some(row=>row[10]==='取下げ済')&&failFinish){failFinish=false;return reply({},503);}
+   locks.add(key);
+   rows=[rows[0],...changed,rows.at(-1)];
+   return reply({});
+  },
+  githubResponse(url,opts){
+   if(url.includes('/commits?'))return reply(history);
+   if(opts.method==='PUT'){
+    const body=JSON.parse(opts.body);
+    assert.equal(body.sha,oldSha);
+    assert.equal(body.branch,'main');
+    putCount++;
+    current=JSON.parse(Buffer.from(body.content,'base64'));
+    history=[{sha:newCommit,parents:[{sha:oldCommit}],commit:{message:body.message,committer:{date:new Date().toISOString()}}}];
+    return reply({commit:{sha:newCommit}});
+   }
+   const old=url.endsWith('?ref='+oldCommit)||!putCount;
+   return reply({type:'file',encoding:'base64',sha:old?oldSha:newSha,
+    content:Buffer.from(JSON.stringify(old?oldContent:current)).toString('base64')});
+  },
+ };
+ const h=harness(setup);
+ const payload={batchId,questionId,version:1};
+ const prefix='question-master/withdraw/';
+ assert.equal((await h.send(prefix+'preview',payload,{auth:false})).code,401);
+ assert.equal((await h.send(prefix+'preview',{...payload,questionId:legacy[2]})).code,409);
+ const preview=await h.send(prefix+'preview',payload);
+ assert.deepEqual({...preview.data},{sha:oldSha,pending:false,question:target[7]});
+ assert.equal((await h.send(prefix+'apply',{...payload,expectedSha:'9'.repeat(40)})).code,409);
+ assert.equal(putCount,0);
+ assert.equal((await h.send(prefix+'apply',{...payload,expectedSha:oldSha})).code,502);
+ assert.equal(putCount,1);
+ assert.equal(rows[1][10],'公開済');
+ assert.equal(current.find(group=>group.subject===target[3]).questions.vocabulary.length,0);
+ assert.deepEqual(current.find(group=>group.subject==='論表'),oldContent[1]);
+ assert.equal((await h.send(prefix+'preview',{...payload,version:2})).data.pending,true);
+ const recovery=await h.send(prefix+'apply',{...payload,expectedSha:oldSha});
+ assert.equal(recovery.code,200);
+ assert.equal(recovery.data.commit,newCommit);
+ assert.equal(rows[1][10],'取下げ済');
+ assert.equal((await h.send(prefix+'apply',{...payload,expectedSha:oldSha})).data.commit,newCommit);
+ assert.equal(putCount,1);
+});

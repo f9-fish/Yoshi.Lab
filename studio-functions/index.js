@@ -11,7 +11,7 @@ const {
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
 
 const {createGenerationQuota}=require('./generation-quota.cjs');
-const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication}=require('./question-master.cjs');
+const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal}=require('./question-master.cjs');
 
 if(!getApps().length)initializeApp({databaseURL:'https://yoshi-lab-db3eb-default-rtdb.firebaseio.com'});
 const geminiKey=defineSecret('STUDIO_GEMINI_API_KEY');
@@ -119,7 +119,10 @@ async function publishManaged(body,options){
   const append=additions(slot,plan.questions);
   if(TYPES.some(type=>append[type].length!==plan.questions[type].length))
    throw fail(409,'公開保留の問題が既存教材と重複しています。管理者に確認してください');
-  const entry={...slot,subject:plan.subject,id:slot?.id??plan.lesson,name:slot?.name??plan.part,questions:mergeQuestions(slot,plan.questions),
+  const attributed=Object.fromEntries(TYPES.map(type=>[type,plan.questions[type].map((item,i)=>({
+   ...item,studioQuestionId:plan.questionIds[type][i],
+  }))]));
+  const entry={...slot,subject:plan.subject,id:slot?.id??plan.lesson,name:slot?.name??plan.part,questions:mergeQuestions(slot,attributed),
    publishedAt:new Date().toISOString(),studioPublication:plan.operation};
   const next=normalizeContent([...latest.content.filter(x=>normalizedKey(x)!==normalizedKey(plan)),entry]);
   const content=Buffer.from(JSON.stringify(next,null,2)+'\n','utf8').toString('base64');
@@ -131,6 +134,60 @@ async function publishManaged(body,options){
   throw fail(502,'GitHubへの保存は確認済みです。履歴から公開状態を再確認してください');
  }
  return {commit,url:'https://github.com/'+REPO+'/commit/'+commit};
+}
+
+function removePublishedQuestion(content,plan){
+ const slots=content.filter(entry=>normalizedKey(entry)===normalizedKey(plan));
+ const matches=content.flatMap(entry=>Object.entries(entry.questions||{}).flatMap(([type,items])=>(Array.isArray(items)?items:[])
+  .filter(item=>item.studioQuestionId===plan.questionId).map(item=>({entry,type,item}))));
+ const match=matches[0];
+ if(slots.length!==1||matches.length!==1||match.entry!==slots[0]||match.type!==plan.type||
+    ['question','answer','translation'].some(key=>match.item[key]!==plan[key]))
+  throw fail(409,'公開項目の元IDと内容を一意に確認できません。管理者に確認してください');
+ const entry={...match.entry,questions:{...match.entry.questions,
+  [plan.type]:match.entry.questions[plan.type].filter(item=>item!==match.item)}};
+ return normalizeContent(content.flatMap(group=>group!==match.entry?[group]:
+  Object.values(entry.questions).some(items=>items.length)?[entry]:[]));
+}
+
+async function withdrawManaged(body,options,apply){
+ let plan=await withdrawal(body,options);
+ if(plan.done)return {commit:plan.commit,done:true};
+ const current=await currentContent();
+ if(!plan.operation){
+  removePublishedQuestion(current.content,plan);
+  if(apply&&current.sha!==body.expectedSha)throw fail(409,'公開ファイルが変更されました。再確認してください');
+ }
+ if(!apply)return {sha:plan.expectedSha||current.sha,pending:Boolean(plan.operation),question:plan.question};
+ plan=await withdrawal(body,options,true);
+ if(plan.done)return {commit:plan.commit,done:true};
+ const message='content: withdraw Studio question '+plan.operation;
+ const history=await gh('GET',undefined,'/commits?sha='+BRANCH+'&path='+FILE+'&per_page=100');
+ if(!Array.isArray(history))throw fail(502,'GitHubの公開履歴を確認できません');
+ const prior=history.find(entry=>entry.commit?.message===message);
+ let commit=prior?.sha;
+ if(prior){
+  if(!/^[a-f0-9]{40}$/.test(commit||''))throw fail(502,'取り下げコミットを確認できません');
+  const parent=prior.parents?.[0]?.sha;
+  if(!/^[a-f0-9]{40}$/.test(parent||''))throw fail(409,'取り下げ前の版を確認できません');
+  const before=await currentContent(parent),after=await currentContent(commit);
+  if(before.sha!==plan.expectedSha||
+     JSON.stringify(removePublishedQuestion(before.content,plan))!==JSON.stringify(after.content))
+   throw fail(409,'取り下げ履歴が予定した差分と一致しません');
+ }else{
+  const oldest=Date.parse(history.at(-1)?.commit?.committer?.date),started=Date.parse(plan.startedAt);
+  if(!Number.isFinite(started)||(history.length>=100&&(!Number.isFinite(oldest)||oldest>=started-300000)))
+   throw fail(409,'取り下げ履歴の確認範囲を超えています');
+  const latest=await currentContent();
+  if(latest.sha!==plan.expectedSha)throw fail(409,'公開先が変化しました。保留中の取り下げを管理者に確認してください');
+  const next=removePublishedQuestion(latest.content,plan);
+  const content=Buffer.from(JSON.stringify(next,null,2)+'\n','utf8').toString('base64');
+  const saved=await gh('PUT',{message,content,branch:BRANCH,sha:latest.sha});
+  commit=saved.commit?.sha;
+  if(!/^[a-f0-9]{40}$/.test(commit||''))throw fail(502,'取り下げコミットを確認できません');
+ }
+ await plan.finish(commit);
+ return {commit,done:true};
 }
 
 const prompt=(input,completion)=>[
@@ -312,7 +369,9 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    }
    return json(res,200,await readTextbookMaster(req.body,options));
   }
-  if(action==='question-master/save'||action==='question-master/search'||action==='question-master/update'||action==='question-master/check'){
+  const editing=/^question-master\/sheet\/(open|preview|import)$/.exec(action);
+  const withdrawing=/^question-master\/withdraw\/(preview|apply)$/.exec(action);
+  if(editing||withdrawing||action==='question-master/save'||action==='question-master/search'||action==='question-master/update'||action==='question-master/check'){
    if(pilotUid&&pilotUid!==user.uid)throw fail(403,'試験運用の共有履歴は指定教員のみ利用できます');
    const options={
     config:process.env,fetcher:fetch,
@@ -320,6 +379,12 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    };
    if(action==='question-master/check')return json(res,200,await checkQuestionMaster(options));
    if(readOnly)throw fail(503,'問題マスターは接続確認中です');
+   if(editing)return json(res,200,await sheetEditing(req.body,user.uid,options,editing[1]));
+   if(withdrawing){
+    if(pilotUid)throw fail(409,'試験運用中は公開教材を取り下げできません');
+    if(withdrawing[1]==='apply')await enforceQuota(user.uid,'publish');
+    return json(res,200,await withdrawManaged(req.body,options,withdrawing[1]==='apply'));
+   }
    if(action==='question-master/update')return json(res,200,await updateQuestion(req.body,options));
    const result=action==='question-master/save'?await saveBatch(req.body,user.uid,options):await searchBatches(req.body,options);
    return json(res,200,result);

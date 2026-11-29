@@ -3,6 +3,7 @@
 <title>Yoshi.Lab | AI教材スタジオ</title><link rel="icon" type="image/png" href="./yoshilab-v39-favicon.png?v=cc352874b719"><meta name="yoshilab-studio-api" content="https://studioapi-bfaa4wjjga-an.a.run.app">
 <style>
 :root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#eef5ff;background:#081831;color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(#07152ad9,#07152af2),url('./yoshilab-unified-mountain.png') center/cover fixed}main{max-width:1050px;margin:auto;padding:22px 16px 65px}header{display:flex;justify-content:space-between;align-items:center;gap:14px}h1{font-size:clamp(24px,5vw,34px);margin:12px 0}h2{font-size:20px}.panel{background:#152b4bee;border:1px solid #3e6495;border-radius:19px;padding:20px;margin:18px 0;box-shadow:0 12px 35px #0004}.muted{color:#b9cce9}a{color:#a6d7ff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:grid;gap:7px;font-size:14px;font-weight:700}input,select,textarea,button{font:inherit;border-radius:10px;padding:11px;color:#fff}input,select,textarea{width:100%;background:#0d203d;border:1px solid #4e719f}textarea{resize:vertical;min-height:120px;line-height:1.6}#source{min-height:220px}button{background:#28538a;border:1px solid #5082b9;font-weight:750;cursor:pointer}button.primary{background:#176fee;border-color:#54b9ff}button:disabled{opacity:.48;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap}.status{margin:12px 0;min-height:24px}.error{color:#ffb6b6}.good{color:#9fefc9}.category{border:1px solid #3c618f;border-radius:12px;margin:14px 0;padding:12px}.question{display:grid;gap:9px;padding:15px 0;border-bottom:1px solid #36577e}.question:last-child{border:0}.question-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.question-head label{display:flex;align-items:center;gap:8px}.question-head input{width:auto}.question textarea{min-height:76px}.small{font-size:12px}.hidden{display:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:15px}}
+dialog{max-width:min(42rem,90vw);max-height:80vh;overflow:auto;overflow-wrap:anywhere}
 </style></head>
 <body><main><header><div><strong>Yoshi.Lab / TEACHER</strong><h1>✨ AI教材スタジオ</h1></div><a href="./teacher.html">教員ダッシュボードへ</a></header>
 <section class="panel"><h2>STEP 1｜教材本文を入力</h2><p id="authStatus" class="muted">ログイン・教員権限を確認中…</p>
@@ -41,7 +42,7 @@
 <label>科目<select name="subject"><option value="">すべて</option><option>英C</option><option>論表</option></select></label>
 <label>Lesson<input name="lesson" maxlength="80"></label><label>Part<input name="part" maxlength="30"></label>
 <label>問題種別<select name="type" id="historyType"><option value="">すべて</option></select></label>
-<label>状態<select name="status"><option value="">すべて</option><option>要確認</option><option>承認済</option><option>公開済</option></select></label>
+<label>状態<select name="status"><option value="">すべて</option><option>要確認</option><option>承認済</option><option>公開済</option><option>取下げ済</option></select></label>
 <label>生成日（JST）<input name="date" type="date"></label></div>
 <button type="submit">履歴を検索</button></form>
 <p id="historyStatus" role="status"></p><div id="historyResults"></div>
@@ -115,6 +116,59 @@ async function loadHistory(next) {
     const box=document.createElement('details'),heading=document.createElement('summary');
     heading.textContent='問題を手動追加';box.append(heading,form);details.append(box);
    }
+   if(!batch.pending){
+    const sheetControls=document.createElement('div');
+    sheetControls.className='actions';
+    const payload={batchId:batch.batchId,version:batch.version};
+    const open=document.createElement('button'),preview=document.createElement('button');
+    open.type=preview.type='button';
+    open.textContent='シート編集タブを準備';
+    preview.textContent='シート編集の取込を確認';
+    const link=document.createElement('a');
+    link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;
+    link.textContent='Google Sheetsで編集タブを開く';
+    open.addEventListener('click',async()=>{
+     open.disabled=true;
+     try{
+      const result=await api('question-master/sheet/open',payload);
+      if(serial!==authSerial)return;
+      const url=new URL(result.url);
+      if(url.origin!=='https://docs.google.com'||!url.pathname.startsWith('/spreadsheets/d/'))throw Error('編集タブのURLを確認できません');
+      link.href=url.href;link.hidden=false;
+      status.textContent='編集タブを開き、編集後に取込を確認してください';
+     }catch(error){if(serial===authSerial)status.textContent=error.message;}
+     finally{open.disabled=false;}
+    });
+    preview.addEventListener('click',async()=>{
+     preview.disabled=true;
+     try{
+      const plan=await api('question-master/sheet/preview',payload);
+      if(serial!==authSerial)return;
+      if(!plan.changes.length){status.textContent='取り込む変更はありません';return;}
+      const dialog=document.createElement('dialog'),title=document.createElement('h3'),list=document.createElement('ul');
+      title.textContent='シート編集の取込内容';dialog.setAttribute('aria-label',title.textContent);
+      for(const change of plan.changes){
+       const row=document.createElement('li');
+       row.textContent=[change.operation,change.before,change.type,change.question,change.answer,change.translation].filter(Boolean).join(' / ');
+       list.append(row);
+      }
+      const cancel=document.createElement('button'),apply=document.createElement('button');
+      cancel.textContent='キャンセル';apply.textContent='この差分を取り込む';
+      cancel.addEventListener('click',()=>dialog.close());
+      dialog.addEventListener('close',()=>{dialog.remove();preview.focus();},{once:true});
+      apply.addEventListener('click',async()=>{
+       apply.disabled=true;
+       try{
+        await api('question-master/sheet/import',{...payload,fingerprint:plan.fingerprint});
+        if(serial===authSerial){dialog.close();await loadHistory(false);status.textContent='シート編集を取り込みました。変更した問題は要確認です';}
+       }catch(error){if(serial===authSerial){dialog.close();status.textContent=error.message;}}
+      });
+      dialog.append(title,list,cancel,apply);details.append(dialog);dialog.showModal();cancel.focus();
+     }catch(error){if(serial===authSerial)status.textContent=error.message;}
+     finally{preview.disabled=false;}
+    });
+    sheetControls.append(open,preview,link);details.append(sheetControls);
+   }
    if(typeof batch.source==='string'){
     const passage=document.createElement('details'),heading=document.createElement('summary'),text=document.createElement('p');
     heading.textContent='生成元本文';text.textContent=batch.source;text.style.whiteSpace='pre-wrap';
@@ -125,7 +179,7 @@ async function loadHistory(next) {
     label.textContent=(types.find(([type])=>type===item.type)?.[1]||item.type)+' / '+item.status+' / '+item.question;
     text.textContent=[item.answer,item.translation,item.destination,item.commit].filter(Boolean).join(' / ');
     problem.append(label,text);
-    if(item.status!=='公開済'&&!batch.pending){
+    if(!['公開済','取下げ済'].includes(item.status)&&!batch.pending){
      const form=document.createElement('form'),edited={...item};
      field(form,'問題文',item.question,value=>edited.question=value);
      field(form,'正解・模範解答',item.answer,value=>edited.answer=value);
@@ -159,9 +213,26 @@ async function loadHistory(next) {
      form.addEventListener('submit',event=>event.preventDefault());
      form.append(controls);problem.append(form);
     }
+    if(item.status==='公開済'&&(!batch.pending||item.withdrawing)){
+     const button=document.createElement('button');button.type='button';
+     button.textContent=item.withdrawing?'保留中の取り下げを確認':'取り下げ内容を確認';
+     button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{
+       const payload={batchId:batch.batchId,version:batch.version,questionId:item.id};
+       const plan=await api('question-master/withdraw/preview',payload);
+       if(serial!==authSerial||plan.done)return;
+       if(!confirm('公開教材から次の1問を取り下げますか？\n'+plan.question))return;
+       const result=await api('question-master/withdraw/apply',{...payload,expectedSha:plan.sha});
+       if(serial===authSerial){await loadHistory(false);status.textContent='公開教材から取り下げました。コミット '+result.commit;}
+      }catch(error){if(serial===authSerial){await loadHistory(false);status.textContent=error.message;}}
+      finally{button.disabled=false;}
+     });
+     problem.append(button);
+    }
     details.append(problem);
    }
-   if(batch.pending||batch.items.some(item=>item.status==='承認済'&&item.accepted)){
+   if(!batch.items.some(item=>item.withdrawing)&&(batch.pending||batch.items.some(item=>item.status==='承認済'&&item.accepted))){
     const publish=document.createElement('button');
     publish.type='button';
     publish.textContent=batch.pending?'保留中の公開を再確認':'承認済みの公開内容を確認';

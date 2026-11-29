@@ -102,6 +102,19 @@ class PublicationPreflight(unittest.TestCase):
         with self.assertRaises(preflight.studio.Stop):
             preflight.plan_update(archive, previous, {**target, 'generation-quota.cjs': b'drift'}, release)
 
+    def test_issue124_only_overlays_the_two_reviewed_runtime_modules(self):
+        release = preflight.ISSUE124
+        files = (*preflight.question.FILES, *release.common)
+        previous = preflight.runtime.source_at(release.before, files)
+        target = {**previous, **{name: b'phase two' for name in release.files}}
+        archive = zip_bytes({**previous, 'untouched': b'extra'})
+        baseline, changes, planned = preflight.plan_update(archive, previous, target, release)
+        self.assertEqual((baseline, set(changes)), ('pre-issue124', {'index.js', 'question-master.cjs'}))
+        self.assertEqual(preflight.runtime.zip_contents(planned), {**target, 'untouched': b'extra'})
+        self.assertEqual(preflight.plan_update(planned, previous, target, release), ('issue124', [], planned))
+        with self.assertRaises(preflight.studio.Stop):
+            preflight.plan_update(archive, previous, {**target, 'studio-core.cjs': b'drift'}, release)
+
     def test_pr113_checks_existing_run_and_function_deadlines(self):
         preflight.check_generation_headroom((None,None,{'timeout':'90s'}),{'timeoutSeconds':90})
         for timeout,seconds in [('60s',60),('90s',89),('89s',90),(None,90)]:
