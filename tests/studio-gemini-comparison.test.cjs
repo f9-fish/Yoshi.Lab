@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
-const {MODELS,payload,getModel,sample,reserveRounds,summary}=require('../scripts/studio-gemini-comparison.cjs');
+const {MODELS,payload,getModel,parseApiKey,sample,reserveRounds,summary}=require('../scripts/studio-gemini-comparison.cjs');
 const row=(question)=>({question,answer:'Answer',translation:'Explanation'});
 const items={
  vocabulary:['seed','library'],idiom:['due to','put aside'],cloze:['They (put aside) seeds.','Mina (started) a library.'],
@@ -16,6 +16,15 @@ function response(questions){
   candidates:[{content:{parts:[{thought:true,text:'hidden thought'},{text:JSON.stringify({questions})}]}}]}));
 }
 
+test('accepts an opaque printable key and rejects empty input or header injection',()=>{
+ const key='A'.repeat(50)+'+/=';
+ assert.equal(key.length,53);
+ assert.equal(parseApiKey(key),key);
+ assert.equal(parseApiKey(key+'\r\n'),key);
+ for(const input of ['', '   ', 'abc\nxyz', 'abc\rxyz', 'abc\0xyz'])
+  assert.throws(()=>parseApiKey(input),/ヘッダー/);
+});
+
 test('metadata only uses GET semantics and verifies model identity and generation support',async()=>{
  for(const model of MODELS){
   const actual=await getModel(model,'private-key',async(url,options)=>{
@@ -24,6 +33,8 @@ test('metadata only uses GET semantics and verifies model identity and generatio
    return new Response(JSON.stringify({name:'models/'+model,supportedGenerationMethods:['generateContent'],outputTokenLimit:8192}));
   });
   assert.equal(actual.generateContent,true);
+  assert.equal(actual.modelNameMatches,true);
+  assert.equal(actual.supportsGenerateContent,true);
  }
  const missing=await getModel(MODELS[1],'private-key',async()=>new Response('private error',{status:404}));
  assert.deepEqual(missing,{model:MODELS[1],httpStatus:404,generateContent:false});

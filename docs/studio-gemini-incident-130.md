@@ -6,9 +6,17 @@ Issueの報告では稼働リビジョンは `studioapi-00014-bix`。7問の生�
 
 503だけでは一時的なモデル容量不足、広域障害、特定のリクエスト条件を特定できません。秘密の値・API利用プロジェクト・稼働中の通信経路は、履歴上のソース比較では確認できません。
 
+## 11月29日 JSTの追加実測
+
+Issueのコメントでは、同じキーのモデル情報GETは3.6・3.8・2.5で200でした。最小の生成POSTは3.6と3.8が55秒でタイムアウトし、2.5は約0.07秒で404 `NOT_FOUND`。別のテストキーによる3.6の最小POSTは約22.36秒で503 `UNAVAILABLE` でした。所属プロジェクトが異なるかは未確認です。
+
+最小プロンプトでStudioを通さずに失敗しているため、Studioの分類別プロンプトは失敗を再現するための必須条件ではありません。モデル情報の200はメタデータへのアクセスを示します。生成POSTが使えることは、応答の `supportedGenerationMethods` と実POSTで別々に確認します。診断ではモデル名の一致とメソッド対応も別の項目で表示します。
+
+3.8および2.5への切り替えを支持する生成成功は今回ありません。タイムアウト延長は、観測された503や404を解消する根拠がありません。コードや設定の自動切り替えは保留します。公式公開API定義でGETとPOSTが別操作であることを確認しました。この実行環境から公式ステータスとモデル一覧ページの取得はHTTP 403で遮断されたため、障害情報と現時点の利用条件は未確認です。[GETの公式API定義](https://github.com/googleapis/googleapis/blob/master/google/ai/generativelanguage/v1beta/model_service.proto) · [POSTの公式API定義](https://github.com/googleapis/googleapis/blob/master/google/ai/generativelanguage/v1beta/generative_service.proto)
+
 ## Cloud Shellでの直接診断
 
-診断を許可されたGemini APIキーを使ってください。同じプロジェクト・利用階層・制限のキーなら比較条件を近づけられます。キーの文字列は入力欄にだけ入力し、チャットには貼らないでください。Studio、Sheets、Firebase、公開JSONには接続しません。
+診断を許可されたGemini APIキーを使ってください。同じプロジェクト・利用階層・制限のキーなら比較条件を近づけられます。キーの文字列は入力欄にだけ入力し、チャットには貼らないでください。キーの長さや英数字だけといった形式を前提にせず、改行の埋め込みなどHTTPヘッダーに使えない入力を拒否します。Studio、Sheets、Firebase、公開JSONには接続しません。
 
 ```bash
 studio_diag=$(mktemp -d) &&

@@ -2,7 +2,7 @@
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
-const {payload,getModel}=require('./studio-gemini-comparison.cjs');
+const {payload,getModel,parseApiKey}=require('./studio-gemini-comparison.cjs');
 const {checkQuestions,PRACTICE_TYPES}=require('../studio-functions/studio-core.cjs');
 
 const model='gemini-3.6-flash';
@@ -93,8 +93,7 @@ if(require.main===module){
  (async()=>{
   const mode=process.argv.slice(2).join(' ');
   if(!['models','probe --approved'].includes(mode)||process.stdin.isTTY)throw Error();
-  const key=fs.readFileSync(0,'utf8').trim();
-  if(!/^[A-Za-z0-9_-]{10,200}$/.test(key))throw Error();
+  const key=parseApiKey(fs.readFileSync(0,'utf8'));
   await diagnose(key,{
    metadataOnly:mode==='models',report:result=>console.log(JSON.stringify(result)),
    reserve:()=>reserveOnce(path.join(os.homedir(),'.yoshilab-gemini-incident-130')),
