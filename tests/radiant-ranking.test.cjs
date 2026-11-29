@@ -84,13 +84,13 @@ test('unregistered students become radiant without reading or writing grades', a
   assert.match(h.$('rankXP').textContent, /全体 1位/);
   assert.doesNotMatch(read('ranking.html'), /gradeSetup|studentGrade|学年/);
 });
-test('class and weekly\/total display filters never change the global season rank', async () => {
+test('class and season\/total display filters never change the global season rank', async () => {
   const h = harness({ count: 1 });
   for (let i = 0; i < 10; i++) h.board['other' + i] = { name: 'Other ' + i, classNumber: 2,
     seasonId: 'current', seasonXP: 20000, weeklyXP: 0, totalXP: 20000 };
   await h.evaluate('refresh()');
   assert.equal(h.$('rankTitle').textContent, 'マスター');
-  for (const tab of ['rankAll','rankTotal','rankClass','rankWeek','rankSeason']) {
+  for (const tab of ['rankAll','rankTotal','rankClass','rankSeason']) {
     h.$(tab).onclick();
     assert.equal(h.$('rankTitle').textContent, 'マスター');
     assert.match(h.$('rankXP').textContent, /全体 11位/);
@@ -169,7 +169,7 @@ test('rank buttons separate radiant, master and every diamond division using glo
   h.$('showDiamond').onclick();
   assert.deepEqual(names(),['d1','d2','d3']);
   assert.deepEqual(badges(),['ダイヤモンド Ⅰ','ダイヤモンド Ⅱ','ダイヤモンド Ⅲ']);
-  for(const id of ['rankAll','rankTotal','rankClass','rankWeek'])h.$(id).onclick();
+  for(const id of ['rankAll','rankTotal','rankClass'])h.$(id).onclick();
   assert.deepEqual(names(),['d1','d2','d3']);
   h.$('showRadiant').onclick();
   assert.equal(h.$('radiantRows').children.length,10);
@@ -233,4 +233,26 @@ test('open Ranking, Home and My Page switch at midnight with stale rows and reve
   assert.deepEqual(Array.from(peers(), r => [r.id, r.seasonXP]), [['s1', 1], ['s0', 0]]);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(h.$('authNotice').classList.contains('hidden'), true);
+});
+
+test('SEASON 2 defaults to current-season earnings even with larger weekly and lifetime totals', async () => {
+  const h=harness({count:0,extra:{
+    s0:{name:'Current',classNumber:1,seasonId:'2026-S4',seasonXP:40,weeklyXP:100,totalXP:50},
+    peer:{name:'Prior',classNumber:1,seasonId:'2026-S3',seasonXP:9000,weeklyXP:999,totalXP:9999},
+  }});
+  h.api.getSeason=()=>({id:'2026-S4',label:'SEASON 2',start:'2026-11-28T00:00:00+09:00',end:'2027-02-25T23:59:59+09:00'});
+  await h.evaluate('refresh()');
+  const first=()=>h.$('podium').children[1];
+  const score=()=>first().children.at(-1).textContent;
+  assert.match(h.$('rankLabel').textContent,/SEASON 2 獲得XP/);
+  assert.match(first().children[1].textContent,/Current/);
+  assert.equal(score(),'40 XP');
+  assert.equal(h.$('podium').children[0].children.at(-1).textContent,'0 XP');
+  h.$('rankAll').onclick();
+  assert.equal(score(),'40 XP');
+  h.$('rankTotal').onclick();
+  assert.match(first().children[1].textContent,/Prior/);
+  assert.equal(score(),'9,999 XP');
+  h.$('rankSeason').onclick();
+  assert.equal(score(),'40 XP');
 });
