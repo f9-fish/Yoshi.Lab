@@ -33,13 +33,23 @@ function payload(input=FIXTURE){
  return {contents:[{role:'user',parts:[{text:prompt}]}],generationConfig};
 }
 
+function parseApiKey(input){
+ // Remove the terminal line ending, then check header safety without assuming a key format.
+ const key=input.replace(/\r?\n$/,'');
+ if(!key.trim()||key.length>4096||/[^\x20-\x7e]/.test(key))
+  throw new Error('標準入力にHTTPヘッダーとして安全なキーを1行で渡してください');
+ return key;
+}
+
 async function getModel(model,key,fetcher=fetch){
  try{
   const response=await fetcher(BASE+model,{headers:{'x-goog-api-key':key},redirect:'error',signal:AbortSignal.timeout(10000)});
   if(!response.ok){void response.body?.cancel().catch(()=>{});return {model,httpStatus:response.status,generateContent:false};}
   const data=await response.json();
-  return {model,httpStatus:response.status,generateContent:data.name==='models/'+model&&
-    Array.isArray(data.supportedGenerationMethods)&&data.supportedGenerationMethods.includes('generateContent'),
+  const modelNameMatches=data.name==='models/'+model;
+  const supportsGenerateContent=Array.isArray(data.supportedGenerationMethods)&&data.supportedGenerationMethods.includes('generateContent');
+  return {model,httpStatus:response.status,modelNameMatches,supportsGenerateContent,
+   generateContent:modelNameMatches&&supportsGenerateContent,
    outputTokenLimit:Number.isSafeInteger(data.outputTokenLimit)?data.outputTokenLimit:null};
  }catch{return {model,httpStatus:null,generateContent:false};}
 }
@@ -145,8 +155,7 @@ async function main(){
  if(mode==='compare'&&(!Number.isInteger(count)||count<1||count>MAX_ROUNDS))throw new Error('比較の回数は1〜3組です');
  const rates=loadRates(values.rates);
  if(process.stdin.isTTY)throw new Error('APIキーは標準入力に渡してください');
- const key=fs.readFileSync(0,'utf8').trim();
- if(!/^[A-Za-z0-9_-]{10,200}$/.test(key))throw new Error('標準入力から有効な形式のAPIキーを入力してください');
+ const key=parseApiKey(fs.readFileSync(0,'utf8'));
  const metadata=await Promise.all(MODELS.map(model=>getModel(model,key)));
  console.log(JSON.stringify({stage:'model-metadata',models:metadata}));
  if(mode==='models')return;
@@ -176,4 +185,4 @@ if(require.main===module)main().catch(()=>{
  console.error('診断を開始・完了できません。実行モード、承認フラグ、入力、料金ファイル、Cloud Shellの保存権限を確認してください。');
  process.exitCode=1;
 });
-module.exports={MODELS,FIXTURE,payload,getModel,sample,reserveRounds,summary};
+module.exports={MODELS,FIXTURE,payload,getModel,parseApiKey,sample,reserveRounds,summary};

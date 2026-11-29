@@ -532,6 +532,17 @@ test('diagnostic comparison fixture uses the same body as Studio production gene
  assert.deepEqual(JSON.parse(h.calls[0].opts.body),payload());
 });
 
+test('incident diagnostics match the legacy ten and Phase 2 one-question Gemini payloads',async()=>{
+ const {FIXTURE}=require('../../scripts/studio-gemini-comparison.cjs');
+ const {requestBody}=require('../../scripts/studio-gemini-incident-130.cjs');
+ const legacy=harness({model:'gemini-3.6-flash'});
+ await legacy.send('generate',FIXTURE);
+ assert.deepEqual(JSON.parse(legacy.calls[0].opts.body),requestBody('legacy'));
+ const phase2=harness({model:'gemini-3.6-flash'});
+ await phase2.send('generate',{...FIXTURE,counts:{vocabulary:1,idiom:0,cloze:0,qa:0,discussion:0}});
+ assert.deepEqual(JSON.parse(phase2.calls[0].opts.body),requestBody('phase2'));
+});
+
 test('3.6 Flash fills a single missing discussion within one request and charges a single success',async()=>{
  const base=questions();
  delete base.trueFalse;
