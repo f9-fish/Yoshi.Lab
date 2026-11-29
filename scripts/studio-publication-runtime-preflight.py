@@ -52,15 +52,46 @@ PR116 = Release(116, '338055c232bc63f735032d43bcce69e4069bff5b',
 ISSUE120 = Release(120, '3635bc7c931700ab1dda8715f629240617ecb08b', 'HEAD',
                    frozenset({'question-master.cjs'}), common=('generation-quota.cjs',),
                    model='gemini-3.6-flash', issue=True)
-ISSUE122 = Release(122, 'c051e3c74c7d6c944089c2bb5bdb0b5810e0a64f', 'HEAD',
+# The merge commits are the reviewed sources. Their second parents establish the PR heads.
+PHASE1_MERGE = 'a2b2e311e1636817cdc37553af6d42cb5ce21c58'
+PHASE2_MERGE = '41c9a2dd8463429ab1253f5d22ee270254d4ff45'
+STAGED_MERGES = (
+    (123, PHASE1_MERGE, 'ddf184100b126f3064965ac635e234af61195e7d'),
+    (125, PHASE2_MERGE, '449383cfc33ef6db192663878c502dc53c2a1544'),
+)
+ISSUE122 = Release(122, 'c051e3c74c7d6c944089c2bb5bdb0b5810e0a64f', PHASE1_MERGE,
                    frozenset({'index.js', 'question-master.cjs', 'studio-core.cjs'}),
                    ('teacher-studio.html',), common=('generation-quota.cjs',),
                    model='gemini-3.6-flash', issue=True)
-ISSUE124 = Release(124, '9bd4f95c74a4d8e7cdeaa5c087aef43df27f6778', 'HEAD',
+ISSUE124 = Release(124, PHASE1_MERGE, PHASE2_MERGE,
                    frozenset({'index.js', 'question-master.cjs'}),
                    ('teacher-studio.html',), common=('generation-quota.cjs',),
                    model='gemini-3.6-flash', issue=True)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
+
+
+def runtime_tree(ref):
+    entries = studio.command('git','ls-tree','-z',ref+':studio-functions').split(b'\0')
+    return {entry.split(b'\t',1)[1]:entry.split(b'\t',1)[0]
+            for entry in entries if entry and not (entry.startswith(b'040000 tree ') and entry.endswith(b'\ttests'))}
+
+
+def verify_staged_main(main_commit):
+    for pr, merge, reviewed_head in STAGED_MERGES:
+        try:
+            studio.command('git','merge-base','--is-ancestor',merge,main_commit)
+        except studio.Stop:
+            raise studio.Stop(f'PR #{pr} のマージを最新mainの履歴で確認できません') from None
+        parent = studio.command('git','rev-parse',merge+'^2').decode().strip()
+        if parent != reviewed_head or runtime_tree(merge) != runtime_tree(reviewed_head):
+            raise studio.Stop(f'PR #{pr} のレビュー済み実行ファイルが一致しません')
+    if runtime_tree(main_commit) != runtime_tree(PHASE2_MERGE):
+        raise studio.Stop('最新mainの実行ファイルがレビュー済みPhase 2と一致しません')
+
+
+def fetch_main():
+    studio.command('git','fetch','--quiet','origin','+refs/heads/main:refs/remotes/origin/main')
+    return studio.command('git','rev-parse','origin/main').decode().strip()
 
 
 def plan_update(archive, previous, reviewed, release=PR108):
@@ -138,14 +169,19 @@ def main():
     receipt_path = args.receipt or Path(f'studio-{release.target}-before.json')
     if args.apply_approved is not None and not re.fullmatch(r'[a-f0-9]{64}',args.apply_approved):
         raise studio.Stop('読み取り専用の事前確認で得た照合値を指定してください')
-    studio.command('git','fetch','--quiet','origin','+refs/heads/main:refs/remotes/origin/main')
+    main_commit = fetch_main()
+    staged = release in (ISSUE122, ISSUE124)
+    if staged:
+        verify_staged_main(main_commit)
     previous = runtime.source_at(release.before,(*question.FILES,*release.common))
     source_files = (*question.FILES,*release.common,*release.added)
     reviewed = runtime.source_at(release.after,source_files)
-    latest = runtime.source_at('origin/main',source_files)
-    merged = latest == reviewed
-    if not merged and not (release.issue and latest == previous):
-        raise studio.Stop('最新mainの実行ファイルに未確認の差分があります')
+    merged = staged
+    if not staged:
+        latest = runtime.source_at(main_commit,source_files)
+        merged = latest == reviewed
+        if not merged and not (release.issue and latest == previous):
+            raise studio.Stop('最新mainの実行ファイルに未確認の差分があります')
     client = studio.Client()
     original = studio.snapshot(client)
     info = studio.matching_runtime(original,expected_model=release.model)
@@ -163,13 +199,13 @@ def main():
             raise studio.Stop(f'PR #{release.number} の稼働版を確認できません')
         planned = restore_plan(client,json.loads(receipt_path.read_text()),archive,before,previous,reviewed,release)
         changes = sorted(release.files)
-    main_commit = studio.command('git','rev-parse','origin/main').decode().strip()
     published_sha = studio.command('git','rev-parse',main_commit+':studio-content.json').decode().strip()
     fingerprint = studio.preflight_fingerprint([original,args.phase,release.number,published_sha],archive,planned)
     print(json.dumps({'revision':info['revision'],'phase':args.phase,'runtimeSource':baseline,
         f'{release.target}Deployed':baseline==release.target,'sourceChanges':changes,'preflightSha256':fingerprint,
         'mainCommit':main_commit,'publishedFileSha':published_sha,
         'pagesFiles':release.pages,'merged':merged,
+        **({'reviewedSourceCommit':release.after,'reviewedPhase2Commit':PHASE2_MERGE} if staged else {}),
         **({'generationDrainRequired':bool(changes),'runInvokerPublic':info['runInvokerPublic'],
             'invokerIamDisabled':info['invokerIamDisabled']} if release==PR116 else {}),
         'model':info['model'],'timeoutSeconds':info['timeoutSeconds'],'trafficPercent':info['trafficPercent'],
@@ -178,8 +214,15 @@ def main():
         return
     if release==PR116:
         require_generation_drain(args.generation_paused_since,info['timeoutSeconds'],datetime.now(timezone.utc))
-    if not merged or args.apply_approved != fingerprint or studio.snapshot(client) != original:
+    if not merged or args.apply_approved != fingerprint:
         raise studio.Stop('照合値または稼働設定が変化しました。事前確認をやり直してください')
+    if staged:
+        latest_commit = fetch_main()
+        verify_staged_main(latest_commit)
+        if studio.command('git','rev-parse',latest_commit+':studio-content.json').decode().strip() != published_sha:
+            raise studio.Stop('公開教材JSONが変化しました。事前確認をやり直してください')
+    if studio.snapshot(client) != original:
+        raise studio.Stop('稼働設定が変化しました。事前確認をやり直してください')
     if args.phase == 'check':
         source = original[0]['buildConfig']['sourceProvenance']['resolvedStorageSource']
         receipt = {'source':source,'installedHash':question.content_hash(planned),
@@ -197,10 +240,14 @@ def main():
     print(json.dumps({'revision':ready['revision'],'sourceMatches':verified,'unexpectedSettingsDiff':differences}))
     if ready['revision']==info['revision'] or not verified or differences:
         raise studio.Stop('新リビジョンまたは設定の照合に失敗しました。再実行前にConsoleで確認してください')
-    studio.command('git','fetch','--quiet','origin','+refs/heads/main:refs/remotes/origin/main')
-    current_published_sha = studio.command('git','rev-parse','origin/main:studio-content.json').decode().strip()
+    current_main = fetch_main()
+    current_published_sha = studio.command('git','rev-parse',current_main+':studio-content.json').decode().strip()
     print(json.dumps({'publishedFileShaBefore':published_sha,'publishedFileShaAfter':current_published_sha,
                       'publishedFileUnchanged':published_sha==current_published_sha}))
+    if staged:
+        verify_staged_main(current_main)
+        if current_published_sha != published_sha:
+            raise studio.Stop('公開教材JSONが更新中に変化しました。次の段階に進む前に確認してください')
 
 
 if __name__ == '__main__':
