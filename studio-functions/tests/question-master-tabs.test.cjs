@@ -93,3 +93,43 @@ test('two-tab migration uses actual stored titles and changes only the title fie
  f.tabs.get(master.numericId(ids[0])).rows[0]=['wrong header'];
  await assert.rejects(planRename(f.request),/ヘッダー/);
 });
+
+test('manual add, edit and delete preserve question IDs, source row and version conflicts',async()=>{
+ const initial=master.prepareBatch(batch(ids[0]),'teacher','2026-11-29T00:00:00Z');
+ const sheetId=master.numericId(ids[0]);
+ let stored=[master.HEADER,...initial.rows,initial.sourceRow],capacity=stored.length;
+ const options={
+  config:{STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'mock-private-master-12345',
+   STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@example-project.iam.gserviceaccount.com'},
+  getRuntimeToken:async()=>'test',
+  async fetcher(url,opts){
+   if(url.includes('iamcredentials'))return new Response(JSON.stringify({accessToken:'writer-test'}));
+   if(url.includes('?fields='))return new Response(JSON.stringify({sheets:[{properties:{sheetId,title:'改名済み',gridProperties:{rowCount:capacity}}}]}));
+   const body=JSON.parse(opts.body);
+   if(url.endsWith('batchGetByDataFilter'))return new Response(JSON.stringify({valueRanges:[
+    {dataFilters:body.dataFilters,valueRange:{values:stored}},
+   ]}));
+   const [, ...requests]=body.requests;
+   for(const request of requests){
+    if(request.appendDimension)capacity+=request.appendDimension.length;
+    if(request.updateCells){
+     const values=request.updateCells.rows.map(row=>row.values.map(cell=>cell.userEnteredValue.stringValue));
+     stored=request.updateCells.range?[master.HEADER,...values]:[master.HEADER,...values,stored.at(-1)];
+    }
+   }
+   return new Response('{}');
+  },
+ };
+ const appended=await master.updateQuestion({batchId:ids[0],version:1,operation:'add',type:'qa',
+  question:'Manual?',answer:'Manual answer',translation:'Manual explanation',accepted:true},options);
+ assert.match(appended.questionId,/:manual:/);
+ assert.equal(stored.at(-1)[7],'A short passage.');
+ assert.deepEqual(stored.slice(1,1+initial.rows.length).map(row=>row[2]),initial.rows.map(row=>row[2]));
+ await assert.rejects(master.updateQuestion({batchId:ids[0],version:1,operation:'delete',questionId:appended.questionId},options),{status:409});
+ await master.updateQuestion({batchId:ids[0],version:2,operation:'edit',questionId:appended.questionId,
+  question:'Edited?',answer:'Manual answer',translation:'Manual explanation',accepted:true},options);
+ assert.equal(stored.at(-2)[2],appended.questionId);
+ await master.updateQuestion({batchId:ids[0],version:3,operation:'delete',questionId:appended.questionId},options);
+ assert.equal(stored.length,initial.rows.length+2);
+ assert.deepEqual(stored.at(-1),initial.sourceRow);
+});

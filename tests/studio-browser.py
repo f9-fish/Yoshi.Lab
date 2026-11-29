@@ -17,7 +17,12 @@ with sync_playwright() as p:
      r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None}})
      return
     calls.append(u.path)
-    if u.path=='/generate':r.fulfill(json={'questions':questions,**({'sharedDraft':True} if shared else {})})
+    if u.path=='/generate':
+     counts=r.request.post_data_json['counts']
+     assert counts=={'vocabulary':2,'idiom':2,'cloze':2,'qa':2,'discussion':2}
+     generated={k:[dict(questions.get(k,questions['vocabulary'])[0],question=questions.get(k,questions['vocabulary'])[0]['question']+(f' {i}' if i else '')) for i in range(n)] for k,n in counts.items()}
+     generated['trueFalse']=[]
+     r.fulfill(json={'questions':generated,**({'sharedDraft':True} if shared else {})})
     elif u.path=='/question-master/check':
      assert r.request.post_data_json=={}
      r.fulfill(json={'connected':True,'readOnly':True})
@@ -27,7 +32,7 @@ with sync_playwright() as p:
      if len(retry_ids)==1:r.fulfill(status=502,json={'error':'mock timeout'})
      else:
       saved.append(batch)
-      r.fulfill(json={'batchId':batch['batchId'],'savedCount':5,'status':'要確認'})
+      r.fulfill(json={'batchId':batch['batchId'],'savedCount':sum(map(len,batch['questions'].values())),'status':'要確認'})
     elif u.path=='/question-master/search':
      batch=saved[0]
      r.fulfill(json={'batches':[{'batchId':batch['batchId'],'subject':'英C','lesson':'TEST','part':'1',
@@ -60,7 +65,11 @@ with sync_playwright() as p:
   page.goto('https://local.test/teacher-studio.html');page.wait_for_function('!!window.YoshiAccount')
   assert page.locator('#editor').is_hidden()
   page.evaluate('window.YoshiAccount.login()');page.locator('#editor').wait_for(state='visible')
-  assert page.locator('#count').input_value()=='2'
+  assert page.locator('#countTotal').inner_text()=='合計 10 問'
+  page.locator('#categoryCounts input').first.fill('0')
+  assert page.locator('#countTotal').inner_text()=='合計 8 問'
+  page.locator('#resetCounts').click()
+  assert page.locator('#countTotal').inner_text()=='合計 10 問'
   page.wait_for_function("document.getElementById('generationQuota').textContent.includes('成功枠 10 / 10')")
   page.locator('#checkMaster').click()
   page.wait_for_function("document.getElementById('masterCheckStatus').textContent.includes('10列')")
@@ -131,5 +140,21 @@ with sync_playwright() as p:
   assert history_page.get_by_role('button',name='保存済みの内容を承認').is_visible()
   assert not errors,errors
   history_context.close()
+  manual_context,manual_page=teacher_context()
+  manual_page.locator('#lesson').fill('MANUAL');manual_page.locator('#source').fill('Original passage.')
+  before_manual=len(calls)
+  manual_page.locator('#beginManual').click()
+  manual_page.locator('#manualType').select_option('qa')
+  manual_page.locator('#addManual').click()
+  fields=manual_page.locator('.question textarea')
+  for i,value in enumerate(['What did Mina do?','She read.','ミナは読んだ。']):
+   fields.nth(i).fill(value)
+  manual_page.locator('#saveManualShared').click()
+  manual_page.wait_for_function("document.getElementById('sharedStatus').textContent.includes('1問を共有下書きに保存')")
+  assert calls[before_manual:]==['/question-master/save']
+  assert saved[-1]['manual'] is True
+  assert len(saved[-1]['questions']['qa'])==1
+  assert not errors,errors
+  manual_context.close()
   print('PASS',width,'teacher auth, generation, edit, draft, publish cancel/confirm (mock), logout; student five types, subjects, filters, no XP writes',flush=True)
  browser.close()

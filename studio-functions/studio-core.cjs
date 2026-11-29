@@ -13,6 +13,18 @@ function checkInput(obj){
  if(!Number.isInteger(count)||count<1||count>15)throw bad('問題数は1〜15にしてください');
  return {subject,lesson,part,source,count,...(obj.practiceFormat===2?{practiceFormat:2}:{})};
 }
+function generationCounts(input){
+ if(input.counts===undefined)return null;
+ const {counts}=input;
+ if(!counts||typeof counts!=='object'||Array.isArray(counts)||
+    Object.keys(counts).length!==PRACTICE_TYPES.length||
+    !PRACTICE_TYPES.every(type=>Object.hasOwn(counts,type)&&Number.isInteger(counts[type])&&counts[type]>=0&&counts[type]<=10))
+  throw bad('各分類の問題数は0〜10の整数で指定してください');
+ const total=PRACTICE_TYPES.reduce((sum,type)=>sum+counts[type],0);
+ if(total<1||total>20)throw bad('生成数の合計は1〜20問です');
+ if(input.practiceFormat!==2)throw bad('新しい教材形式で分類別の問題数を指定してください');
+ return Object.fromEntries(PRACTICE_TYPES.map(type=>[type,counts[type]]));
+}
 function bad(message){const e=new Error(message);e.status=400;return e}
 function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTypes=null,maxPerType=25,maxTotal=100}={}){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw bad('問題一覧が不正です');
@@ -73,4 +85,4 @@ function containsQuestions(group,questions){
  return TYPES.every(type=>(questions[type]||[]).every(item=>(group?.questions[type]||[]).some(candidate=>
   candidate.question===item.question&&candidate.answer===item.answer&&candidate.translation===item.translation)));
 }
-module.exports={TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,additions,mergeQuestions,containsQuestions,questionKey};
+module.exports={TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};
