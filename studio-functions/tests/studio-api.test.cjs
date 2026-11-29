@@ -239,10 +239,11 @@ for(const replacing of [false,true])test('managed publication preserves other gr
  const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'independent-sheet-id-123456789',
   STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@sample-project.iam.gserviceaccount.com'};
  const batchId='751fc4af-84a0-48b0-9981-79e998adf540';
- const ten=Object.fromEntries(Object.entries(questions()).map(([type,[item]])=>[
-  type,[item,{...item,question:item.question+' 2'}]
+ const perType=replacing?20:2;
+ const batchQuestions=Object.fromEntries(Object.entries(questions()).map(([type,[item]])=>[
+  type,Array.from({length:perType},(_,i)=>i?{...item,question:item.question+' '+(i+1)}:item),
  ]));
- const seed={...input,lesson:'8',count:2,batchId,questions:ten};
+ const seed={...input,lesson:'8',count:2,batchId,questions:batchQuestions};
  const oldSha='a'.repeat(40),commit='b'.repeat(40);
  const unrelated={subject:'論表',id:seed.lesson,name:input.part,questions:questions()};
  const existingSlot={subject:input.subject,id:seed.lesson,name:input.part,questions:questions()};
@@ -279,7 +280,7 @@ for(const replacing of [false,true])test('managed publication preserves other gr
   }
  };
  const h=harness(setup), concurrent=harness(setup);
- assert.equal((await h.send('question-master/save',seed)).data.savedCount,10);
+ assert.equal((await h.send('question-master/save',seed)).data.savedCount,perType*5);
  const first=rows[1][2];
  const edit={batchId,questionId:first,version:1,operation:'edit',question:'waves',answer:'波',translation:'海の波',accepted:true};
  const race=await Promise.all([h.send('question-master/update',edit),concurrent.send('question-master/update',{...edit,question:'sand'})]);
@@ -604,14 +605,46 @@ test('custom counts accept 1/10/20, omit zero categories and preserve Gemini 3.6
 });
 
 test('custom counts reject an empty set, 21, noninteger, or unknown category before any Gemini call',async()=>{
- for(const counts of [customCounts(),customCounts({qa:10,cloze:10,idiom:1}),
-  customCounts({qa:1.5}),customCounts({qa:11}),{...customCounts({qa:1}),trueFalse:1}]){
+ for(const counts of [customCounts(),customCounts({qa:21}),
+  customCounts({qa:1.5}),{...customCounts({qa:1}),trueFalse:1}]){
   const h=harness();
   const result=await h.send('generate',{...input,practiceFormat:2,counts});
   assert.equal(result.code,400);
   assert.equal(result.data.quota.successRemaining,10);
   assert.equal(h.calls.length,0);
  }
+});
+
+test('21 and 100 question requests produce complete results with one quota charge',async()=>{
+ for(const counts of [customCounts({qa:20,cloze:1}),customCounts({vocabulary:20,idiom:20,cloze:20,qa:20,discussion:20})]){
+  const h=harness({model:'gemini-3.6-flash',geminiResponse(options){
+   const request=JSON.parse(options.body);
+   const shard=JSON.parse(request.contents[0].parts[0].text.match(/Create exactly these counts: (\{[^}]+\})/)[1]);
+   assert.equal(Object.keys(shard).length,1);
+   assert.equal(request.generationConfig.thinkingConfig.thinkingLevel,'LOW');
+   return generatedResponse(customOutput(shard));
+  }});
+  const result=await h.send('generate',{...input,practiceFormat:2,counts});
+  assert.equal(result.code,200);
+  assert.equal(result.data.quota.successRemaining,9);
+  assert.equal(result.data.quota.requestsRemaining,19);
+  assert.equal(h.calls.length,Object.values(counts).filter(Boolean).length);
+  for(const [type,n] of Object.entries(counts))assert.equal(result.data.questions[type].length,n);
+ }
+});
+
+test('large generation discards all categories when one fails validation',async()=>{
+ const counts=customCounts({qa:20,cloze:20});
+ const h=harness({geminiResponse(options){
+  const prompt=JSON.parse(options.body).contents[0].parts[0].text;
+  return generatedResponse(prompt.includes('{"qa":20}')?customOutput({qa:19}):customOutput({cloze:20}));
+ }});
+ const result=await h.send('generate',{...input,practiceFormat:2,counts});
+ assert.equal(result.code,502);
+ assert.equal(result.data.questions,undefined);
+ assert.equal(result.data.quota.successRemaining,10);
+ assert.equal(result.data.quota.requestsRemaining,19);
+ assert.equal(h.calls.length,2);
 });
 
 test('over-production, an item in a zero category and duplicate output never succeed',async()=>{

@@ -227,3 +227,20 @@ test('protected edit tab imports typed rows once and a concurrent Studio CAS can
  assert.deepEqual(stored.at(-1),initial.sourceRow);
  assert.equal(nextStage.rows.at(-1)[1],'New question?');
 });
+
+test('a 100-question batch survives Sheets save, retry and history',async()=>{
+ const f=fixture(), batchId=ids[0];
+ const submission={...batch(batchId),questions:Object.fromEntries(
+  Object.entries({...questions,idiom:q('take care')}).map(([type,[item]])=>[type,type==='trueFalse'?[]:
+   Array.from({length:20},(_,i)=>({...item,question:item.question+' '+i}))]))};
+ assert.equal((await master.saveBatch(submission,'teacher',f.options)).savedCount,100);
+ assert.equal((await master.saveBatch(submission,'teacher',f.options)).savedCount,100);
+ assert.equal(f.writes(),1);
+ const {batches:[stored]}=await master.searchBatches({batchId},f.options);
+ assert.equal(stored.items.length,100);
+ assert.equal(stored.source,submission.source);
+ assert.equal(new Set(stored.items.map(item=>item.id)).size,100);
+ const [header,...rows]=f.tabs.get(master.numericId(batchId)).rows;
+ assert.deepEqual(header,master.HEADER);
+ assert.equal(rows.length,101);
+});
