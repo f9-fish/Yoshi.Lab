@@ -68,6 +68,31 @@ class PublicationPreflight(unittest.TestCase):
         with self.assertRaises(preflight.studio.Stop):
             preflight.plan_update(archive,previous,{**target,'package-lock.json':b'changed'},release)
 
+    def test_pr113_accepts_pr110_source_and_rolls_back_exact_archive(self):
+        release = preflight.PR113
+        previous = preflight.runtime.source_at(release.before,preflight.question.FILES)
+        target = preflight.runtime.source_at(release.after,preflight.question.FILES)
+        self.assertEqual(previous,preflight.runtime.source_at(preflight.PR110.after,preflight.question.FILES))
+        archive = zip_bytes({**previous,'untouched':b'extra'})
+        baseline, changes, planned = preflight.plan_update(archive,previous,target,release)
+        self.assertEqual((baseline,changes),('pre-pr113',['index.js']))
+        self.assertEqual(preflight.runtime.zip_contents(planned),{**target,'untouched':b'extra'})
+        self.assertEqual(preflight.plan_update(planned,previous,target,release),('pr113',[],planned))
+        with self.assertRaises(preflight.studio.Stop):
+            preflight.plan_update(zip_bytes({**previous,'question-master.cjs':b'drift'}),previous,target,release)
+        projection = {'connections':'unchanged'}
+        receipt = {'source':{'generation':'123'},'archiveSha256':hashlib.sha256(archive).hexdigest(),
+                   'installedHash':preflight.question.content_hash(planned),
+                   'configurationHash':preflight.question.audit.digest(projection)}
+        with patch.object(preflight.studio,'source_archive',return_value=archive):
+            self.assertEqual(preflight.restore_plan(Mock(),receipt,planned,projection,previous,target,release),archive)
+
+    def test_pr113_checks_existing_run_and_function_deadlines(self):
+        preflight.check_generation_headroom((None,None,{'timeout':'90s'}),{'timeoutSeconds':90})
+        for timeout,seconds in [('60s',60),('90s',89),('89s',90),(None,90)]:
+            with self.assertRaises(preflight.studio.Stop):
+                preflight.check_generation_headroom((None,None,{'timeout':timeout}),{'timeoutSeconds':seconds})
+
     def test_source_only_update_has_no_environment_update_mask(self):
         client=Mock()
         client.json.side_effect=[

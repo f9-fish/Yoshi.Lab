@@ -39,6 +39,10 @@ PR110 = Release(110, '99bd5e2c20d4d5ca421d9b70f7e7f8b16185c740',
                 frozenset({'index.js','question-master.cjs','studio-core.cjs'}),
                 ('index.html','studio-practice.js','teacher-studio.html','writing-training.js','writing.html','writing.js'))
 
+PR113 = Release(113, '983e3fc78fc7cfa37ab8fe0958cc6c3f7fb31635',
+                '1d789e3032005dd91ccca4f428d9e175bee9f609', frozenset({'index.js'}))
+RELEASES = {release.number:release for release in (PR108,PR110,PR113)}
+
 
 def plan_update(archive, previous, reviewed, release=PR108):
     if {name for name in reviewed if reviewed[name] != previous[name]} != release.files:
@@ -65,6 +69,14 @@ def connection_status(state):
                                                 fn_environment.get(question.READ_ONLY) != 'true')}
 
 
+def check_generation_headroom(state, info):
+    function_timeout = info.get('timeoutSeconds')
+    run_timeout = re.fullmatch(r'(\d+(?:\.\d+)?)s',str(state[2].get('timeout','')))
+    if (not isinstance(function_timeout,(int,float)) or function_timeout < 90 or
+        run_timeout is None or float(run_timeout[1]) != function_timeout):
+        raise studio.Stop('既存関数と稼働リビジョンの90秒以上の実行期限を確認できません')
+
+
 def restore_plan(client, receipt, archive, projection, previous, reviewed, release=PR108):
     if (question.content_hash(archive) != receipt['installedHash'] or
         question.audit.digest(projection) != receipt['configurationHash']):
@@ -82,10 +94,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase',choices=('check','rollback'),nargs='?',default='check')
     parser.add_argument('--apply-approved',metavar='PREFLIGHT_SHA256')
-    parser.add_argument('--pr',type=int,choices=(108,110),default=108)
+    parser.add_argument('--pr',type=int,choices=RELEASES,default=108)
     parser.add_argument('--receipt',type=Path)
     args = parser.parse_args()
-    release = PR110 if args.pr==110 else PR108
+    release = RELEASES[args.pr]
     receipt_path = args.receipt or Path(f'studio-pr{release.number}-before.json')
     if args.apply_approved is not None and not re.fullmatch(r'[a-f0-9]{64}',args.apply_approved):
         raise studio.Stop('読み取り専用の事前確認で得た照合値を指定してください')
@@ -97,6 +109,8 @@ def main():
     client = studio.Client()
     original = studio.snapshot(client)
     info = studio.matching_runtime(original)
+    if release==PR113:
+        check_generation_headroom(original,info)
     connections = connection_status(original)
     archive = studio.source_archive(client,original[0])
     before = studio.config_projection(original)
@@ -113,6 +127,7 @@ def main():
         f'pr{release.number}Deployed':baseline==release.target,'sourceChanges':changes,'preflightSha256':fingerprint,
         'mainCommit':main_commit,'publishedFileSha':published_sha,
         'pagesFiles':release.pages,
+        'model':info['model'],'timeoutSeconds':info['timeoutSeconds'],'trafficPercent':info['trafficPercent'],
         **connections}),flush=True)
     if args.apply_approved is None or not changes:
         return
