@@ -1,7 +1,7 @@
 import importlib.util
 from pathlib import Path
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 path=Path(__file__).resolve().parents[1]/'scripts/studio-pr116-public-invoker.py'
 spec=importlib.util.spec_from_file_location('invoker',path)
@@ -42,6 +42,25 @@ class Invoker(unittest.TestCase):
         self.assertIn(invoker.FUNCTION_URL,urls)
         with self.assertRaises(invoker.studio.Stop):
             invoker.endpoints(({'url':'https://example.com'},{'uri':invoker.studio.HOST}))
+
+    def test_probe_waits_for_propagation_beyond_previous_deadline(self):
+        tick = 0
+        def sleep(seconds):
+            nonlocal tick
+            tick += seconds
+        def probe(_):
+            return {'run':403 if tick>=125 else 405,'function':403 if tick>=130 else 405}
+        with patch.object(invoker.time,'monotonic',side_effect=lambda:tick), \
+             patch.object(invoker.time,'sleep',side_effect=sleep), patch.object(invoker,'probe',side_effect=probe):
+            result=invoker.await_probe(['run','function'],lambda codes:all(code==403 for code in codes.values()))
+        self.assertEqual(tick,130)
+        self.assertEqual(result,{'run':403,'function':403})
+
+    def test_probe_timeout_reports_last_codes_without_accepting_partial_deny(self):
+        with patch.object(invoker.time,'monotonic',side_effect=[0,0,480]), \
+             patch.object(invoker,'probe',return_value={'run':403,'function':405}):
+            with self.assertRaisesRegex(invoker.studio.Stop,'405'):
+                invoker.await_probe(['run','function'],lambda codes:all(code==403 for code in codes.values()))
 
 
 if __name__=='__main__':

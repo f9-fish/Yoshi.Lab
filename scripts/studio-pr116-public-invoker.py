@@ -78,15 +78,20 @@ def probe(urls):
     return codes
 
 
-def await_probe(urls, ready, limit=65):
+def await_probe(urls, ready, limit=480):
     end = time.monotonic()+limit
+    next_report = time.monotonic()
     while True:
         codes = probe(urls)
         if ready(codes):
             return codes
-        if time.monotonic()>=end:
+        now = time.monotonic()
+        if now>=end:
             raise studio.Stop('公開URLの応答が想定と一致しません。最終HTTP確認: '+json.dumps(codes))
-        time.sleep(3)
+        if now>=next_report:
+            print('IAM反映待ち: '+json.dumps(codes),file=sys.stderr,flush=True)
+            next_report=now+30
+        time.sleep(min(5,end-now))
 
 
 def verify_scope(state, receipt):
