@@ -13,6 +13,9 @@ with sync_playwright() as p:
   def route(r):
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
+    if u.path=='/generate/quota':
+     r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None}})
+     return
     calls.append(u.path)
     if u.path=='/generate':r.fulfill(json={'questions':questions,**({'sharedDraft':True} if shared else {})})
     elif u.path=='/question-master/check':
@@ -58,6 +61,7 @@ with sync_playwright() as p:
   assert page.locator('#editor').is_hidden()
   page.evaluate('window.YoshiAccount.login()');page.locator('#editor').wait_for(state='visible')
   assert page.locator('#count').input_value()=='2'
+  page.wait_for_function("document.getElementById('generationQuota').textContent.includes('成功枠 10 / 10')")
   page.locator('#checkMaster').click()
   page.wait_for_function("document.getElementById('masterCheckStatus').textContent.includes('10列')")
   assert calls==['/textbook-master/check']
