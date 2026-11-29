@@ -10,6 +10,7 @@ const {
 }=require('./studio-core.cjs');
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
 
+const {createGenerationQuota}=require('./generation-quota.cjs');
 const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication}=require('./question-master.cjs');
 
 if(!getApps().length)initializeApp({databaseURL:'https://yoshi-lab-db3eb-default-rtdb.firebaseio.com'});
@@ -21,7 +22,7 @@ const BRANCH='main';
 // Do not silently switch models when a future deployment loses its runtime setting.
 const model=String(process.env.STUDIO_GEMINI_MODEL||'').trim();
 const allowed=()=>String(process.env.STUDIO_ALLOWED_ORIGINS||'').split(',').map(s=>s.trim().replace(/\/$/,'')).filter(Boolean);
-const budget=(action)=>action==='generate'?{max:5,window:3600000}:action==='publish'?{max:20,window:86400000}:null;
+const budget=(action)=>action==='publish'?{max:20,window:86400000}:null;
 async function enforceQuota(uid,action){
  const plan=budget(action);if(!plan)return;
  // Admin SDK transactions are atomic across concurrent devices and function instances.
@@ -293,6 +294,10 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    const result=action==='question-master/save'?await saveBatch(req.body,user.uid,options):await searchBatches(req.body,options);
    return json(res,200,result);
   }
+  if(action==='generate/quota'){
+   const quota=createGenerationQuota(getDatabase().ref('studioQuota/'+user.uid+'/generate'));
+   return json(res,200,{quota:await quota.read()});
+  }
   if(action!=='generate'&&action!=='preview'&&action!=='publish')return json(res,404,{error:'未対応の操作です'});
   if(pilotUid===user.uid&&(action==='preview'||action==='publish'))
    throw fail(409,'試験運用中はこのアカウントで教材を公開できません');
@@ -316,10 +321,21 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
   if(action==='generate'&&!model)return json(res,503,{error:'AIモデルが未設定です。管理者にSTUDIO_GEMINI_MODELの確認を依頼してください'});
   await enforceQuota(user.uid,action);
   if(action==='generate'){
-   const input=checkInput(req.body);
-   // Never log passages, tokens, model output or user emails.
-   const result=await generate(input,requestStarted);
-   return json(res,200,shared?{...result,sharedDraft:true}:result);
+   const quota=createGenerationQuota(getDatabase().ref('studioQuota/'+user.uid+'/generate'));
+   const id=await quota.reserve();
+   let result;
+   try{
+    const input=checkInput(req.body);
+    result=await generate(input,requestStarted);
+   }catch(error){
+    try{error.quota=await quota.finish(id,false)}catch{
+     // The lease will expire even when RTDB cannot be reached.
+     console.warn('studio_generation_quota_release_failed');
+    }
+    throw error;
+   }
+   const usage=await quota.finish(id,true);
+   return json(res,200,{...result,quota:usage,...(shared?{sharedDraft:true}:{})});
   }
   if(action==='preview'){
    const input=checkInput(req.body);
@@ -358,6 +374,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
  }catch(err){
   const status=Number(err.status)||500;
   if(status>=500)console.error('studioApi failed:',status,err.name);
-  return json(res,status,{error:status===500?'サーバーエラーが発生しました':err.message});
+  return json(res,status,{error:status===500?'サーバーエラーが発生しました':err.message,
+   ...(err.quota?{quota:err.quota}:{}),...(err.quotaReason?{quotaReason:err.quotaReason}:{})});
  }
 });

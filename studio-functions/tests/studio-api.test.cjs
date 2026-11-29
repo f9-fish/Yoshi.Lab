@@ -6,10 +6,23 @@ const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'�
 const input={subject:'英C',lesson:'TEST',part:'1',source:'We protect the ocean.',count:1};
 function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,clock,masterConfig={},masterResponse}={}){
  let handler;const calls=[],reads=[],logs=[];
- const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='firebase-admin/auth')return {getAuth:()=>({verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:p=>(reads.push(p),{get:async()=>({val:()=>teacher}),transaction:async()=>({committed:quota})})})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
+ const quotaData=new Map(),quotaState={transactions:[]};
+ const dbRef=p=>{
+  reads.push(p);
+  return {
+   get:async()=>({val:()=>p.startsWith('studioQuota/')?quotaData.get(p)??null:teacher}),
+   async transaction(update){
+    quotaState.transactions.push(p);
+    const raw=quotaData.get(p)??null, next=quota?update(raw):undefined;
+    if(next!==undefined)quotaData.set(p,next);
+    return {committed:next!==undefined,snapshot:{val:()=>quotaData.get(p)??null}};
+   },
+  };
+ };
+ const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},warn(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='firebase-admin/auth')return {getAuth:()=>({verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
  if(model===null)delete ctx.process.env.STUDIO_GEMINI_MODEL;
  vm.runInNewContext(fs.readFileSync(require.resolve('../index.js'),'utf8'),ctx);
- return {calls,reads,logs,async send(action,body=input,{auth=true,origin='https://f9-fish.github.io',method='POST'}={}){const req={headers:{origin,...(auth?{authorization:'Bearer mock-token'}:{})},method,path:'/'+action,body,is:()=>true};let code=200,data;const res={set(){return this},status(c){code=c;return this},json(d){data=d;return this},end(){return this}};await handler(req,res);return {code,data};}};
+ return {calls,reads,logs,quotaState,async send(action,body=input,{auth=true,origin='https://f9-fish.github.io',method='POST'}={}){const req={headers:{origin,...(auth?{authorization:'Bearer mock-token'}:{})},method,path:'/'+action,body,is:()=>true};let code=200,data;const res={set(){return this},status(c){code=c;return this},json(d){data=d;return this},end(){return this}};await handler(req,res);return {code,data};}};
 }
 test('studio API rejects unauthenticated, unverified, non-Google and non-teacher users',async()=>{for(const setup of [{teacher:false},{verified:false},{provider:'password'}]){const h=harness(setup);assert.equal((await h.send('generate')).code,403);assert.equal(h.calls.length,0);}const h=harness();assert.equal((await h.send('generate',input,{auth:false})).code,401);assert.equal(h.calls.length,0);});
 test('studio API checks CORS before auth or service access',async()=>{const h=harness();assert.equal((await h.send('generate',input,{origin:'https://invalid.example'})).code,403);assert.equal(h.reads.length,0);});
@@ -463,4 +476,43 @@ test('PR 113 never retries other HTTP statuses or a transport failure',async()=>
  assert.equal((await transport.send('generate')).code,500);
  assert.equal(transport.calls.length,1);
  assert.doesNotMatch(JSON.stringify(transport.logs),/mock connection failure/);
+});
+
+test('failed Gemini generation consumes only a request and usage lookup is read-only',async()=>{
+ for(const [response,status] of [
+  [()=>new Response(null,{status:503,headers:{'Retry-After':'90'}}),502],
+  [()=>new Response(null,{status:429,headers:{'Retry-After':'90'}}),502],
+  [()=>new Response(null,{status:504}),502],
+  [()=>{throw new DOMException('timeout','AbortError')},504],
+  [()=>{throw new TypeError('network error')},500],
+  [()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:'invalid JSON'}]}}]})),502],
+ ]){
+  const h=harness({geminiResponse:response});
+  const generated=await h.send('generate');
+  assert.equal(generated.code,status);
+  assert.equal(generated.data.quota.successRemaining,10);
+  assert.equal(generated.data.quota.requestsRemaining,19);
+  assert.equal(generated.data.quota.inFlight,0);
+  const before=h.quotaState.transactions.length;
+  const current=await h.send('generate/quota',{});
+  assert.equal(current.data.quota.successRemaining,10);
+  assert.equal(h.quotaState.transactions.length,before);
+  assert.equal(h.calls.length,1);
+ }
+});
+
+test('successful Gemini retries charge exactly one request and one success; quota endpoint is teacher-only',async()=>{
+ const clock=retryClock();
+ let call=0;
+ const h=harness({clock,geminiResponse:()=>++call===1?new Response(null,{status:503}):
+  new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]}))});
+ const result=await h.send('generate');
+ assert.equal(result.code,200);
+ assert.equal(result.data.quota.successRemaining,9);
+ assert.equal(result.data.quota.requestsRemaining,19);
+ assert.equal(h.calls.length,2);
+ assert.deepEqual(h.quotaState.transactions,['studioQuota/teacher-test/generate','studioQuota/teacher-test/generate']);
+ const denied=harness({teacher:false});
+ assert.equal((await denied.send('generate/quota',{})).code,403);
+ assert.deepEqual(denied.quotaState.transactions,[]);
 });
