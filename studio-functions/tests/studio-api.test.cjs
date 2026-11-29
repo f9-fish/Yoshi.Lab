@@ -516,3 +516,10 @@ test('successful Gemini retries charge exactly one request and one success; quot
  assert.equal((await denied.send('generate/quota',{})).code,403);
  assert.deepEqual(denied.quotaState.transactions,[]);
 });
+
+test('diagnostic comparison fixture uses the same body as Studio production generation',async()=>{
+ const {FIXTURE,payload}=require('../../scripts/studio-gemini-comparison.cjs');
+ const h=harness({model:'gemini-3.8-flash'});
+ await h.send('generate',FIXTURE);
+ assert.deepEqual(JSON.parse(h.calls[0].opts.body),payload());
+});
