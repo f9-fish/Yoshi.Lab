@@ -1,95 +1,128 @@
-#season2Opening[hidden], #season2Dialog:not([open]) { display: none !important; }
-#season2Opening {
-  margin: .75rem 0 1rem;
-  padding: clamp(1rem, 3.5vw, 2.5rem);
-  border: 1px solid #cea852;
-  border-radius: 1rem;
-  color: #fff5e2;
-  background: #111e36 linear-gradient(110deg, #090f23f5, #111526d7 52%, #48301770);
-  background-image: linear-gradient(110deg, #090f23f5, #111526d7 52%, #48301770),
-    url('./mountain-desktop-v7.jpg');
-  background-position: center 58%;
-  background-size: cover;
-  box-shadow: inset 0 0 0 4px #e5bf5b19, 0 14px 35px #0005;
-}
-#season2OpeningTitle {
-  margin: .2em 0 0;
-  font-size: clamp(1.8rem, 7vw, 4.25rem);
-  color: #ffe3a5;
-  line-height: 1.05;
-  letter-spacing: .03em;
-}
-:is(#season2Opening, #season2Dialog) p { margin: .6rem 0; }
-.season2-eyebrow { color: #ffe092; font-size: .78rem; font-weight: 850; letter-spacing: .09em; }
-.season2-subtitle { font-size: clamp(1.15rem, 4vw, 1.5rem); font-weight: 850; }
-.season2-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
-:is(#season2Opening, #season2Dialog) .season2-actions :is(a, button) {
-  display: inline-block;
-  width: auto;
-  margin: 0;
-  padding: .55rem .8rem;
-  border: 1px solid #dcc17d91;
-  border-radius: .55rem;
-  color: #fff0c2;
-  background: #132444;
-  font: inherit;
-  font-weight: 750;
-  text-align: center;
-  text-decoration: none;
-}
-:is(#season2Opening, #season2Dialog) .season2-actions .season2-primary {
-  color: #251813;
-  background: #f4d386;
-  border-color: #ffe4a8;
-}
-:is(#season2Opening, #season2Dialog) :is(button, a):focus-visible {
-  outline: 3px solid #ffe092;
-  outline-offset: 3px;
-}
+#season2Dialog:not([open]) { display: none !important; }
 #season2Dialog {
   box-sizing: border-box;
-  width: min(39rem, calc(100% - 1rem));
-  max-height: calc(100dvh - 1rem);
+  width: min(46rem, calc(100% - 1.25rem));
   max-width: none;
+  max-height: calc(100dvh - 1.25rem);
   padding: 0;
   margin: auto;
-  border: 1px solid #e4ba65;
-  border-radius: 1.1rem;
-  color: #fff4dc;
-  background: #11182c;
-  box-shadow: 0 10px 48px #000a;
+  border: 1px solid #eac984;
+  border-radius: .85rem;
+  color: #fff2d9;
+  background: #111625;
+  box-shadow: 0 0 0 4px #cf9a3e25, 0 0 70px #f4ab5140, 0 24px 88px #000b;
   overscroll-behavior: contain;
 }
-#season2Dialog::backdrop { background: #050a18e5; }
+#season2Dialog::backdrop { background: #050914ba; backdrop-filter: blur(6px); }
 html:has(#season2Dialog[open]), body:has(#season2Dialog[open]) { overflow: hidden; }
 .season2-dialog-inner {
   position: relative;
-  padding: 2.7rem clamp(.85rem, 4vw, 2rem) 1.3rem;
-  background: linear-gradient(#0a1124ed, #261a23e5 55%, #11182c), url('./mountain-desktop-v7.jpg') center / cover;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(2.15rem, 7vw, 3.8rem) clamp(.85rem, 5vw, 3rem) clamp(1.3rem, 5vw, 2.5rem);
+  background:
+    linear-gradient(0deg,#100f1c 3%,#141726ee 26%,#1e141333 75%,#120d17a8),
+    radial-gradient(ellipse at 50% 34%,#f3b35b82,transparent 48%),
+    url('./mountain-cinematic.jpg') center 47% / cover;
   text-align: center;
 }
-#season2DialogTitle { margin: .2rem 0; font-size: clamp(1.45rem, 5.2vw, 2.35rem); }
+.season2-frame {
+  position: absolute;
+  inset: .55rem;
+  z-index: -1;
+  border: 1px solid #edcb7b42;
+  clip-path: polygon(0 0, 100% 0, 100% 15%, 88% 15%, 88% 85%, 100% 85%, 100% 100%, 0 100%, 0 85%, 12% 85%, 12% 15%, 0 15%);
+  pointer-events: none;
+}
+.season2-dialog-inner::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 18% -15% auto;
+  height: 34%;
+  background: repeating-linear-gradient(163deg, transparent 0 3.1rem, #ffdb9433 3.13rem 3.18rem, transparent 3.24rem 4.4rem);
+  mask-image: linear-gradient(transparent, #000 35%, #000 55%, transparent);
+  pointer-events: none;
+}
+.season2-eyebrow { color: #ffdf9b; font-size: .76rem; font-weight: 850; letter-spacing: .2em; }
+#season2DialogTitle {
+  display: grid;
+  justify-items: center;
+  margin: .4rem 0 .75rem;
+  color: #fff1cd;
+  font-size: clamp(1.45rem, 6vw, 3rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: .22em;
+  text-shadow: 0 2px 16px #160c0a;
+}
+#season2DialogTitle strong {
+  color: #ffe6ad;
+  background: linear-gradient(#fff8dc 14%,#ffd27c 46%,#b7632c 83%,#ffe1a4);
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-family: Impact, 'Arial Black', sans-serif;
+  font-size: clamp(5.4rem, 23vw, 12rem);
+  font-weight: 900;
+  letter-spacing: -.06em;
+  text-shadow: none;
+  line-height: .9;
+  filter: drop-shadow(0 .04em .05em #331b13) drop-shadow(0 0 .15em #ffbc6a6b);
+}
+#season2DialogTitle small {
+  margin-top: .45rem;
+  font-size: clamp(1.2rem, 5vw, 2rem);
+  letter-spacing: .08em;
+}
+.season2-dates { color: #ffdd9a; font-weight: 850; letter-spacing: .13em; }
+.season2-dates span { margin-inline: .25em; color: #ffae6f; }
+#season2Introduction { margin: .6rem 0 1.15rem; color: #fff0d9; line-height: 1.6; }
+.season2-actions { display: grid; width: min(100%, 25rem); gap: .45rem; margin-inline: auto; }
+#season2Dialog .season2-actions :is(a,button) {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: .72rem .9rem;
+  border: 1px solid #dfb76a66;
+  border-radius: .45rem;
+  color: #fff0cb;
+  background: #1d1d2b;
+  font: inherit;
+  font-weight: 800;
+  text-decoration: none;
+}
+#season2Dialog .season2-actions .season2-primary {
+  padding: .92rem;
+  color: #26140d;
+  background: linear-gradient(115deg,#ffedb9,#ffbd65 58%,#ee8a4a);
+  border-color: #ffe0a1;
+  box-shadow: 0 6px 28px #f8ac4650, inset 0 1px #fff7d2;
+  font-size: clamp(1rem, 4vw, 1.25rem);
+}
+#season2Dialog .season2-primary span { margin-left: .35em; }
 #season2Dialog .season2-close {
   position: absolute;
-  top: .55rem;
-  right: .55rem;
-  width: 2.4rem;
+  top: .75rem;
+  right: .75rem;
+  width: 2.75rem;
+  height: 2.75rem;
   margin: 0;
-  padding: .12rem;
+  padding: 0;
   border: 1px solid #dcc17d91;
-  border-radius: .55rem;
+  border-radius: .5rem;
   color: #fff0c2;
-  background: #132444;
-  font-size: 1.25rem;
+  background: #251d26;
+  font-size: 1.4rem;
 }
-#season2Dialog .season2-actions { justify-content: center; }
-#season2Achievement:not(:empty) { margin: .8rem 0; }
+#season2Dialog :is(button,a):focus-visible { outline: 3px solid #ffe092; outline-offset: 2px; }
+#season2Achievement:not(:empty) { margin: .7rem 0 1rem; }
 #season2Achievement .season-achievement-card { justify-content: center; }
 #season2Achievement .season-badge.finish-1 { filter: drop-shadow(0 0 12px #ffc8556b); }
-#season2Achievement .season-badge.finish-1 .season-badge-icon { color: #ffda75; }
-@media (max-width: 500px) {
-  #season2Opening, .season2-dialog-inner {
-    background-image: linear-gradient(#0a1124dd, #221827e4), url('./mountain-mobile-v7.jpg');
+@media (prefers-reduced-motion: no-preference) {
+  #season2Dialog[open] { animation: season2-reveal .45s ease-out both; }
+  @keyframes season2-reveal {
+    from { opacity: 0; transform: translateY(12px) scale(.975); }
+    to { opacity: 1; transform: none; }
   }
-  #season2Dialog .season2-actions > * { flex: 1 1 100%; }
 }

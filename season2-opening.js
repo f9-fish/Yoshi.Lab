@@ -1,16 +1,9 @@
-/* Home presentation for the existing 2026-S4 season. No XP or history writes. */
+/* Welcome-screen presentation for the existing 2026-S4 season. No XP or history writes. */
 (() => {
  const get = id => document.getElementById(id);
- const banner = get('season2Opening'), dialog = get('season2Dialog'), subjects = get('subjects');
- const replay = get('season2Replay'), result = get('season2Achievement'), history = get('season2HistoryLink');
- const xpOverlay = get('xpCelebrationOverlay');
- const seenKey = 'yoshilab:opening:2026-S4';
- let opened = false, request = 0, returnFocus;
-
- function seen() {
-  try { return opened || localStorage.getItem(seenKey) === '1'; }
-  catch { return opened; }
- }
+ const dialog = get('season2Dialog'), welcome = get('welcomeStart'), subjects = get('subjects');
+ const result = get('season2Achievement'), history = get('season2HistoryLink');
+ let opened = false, request = 0;
 
  function showResult() {
   const serial = ++request;
@@ -30,41 +23,33 @@
   });
  }
 
- function openMessage(trigger) {
-  if (banner.hidden || dialog.open || !dialog.showModal) return;
-  returnFocus = trigger;
-  dialog.showModal();
-  get('season2DialogTitle').focus({ preventScroll: true });
-  opened = true;
-  try { localStorage.setItem(seenKey, '1'); } catch { /* This page still opens it only once. */ }
-  showResult();
- }
+ const onWelcome = () => document.body.classList.contains('welcome-active');
 
- function closeMessage() {
+ function closeMessage(restoreFocus = true) {
   if (!dialog.open) return;
   dialog.close();
   showResult();
-  if (!banner.hidden) returnFocus?.focus({ preventScroll: true });
+  if (restoreFocus && onWelcome()) welcome.focus({ preventScroll: true });
  }
 
  function goToSubjects() {
-  closeMessage();
+  closeMessage(false);
+  welcome.click();
   subjects.querySelector('.choice')?.focus({ preventScroll: true });
-  subjects.scrollIntoView({ block: 'start' });
  }
 
  function refresh() {
   const active = window.YoshiAccount?.getSeason?.()?.id === '2026-S4';
-  banner.hidden = !active || subjects.classList.contains('hidden');
-  if (banner.hidden) { closeMessage(); return; }
-  if (!seen() && !document.hidden && !document.body.classList.contains('welcome-active') &&
-      !xpOverlay.classList.contains('open')) openMessage(replay);
+  if (!active || !onWelcome()) { closeMessage(false); return; }
+  if (opened || dialog.open || document.hidden || !dialog.showModal) return;
+  dialog.showModal();
+  get('season2DialogTitle').focus({ preventScroll: true });
+  opened = true;
+  showResult();
  }
 
- get('season2Challenge').addEventListener('click', goToSubjects);
  get('season2Start').addEventListener('click', goToSubjects);
- replay.addEventListener('click', () => openMessage(replay));
- get('season2Close').addEventListener('click', closeMessage);
+ get('season2Close').addEventListener('click', () => closeMessage());
  dialog.addEventListener('cancel', event => { event.preventDefault(); closeMessage(); });
  document.addEventListener('yoshi-season-change', refresh);
  document.addEventListener('yoshi-auth-ready', () => {
@@ -76,8 +61,6 @@
  window.addEventListener('pageshow', refresh);
  get('homeAccountModule').addEventListener('load', refresh);
  const observer = new MutationObserver(refresh);
- for (const element of [document.body, subjects, xpOverlay]) {
-  observer.observe(element, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
- }
+ observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
  refresh();
 })();
