@@ -60,9 +60,11 @@ async function authorized(req){
  if(snap.val()!==true)throw fail(403,'教員権限がありません');
  return user;
 }
-function limited(req){
+function limited(req,action){
  const n=Number(req.headers['content-length']||0);
- if(n>120000)throw fail(413,'入力サイズが大きすぎます');
+ // Three fields of up to 3,000 characters each, for up to 100 questions.
+ const largePayload=['question-master/save','preview','publish'].includes(action);
+ if(n>(largePayload?6_000_000:120_000))throw fail(413,'入力サイズが大きすぎます');
  if(!req.is('application/json')||!req.body||typeof req.body!=='object'||Array.isArray(req.body))throw fail(400,'JSONで送信してください');
 }
 async function gh(method,body,path='/contents/'+FILE){
@@ -258,17 +260,18 @@ async function generate(input,requestStarted){
   if(input.practiceFormat!==2&&!questions.idiom.length)delete questions.idiom;
   return questions;
  }
- async function requestQuestions(completion){
+ let retries=0;
+ async function requestQuestions(completion,batchInput=input){
   const request={
    method:'POST',signal:controller.signal,
    headers:{'Content-Type':'application/json','x-goog-api-key':geminiKey.value()},
-   body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt(input,completion)}]}],generationConfig})
+   body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt(batchInput,completion)}]}],generationConfig})
   };
   let r;
-  for(let attempt=timing.attempts+1;attempt<=maxGenerationAttempts;attempt++){
+  for(let attempt=1;;attempt++){
    timing.stage='headers';
    checkDeadline();
-   timing.attempts=attempt;
+   timing.attempts++;
    delete timing.upstreamStatus;
    delete timing.headersMs;
    r=await fetch(url,request);
@@ -279,7 +282,7 @@ async function generate(input,requestStarted){
    checkDeadline();
    if(r.ok)break;
    void r.body?.cancel().catch(()=>{});
-   if(!retryableGenerationStatuses.has(status)||attempt===maxGenerationAttempts||completion){
+   if(!retryableGenerationStatuses.has(status)||retries>=maxGenerationAttempts-1||completion){
     timing.retryStop=!retryableGenerationStatuses.has(status)?'status_not_retryable':completion?'completion_limit':'attempt_limit';
     break;
    }
@@ -289,13 +292,14 @@ async function generate(input,requestStarted){
     timing.retryStop='insufficient_budget';
     break;
    }
+   retries++;
    timing.stage='backoff';
    timing.retryDelaysMs.push(delay);
    await waitForRetry(delay,controller.signal);
   }
   if(!r.ok){
    timing.outcome='upstream_http_error';
-   throw fail(502,'AI生成サービスが応答しませんでした（HTTP '+(timing.upstreamStatus??'不明')+'）');
+   throw fail(502,'AI生成サービスが応答しませんでした（HTTP '+(r.status??'不明')+'）');
   }
   timing.stage='body';
   const payload=await r.json();
@@ -314,7 +318,23 @@ async function generate(input,requestStarted){
  }
  try{
   checkDeadline();
-  let questions=validate(await requestQuestions(),{allowEmpty:Boolean(expected)});
+  let questions;
+  if(input.counts&&timing.requestedTotal>20){
+   // Independent categories share one generation deadline and two additional attempts.
+   timing.parallelBatches=required.length;
+   const batches=await Promise.all(required.map(async type=>{
+    const batch=validate(await requestQuestions(undefined,{...input,counts:{[type]:expected[type]}}),
+     {allowEmpty:true,requireAllTypes:false});
+    if(TYPES.some(key=>batch[key].length!==(key===type?expected[type]:0))){
+     timing.outcome='incomplete';
+     throw fail(502,'指定した分類と問題数をそろえられませんでした。下書きは保存していません。');
+    }
+    return [type,batch[type]];
+   }));
+   questions=validate(Object.fromEntries(batches),{allowEmpty:true});
+  }else{
+   questions=validate(await requestQuestions(),{allowEmpty:Boolean(expected)});
+  }
   if(expected){
    const mismatch=TYPES.filter(type=>(questions[type]?.length||0)!==(expected[type]||0));
    const missing=mismatch.length===1&&expected[mismatch[0]]-(questions[mismatch[0]]?.length||0)===1?mismatch[0]:null;
@@ -340,6 +360,7 @@ async function generate(input,requestStarted){
   throw error;
  }finally{
   if(timeout!==null)clearTimeout(timeout);
+  if(timing.parallelBatches&&timing.outcome!=='success')controller.abort();
   // Only fixed labels, timings and counts. Never include response or request content.
   console.info(JSON.stringify({...timing,elapsedMs:elapsed()}));
  }
@@ -350,9 +371,9 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
  if(req.method==='OPTIONS')return res.status(204).end();
  if(req.method!=='POST')return json(res,405,{error:'POSTのみ利用できます'});
  try{
-  limited(req);
-  const user=await authorized(req);
   const action=String(req.path||'').replace(/^\/+|\/+$/g,'');
+  limited(req,action);
+  const user=await authorized(req);
   const pilotUid=process.env.STUDIO_QUESTION_MASTER_PILOT_TEACHER_UID;
   const readOnly=process.env.STUDIO_QUESTION_MASTER_CONNECTION_ONLY==='true';
   const shared=!readOnly&&sharedDraftsEnabled(process.env)&&(!pilotUid||pilotUid===user.uid);

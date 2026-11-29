@@ -18,10 +18,10 @@ function generationCounts(input){
  const {counts}=input;
  if(!counts||typeof counts!=='object'||Array.isArray(counts)||
     Object.keys(counts).length!==PRACTICE_TYPES.length||
-    !PRACTICE_TYPES.every(type=>Object.hasOwn(counts,type)&&Number.isInteger(counts[type])&&counts[type]>=0&&counts[type]<=10))
-  throw bad('各分類の問題数は0〜10の整数で指定してください');
+    !PRACTICE_TYPES.every(type=>Object.hasOwn(counts,type)&&Number.isInteger(counts[type])&&counts[type]>=0&&counts[type]<=20))
+  throw bad('各分類の問題数は0〜20の整数で指定してください');
  const total=PRACTICE_TYPES.reduce((sum,type)=>sum+counts[type],0);
- if(total<1||total>20)throw bad('生成数の合計は1〜20問です');
+ if(total===0)throw bad('いずれかの分類を1問以上指定してください');
  if(input.practiceFormat!==2)throw bad('新しい教材形式で分類別の問題数を指定してください');
  return Object.fromEntries(PRACTICE_TYPES.map(type=>[type,counts[type]]));
 }

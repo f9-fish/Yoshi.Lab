@@ -80,6 +80,8 @@ with sync_playwright() as p:
   assert page.locator('#countTotal').inner_text()=='合計 10 問'
   page.locator('#categoryCounts input').first.fill('0')
   assert page.locator('#countTotal').inner_text()=='合計 8 問'
+  for category in page.locator('#categoryCounts input').all():category.fill('20')
+  assert page.locator('#countTotal').inner_text()=='合計 100 問'
   page.locator('#resetCounts').click()
   assert page.locator('#countTotal').inner_text()=='合計 10 問'
   page.wait_for_function("document.getElementById('generationQuota').textContent.includes('成功枠 10 / 10')")

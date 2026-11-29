@@ -56,7 +56,7 @@ const productionTypes=types.filter(([type])=>type!=='trueFalse');
 const countFields={};
 for(const [type,title] of productionTypes){
  const label=document.createElement('label'),field=document.createElement('input');
- label.textContent=title;field.type='number';field.min='0';field.max='10';field.step='1';field.value='2';
+ label.textContent=title;field.type='number';field.min='0';field.max='20';field.step='1';field.value='2';
  label.append(field);$('categoryCounts').append(label);countFields[type]=field;
 }
 function counts(){
@@ -65,9 +65,9 @@ function counts(){
 }
 function countStatus(){
  const list=Object.values(counts()),total=list.reduce((sum,x)=>sum+x,0);
- const valid=list.every(n=>Number.isInteger(n)&&n>=0&&n<=10)&&total>=1&&total<=20;
- $('countTotal').textContent=valid?'合計 '+total+' 問':'各分類0〜10問、合計1〜20問で指定してください';
- return valid;
+ const valid=list.every(n=>Number.isInteger(n)&&n>=0&&n<=20);
+ $('countTotal').textContent=Number.isFinite(total)?'合計 '+total+' 問':'合計 — 問';
+ return valid&&total>0;
 }
 $('categoryCounts').addEventListener('input',countStatus);
 $('resetCounts').addEventListener('click',()=>{
@@ -446,7 +446,7 @@ $('review').classList.remove('hidden');$('publishPanel').classList.toggle('hidde
 function normalize(data,input){if(!data||typeof data!=='object'||!data.questions||typeof data.questions!=='object')throw Error('AIが想定外の形式を返しました');const questions={};for(const [type] of types){if(type==='idiom'&&data.questions[type]===undefined){questions[type]=[];continue;}if(!Array.isArray(data.questions[type]))throw Error('問題種別 '+type+' の形式が不正です');questions[type]=data.questions[type].map(item=>({question:clean(item.question),answer:clean(item.answer),translation:clean(item.translation),accepted:item.accepted!==false}))}return {...input,questions}}
 function selected(){if(!draft)throw Error('先に教材を生成してください');const input=validInput();if(input.subject!==draft.subject||input.lesson!==draft.lesson||input.part!==draft.part||input.source!==draft.source)throw Error('本文や教材番号を変更した場合はAI生成をやり直してください');const picked={};let total=0;for(const [type] of types){picked[type]=draft.questions[type].filter(item=>item.accepted).map(({question,answer,translation})=>({question:clean(question),answer:clean(answer),translation:clean(translation)}));for(const q of picked[type]){if(!q.question||!q.answer||!q.translation)throw Error('採用した問題に未入力項目があります：'+type);if(q.question.length>3000||q.answer.length>3000||q.translation.length>3000)throw Error('問題の文字数が長すぎます')}total+=picked[type].length}if(!total)throw Error('採用する問題がありません');return {...input,questions:picked}}
 $('generate').addEventListener('click',async()=>{if(busy||pendingShared)return;setBusy(true);const serial=authSerial;clearTimeout(quotaTimer);quotaSerial++;try{const input=validInput(),sourceSnapshot=$('source').value;
-if(!countStatus())throw Error('問題数は各分類0〜10、合計1〜20問で指定してください');
+if(!countStatus())throw Error('各分類は0〜20の整数で、いずれかを1問以上指定してください');
 const requested=counts();msg('AI教材を生成しています…');const data=await api('generate',{...input,practiceFormat:2,counts:requested});if(serial!==authSerial)return;showQuota(data.quota);
 if(!Object.entries(requested).every(([type,n])=>(data.questions?.[type]?.length||0)===n)||data.questions?.trueFalse?.length)
  throw Error('指定した問題数を確認できませんでした。下書きは保存していません。');
