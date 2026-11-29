@@ -1,0 +1,42 @@
+# Issue #130の切り分け
+
+Issueの報告では稼働リビジョンは `studioapi-00014-bix`。7問の生成で上流503を3回受信して29.882秒で試行上限に達し、別の受付では503を1回受信して43.376秒で残り時間不足により終了しました。1問でも失敗したという報告があります。これらの503はHTTPレスポンスを受け取った記録です。過去のヘッダー未受信の55秒期限とは区別します。
+
+既知の3.6 Flash対応コード `ac8a6c82` とPhase 1/2（`a2b2e311` / `41c9a2dd`）を比較しました。呼び出し先と認証は `generativelanguage.googleapis.com/v1beta/models/{model}:generateContent`、`x-goog-api-key`、`STUDIO_GEMINI_API_KEY` のままです。モデルは `STUDIO_GEMINI_MODEL` から選びます。該当の生成で `thinkingLevel: LOW`、`includeThoughts: false`、温度0.35、JSON MIMEタイプ、8,192出力トークン、55秒期限を使います。構造化出力用のAPIスキーマは送信せず、指示文と受信後の検証で形式を制御しています。Phase 1は指示文に分類ごとの件数を追加し、要求した分類と個数を検査します。Phase 2は主にSheets・公開処理の変更で、Gemini呼び出しの差分はありません。Issue #128の大件数向け変更と切り分けています。
+
+503だけでは一時的なモデル容量不足、広域障害、特定のリクエスト条件を特定できません。秘密の値・API利用プロジェクト・稼働中の通信経路は、履歴上のソース比較では確認できません。
+
+## Cloud Shellでの直接診断
+
+診断を許可されたGemini APIキーを使ってください。同じプロジェクト・利用階層・制限のキーなら比較条件を近づけられます。キーの文字列は入力欄にだけ入力し、チャットには貼らないでください。Studio、Sheets、Firebase、公開JSONには接続しません。
+
+```bash
+studio_diag=$(mktemp -d) &&
+git clone -q -b ops/studio-gemini-incident-130 https://github.com/f9-fish/Yoshi.Lab.git "$studio_diag/repo" &&
+cd "$studio_diag/repo" &&
+( set +x; read -rsp '診断用Gemini APIキー: ' diag_key &&
+  printf '\n' >&2 &&
+  printf '%s' "$diag_key" | node scripts/studio-gemini-incident-130.cjs models )
+```
+
+メタデータGETで `gemini-3.6-flash` と代替候補 `gemini-3.8-flash`、`gemini-2.5-flash` の `generateContent` 対応を確認します。GET成功だけでは生成が応答するか分かりません。
+
+実生成を承認する場合、同じディレクトリで以下を実行します。生成はGeminiのプロジェクト枠・料金の対象になり得ます。
+
+```bash
+( set +x; read -rsp '診断用Gemini APIキー: ' diag_key &&
+  printf '\n' >&2 &&
+  printf '%s' "$diag_key" | node scripts/studio-gemini-incident-130.cjs probe --approved )
+```
+
+最大4回のPOSTです。対象モデルの最短プロンプト（LOW・JSON指定なし）、従来の10問形式、Phase 2の単語1問形式、利用可能な代替1モデルの最短プロンプトを各1回だけ実行します。代替は3.8を優先し、利用できない場合は2.5を試します。401・403・429で後続を停止し、自動再試行は行いません。同じCloud Shellホームでは予約ファイルで再実行を抑止します。出力はモデル、HTTPステータス、時間、許可リスト内のエラー分類、件数のみです。
+
+| 結果 | 切り分け |
+| --- | --- |
+| 3.6の最短も503、代替の最短は成功 | その時点の3.6固有の経路・容量を疑う材料。モデル切り替えの可否には教材生成の検証が別途必要 |
+| 3.6の最短と旧形式は成功、Phase 2形式だけ失敗 | 新しい指示文・件数指定を重点調査。単発の503なら時間変動も残る |
+| すべてCloud Shellで成功 | 本番Cloud Runの同時刻ログ、設定・利用枠、接続元による違いを調査 |
+| 両モデルの最短が503 | 共通のAPI側・利用条件・時間帯を調査。プロンプト量だけでは説明できない |
+| ヘッダー未受信または4xx | 503と分け、期限・認証・利用枠・モデルアクセスを個別に確認 |
+
+[Gemini APIの障害情報](https://status.ai.google.dev/) · [公式トラブルシューティング](https://ai.google.dev/gemini-api/docs/troubleshooting)
