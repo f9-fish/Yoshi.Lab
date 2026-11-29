@@ -88,6 +88,20 @@ class PublicationPreflight(unittest.TestCase):
         with patch.object(preflight.studio,'source_archive',return_value=archive):
             self.assertEqual(preflight.restore_plan(Mock(),receipt,planned,projection,previous,target,release),archive)
 
+    def test_issue122_allows_only_three_reviewed_runtime_files(self):
+        release = preflight.ISSUE122
+        files = (*preflight.question.FILES, *release.common)
+        previous = preflight.runtime.source_at(release.before, files)
+        target = {**previous, **{name: b'reviewed' for name in release.files}}
+        archive = zip_bytes({**previous, 'untouched': b'extra'})
+        baseline, changes, planned = preflight.plan_update(archive, previous, target, release)
+        self.assertEqual(baseline, 'pre-issue122')
+        self.assertEqual(set(changes), {'index.js', 'question-master.cjs', 'studio-core.cjs'})
+        self.assertEqual(preflight.runtime.zip_contents(planned), {**target, 'untouched': b'extra'})
+        self.assertEqual(preflight.plan_update(planned, previous, target, release), ('issue122', [], planned))
+        with self.assertRaises(preflight.studio.Stop):
+            preflight.plan_update(archive, previous, {**target, 'generation-quota.cjs': b'drift'}, release)
+
     def test_pr113_checks_existing_run_and_function_deadlines(self):
         preflight.check_generation_headroom((None,None,{'timeout':'90s'}),{'timeoutSeconds':90})
         for timeout,seconds in [('60s',60),('90s',89),('89s',90),(None,90)]:

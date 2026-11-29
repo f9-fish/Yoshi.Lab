@@ -581,3 +581,48 @@ test('a late or unsuccessful completion releases the success slot and returns no
   assert.ok(h.calls.every(call=>call.url.includes('generativelanguage')));
  }
 });
+
+const customCounts=(overrides={})=>({vocabulary:0,idiom:0,cloze:0,qa:0,discussion:0,...overrides});
+const customOutput=counts=>Object.fromEntries(Object.entries(counts).filter(([,n])=>n).map(([type,n])=>[
+ type,Array.from({length:n},(_,i)=>({question:type==='cloze'?'It is (good) '+i:'Sample '+type+' '+i,answer:'Answer',translation:'Explanation'})),
+]));
+const generatedResponse=questions=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions})}]}}]}));
+
+test('custom counts accept 1/10/20, omit zero categories and preserve Gemini 3.6 LOW',async()=>{
+ for(const counts of [customCounts({qa:1}),customCounts({vocabulary:2,idiom:2,cloze:2,qa:2,discussion:2}),
+  customCounts({vocabulary:10,cloze:10})]){
+  const h=harness({model:'gemini-3.6-flash',geminiResponse(options){
+   const request=JSON.parse(options.body);
+   assert.equal(request.generationConfig.thinkingConfig.thinkingLevel,'LOW');
+   assert.match(request.contents[0].parts[0].text,/Create exactly these counts/);
+   return generatedResponse(customOutput(counts));
+  }});
+  const result=await h.send('generate',{...input,count:2,practiceFormat:2,counts});
+  assert.equal(result.code,200);
+  for(const [type,n] of Object.entries(counts))assert.equal(result.data.questions[type].length,n);
+ }
+});
+
+test('custom counts reject an empty set, 21, noninteger, or unknown category before any Gemini call',async()=>{
+ for(const counts of [customCounts(),customCounts({qa:10,cloze:10,idiom:1}),
+  customCounts({qa:1.5}),customCounts({qa:11}),{...customCounts({qa:1}),trueFalse:1}]){
+  const h=harness();
+  const result=await h.send('generate',{...input,practiceFormat:2,counts});
+  assert.equal(result.code,400);
+  assert.equal(result.data.quota.successRemaining,10);
+  assert.equal(h.calls.length,0);
+ }
+});
+
+test('over-production, an item in a zero category and duplicate output never succeed',async()=>{
+ for(const output of [customOutput(customCounts({qa:2})),customOutput(customCounts({qa:1,idiom:1})),
+   {qa:[{question:'Same question',answer:'A',translation:'T'},{question:'same question',answer:'B',translation:'T'}]},
+   {...customOutput(customCounts({qa:1})),vocabulary:'unexpected'}]){
+  const h=harness({geminiResponse:()=>generatedResponse(output)});
+  const result=await h.send('generate',{...input,practiceFormat:2,counts:customCounts({qa:1})});
+  assert.ok(result.code>=400);
+  assert.equal(result.data.quota.successRemaining,10);
+  assert.equal(result.data.questions,undefined);
+  assert.equal(h.calls.length,1);
+ }
+});

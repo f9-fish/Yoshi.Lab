@@ -52,6 +52,10 @@ PR116 = Release(116, '338055c232bc63f735032d43bcce69e4069bff5b',
 ISSUE120 = Release(120, '3635bc7c931700ab1dda8715f629240617ecb08b', 'HEAD',
                    frozenset({'question-master.cjs'}), common=('generation-quota.cjs',),
                    model='gemini-3.6-flash', issue=True)
+ISSUE122 = Release(122, 'c051e3c74c7d6c944089c2bb5bdb0b5810e0a64f', 'HEAD',
+                   frozenset({'index.js', 'question-master.cjs', 'studio-core.cjs'}),
+                   ('teacher-studio.html',), common=('generation-quota.cjs',),
+                   model='gemini-3.6-flash', issue=True)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
 
@@ -117,12 +121,13 @@ def main():
     release_arg=parser.add_mutually_exclusive_group()
     release_arg.add_argument('--pr',type=int,choices=RELEASES,default=108)
     release_arg.add_argument('--issue-120',action='store_true')
+    release_arg.add_argument('--issue-122',action='store_true')
     parser.add_argument('--receipt',type=Path)
     parser.add_argument('--question-master-sheet-id')
     parser.add_argument('--generation-paused-since',metavar='YYYY-MM-DDTHH:MM:SSZ',
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
-    release = ISSUE120 if args.issue_120 else RELEASES[args.pr]
+    release = ISSUE122 if args.issue_122 else ISSUE120 if args.issue_120 else RELEASES[args.pr]
     receipt_path = args.receipt or Path(f'studio-{release.target}-before.json')
     if args.apply_approved is not None and not re.fullmatch(r'[a-f0-9]{64}',args.apply_approved):
         raise studio.Stop('読み取り専用の事前確認で得た照合値を指定してください')
@@ -137,7 +142,7 @@ def main():
     client = studio.Client()
     original = studio.snapshot(client)
     info = studio.matching_runtime(original,expected_model=release.model)
-    if release in (PR113,PR116,ISSUE120):
+    if release in (PR113,PR116,ISSUE120,ISSUE122):
         check_generation_headroom(original,info)
     connections = connection_status(original)
     if args.question_master_sheet_id is not None and (release!=ISSUE120 or
