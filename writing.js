@@ -34,7 +34,7 @@
   answered=false;hints=new Set();hintCount=0;const q=set[index];
   window.YoshiFavorites?.show($('prompt'),q.studioQa?null:window.YoshiFavoriteQuestions.ref('writing','writing',q.id));
   $('quizLesson').textContent=subject+' / '+W.lessonLabel(lesson)+(q.unitName&&subject==='英C'?' / '+q.unitName:'');$('questionCount').textContent=(index+1)+' / '+set.length+'問';$('quizProgress').max=set.length;$('quizProgress').value=index;
-  $('prompt').textContent=q.japanese;$('required').textContent=q.studioQa==='open'?'意見を英文で答えて、解答例と比較しよう。':q.studioQa==='closed'?'本文に基づいて英文で答えよう。':q.requiredExpressions.length?'指定語・指定表現（すべて使用）：'+q.requiredExpressions.join(' ／ '):'指定語なし';
+  $('prompt').textContent=q.japanese;$('required').textContent=q.studioQa==='open'?'英文で答えて、解答例と比較しよう。':q.studioQa==='closed'?'本文に基づいて英文で答えよう。':q.requiredExpressions.length?'指定語・指定表現（すべて使用）：'+q.requiredExpressions.join(' ／ '):'指定語なし';
   $('hintContent').hidden=true;$('hintToggle').setAttribute('aria-expanded','false');$('hintToggle').disabled=!q.hints.length;$('hintToggle').textContent=q.hints.length?'💡 ヒント':'ヒント未登録';$('hintList').replaceChildren();$('moreHint').hidden=false;
   $('answer').value='';$('answer').readOnly=false;$('submitAnswer').disabled=true;$('submitAnswer').hidden=false;$('feedback').hidden=true;$('prompt').focus();
  }
@@ -56,7 +56,7 @@
   $('answer').readOnly=true;$('submitAnswer').disabled=true;$('submitAnswer').hidden=true;$('quizProgress').value=index+1;
   $('hintToggle').disabled=!hintCount;$('moreHint').hidden=true;
   $('judgment').textContent=result.status==='self-check'?'解答例で自己確認':result.status==='correct'?'正解！':'要確認';
-  $('judgmentNote').textContent=result.status==='self-check'?'唯一の正解はありません。解答例と比べて、意見と理由が伝わるか確認しましょう。':result.status==='correct'?'登録された解答と一致し、指定表現の条件を満たしています。':'登録された解答との一致、または指定表現の使用を確認できませんでした。正しい英文の可能性もあります。模範解答・解説と比較し、必要に応じて先生に確認しましょう。';
+  $('judgmentNote').textContent=result.status==='self-check'?'解答例と比べて、質問に答えられているか確認しましょう。':result.status==='correct'?'登録された解答と一致し、指定表現の条件を満たしています。':'登録された解答との一致、または指定表現の使用を確認できませんでした。正しい英文の可能性もあります。模範解答・解説と比較し、必要に応じて先生に確認しましょう。';
   details($('answerDetails'),q,row);$('next').textContent=index+1===set.length?'結果を見る →':'次の問題へ →';$('feedback').hidden=false;$('judgment').focus();
  };
  $('next').onclick=()=>{if(!answered)return;if(index+1<set.length){index++;renderQuestion();}else finish();};

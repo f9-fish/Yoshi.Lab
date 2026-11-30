@@ -6,7 +6,7 @@ const {numericId}=require('../question-master.cjs');
 const sheetMetadata=(batchId,title)=>({sheets:[{properties:{sheetId:numericId(batchId),title}}]});
 const sheetValues=(opts,values)=>({valueRanges:JSON.parse(opts.body).dataFilters.map(filter=>({dataFilters:[filter],valueRange:{values}}))});
 const variant=(question,i)=>question.endsWith('?')?question.slice(0,-1)+' for example '+i+'?':question+' '+i;
-const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'海'}],cloze:[{question:'We (protect) the ocean.',answer:'私たちは海を守る。',translation:'protectは守る'}],qa:[{question:'Do we protect the ocean?',answer:'Yes, we do.',translation:'何を守りますか'}],trueFalse:[{question:'We protect the ocean.',answer:'True',translation:'海を守る'}],discussion:[{question:'How can you help?',answer:'I collect rubbish.',translation:'どう協力できますか'}]});
+const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'海'}],cloze:[{question:'We (protect) the ocean.',answer:'私たちは海を守る。',translation:'protectは守る'}],qa:[{question:'Do we protect the ocean?',answer:'Yes, we do.',translation:'何を守りますか'}],trueFalse:[{question:'We protect the ocean.',answer:'True',translation:'海を守る'}],discussion:[{question:'How did Mina help?',answer:'She collected rubbish.',translation:'ミナはどのように協力しましたか'}]});
 const input={subject:'英C',lesson:'TEST',part:'1',source:'We protect the ocean.',count:1};
 function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,clock,masterConfig={},masterResponse}={}){
  let handler;const calls=[],reads=[],logs=[];
@@ -548,7 +548,7 @@ test('3.6 Flash fills a single missing discussion within one request and charges
  const base=questions();
  delete base.trueFalse;
  base.idiom=[{question:'due to',answer:'理由',translation:'原因を示す'}];
- const supplement={...base.discussion[0],question:'What would you do instead?'};
+ const supplement={...base.discussion[0],question:'What did Mina collect?'};
  for(const [type,rows] of Object.entries(base))if(type!=='discussion')rows.push({...rows[0],question:variant(rows[0].question,2)});
  let calls=0;
  const h=harness({model:'gemini-3.6-flash',geminiResponse(options){
@@ -597,7 +597,7 @@ test('a late or unsuccessful completion releases the success slot and returns no
 
 const customCounts=(overrides={})=>({vocabulary:0,idiom:0,cloze:0,qa:0,discussion:0,...overrides});
 const customOutput=counts=>Object.fromEntries(Object.entries(counts).filter(([,n])=>n).map(([type,n])=>[
- type,Array.from({length:n},(_,i)=>({question:type==='cloze'?'It is (good) '+i:type==='qa'?'Did they read chapter '+i+'?':'Sample '+type+' '+i,answer:type==='qa'?'Yes, they did.':'Answer',translation:'Explanation'})),
+ type,Array.from({length:n},(_,i)=>({question:type==='cloze'?'It is (good) '+i:type==='qa'?'Did they read chapter '+i+'?':type==='discussion'?'What did they learn in chapter '+i+'?':'Sample '+type+' '+i,answer:type==='qa'?'Yes, they did.':'Answer',translation:type==='discussion'?'訳':'Explanation'})),
 ]));
 const generatedResponse=questions=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions})}]}}]}));
 
@@ -745,7 +745,7 @@ test('withdrawal requires exact provenance, checks SHA, and recovers a GitHub co
  assert.equal(putCount,1);
 });
 
-test('closed QA generation accepts yes and no short answers, and leaves discussion unrestricted',async()=>{
+test('closed QA generation accepts yes and no short answers, alongside open reading comprehension',async()=>{
  const qa=[
   {question:'Did Mina start the library?',answer:'Yes, she did.',translation:'ミナは始めましたか。'},
   {question:'Was it a bookstore?',answer:"No, it wasn't. It was a library.",translation:'書店でしたか。'},
@@ -804,4 +804,64 @@ test('existing WH QA can still be saved and read as published content',()=>{
  const batch=qm.prepareBatch({...input,batchId:'751fc4af-84a0-48b0-9981-79e998adf540',
   questions:{...questions(),qa:[old]}},'teacher-test',new Date(0).toISOString());
  assert.deepEqual(batch.rows.find(row=>row[6]==='qa').slice(7,10),Object.values(old));
+});
+
+test('open reading QA accepts a grounded Why question and a concrete English model answer',async()=>{
+ const item={question:"Why did Kazu accept Gary's offer?",answer:'Because he wanted to show his respect for Dick Smith.',translation:'なぜカズはゲイリーの申し出を受け入れましたか。'};
+ const h=harness({geminiResponse:()=>generatedResponse({discussion:[item]})});
+ const result=await h.send('generate',{...input,source:'Kazu accepted the offer because he wanted to show his respect for Dick Smith.',
+  practiceFormat:2,counts:customCounts({discussion:1})});
+ assert.equal(result.code,200);
+ assert.equal(result.data.questions.discussion[0].answer,item.answer);
+});
+
+test('open QA rejects opinion, hypothetical, yes/no and invalid response formats without charging success',async()=>{
+ const base={question:'Why did Kazu accept the offer?',answer:'He respected Dick Smith.',translation:'なぜ申し出を受け入れましたか。'};
+ for(const change of [
+  {question:'What do you think about the offer?'},
+  {question:'What would you do if you were Kazu?'},
+  {question:'Did Kazu accept the offer?'},
+  {answer:'Yes, he did.'},
+  {answer:'尊敬していたから。'},
+  {translation:'English only'},
+ ]){
+  const h=harness({geminiResponse:()=>generatedResponse({discussion:[{...base,...change}]})});
+  const result=await h.send('generate',{...input,practiceFormat:2,counts:customCounts({discussion:1})});
+  assert.equal(result.code,502,result.data.error);
+  assert.equal(result.data.quota.successRemaining,10);
+  assert.equal(result.data.questions,undefined);
+  assert.equal(h.calls.length,1);
+ }
+});
+
+test('open QA enforces its format for parallel output and the missing-item completion',async()=>{
+ for(const counts of [customCounts({discussion:20,cloze:1}),customCounts({discussion:2})]){
+  let openCalls=0;
+  const parallel=counts.cloze>0;
+  const h=harness({geminiResponse(options){
+   const prompt=JSON.parse(options.body).contents[0].parts[0].text;
+   assert.match(prompt,/reasonable inference supported by it/);
+   if(parallel&&prompt.includes('{"cloze":1}'))return generatedResponse(customOutput({cloze:1}));
+   openCalls++;
+   if(!parallel&&openCalls===1)return generatedResponse(customOutput({discussion:1}));
+   const output=customOutput({discussion:parallel?20:1});
+   output.discussion[0].question='How do you feel about this?';
+   return generatedResponse(output);
+  }});
+  const result=await h.send('generate',{...input,practiceFormat:2,counts});
+  assert.equal(result.code,502,result.data.error);
+  assert.equal(result.data.quota.successRemaining,10);
+  assert.equal(openCalls,parallel?1:2);
+ }
+});
+
+test('legacy opinion questions still work as stored and published discussion data',()=>{
+ const old={question:'What would you do if you were Kazu?',answer:'I would ask my teacher.',translation:'カズならどうしますか。'};
+ const items={...questions(),discussion:[old]};
+ const group={subject:'英C',id:'8',name:'1',questions:items};
+ assert.equal(core.normalizeContent([group])[0].questions.discussion[0],old);
+ const qm=require('../question-master.cjs');
+ const batch=qm.prepareBatch({...input,batchId:'751fc4af-84a0-48b0-9981-79e998adf540',
+  questions:items},'teacher-test',new Date(0).toISOString());
+ assert.deepEqual(batch.rows.find(row=>row[6]==='discussion').slice(7,10),Object.values(old));
 });

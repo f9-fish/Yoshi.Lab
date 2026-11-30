@@ -3,6 +3,13 @@ const LEGACY_TYPES=['vocabulary','cloze','qa','trueFalse','discussion'];
 const PRACTICE_TYPES=['vocabulary','idiom','cloze','qa','discussion'];
 const TYPES=[...LEGACY_TYPES,'idiom'];
 const CLOSED_QA_PROMPT="qa: question=an English Yes/No comprehension question grounded in the passage (no WH or either/or questions), answer=begin with Yes or No and give a grammatically matching short answer, e.g. Yes, he did. / No, he didn't. Optionally add brief supporting evidence. translation=Japanese translation of the question.";
+const OPEN_QA_PROMPT='discussion: question=an English non-Yes/No reading comprehension question starting with What, Who, Whom, Whose, When, Where, Why, How, or Which. Ask for information stated in the passage or a reasonable inference supported by it. Do not ask for personal opinions, experiences, hypotheticals, or discussion. answer=a specific English model answer based on the passage. translation=Japanese translation of the question.';
+const openQuestion=/^(?:what|who|whom|whose|when|where|why|how|which)\s+[^?]+\?$/i;
+const personalQuestion=/\b(?:in your opinion|what (?:do you think|is your opinion)|how do you feel|(?:would|could|should) you|if you|your (?:own )?(?:experience|opinion))\b/i;
+function validGeneratedOpenQa(items){
+ return items.every(({question,answer,translation})=>openQuestion.test(question)&&!personalQuestion.test(question)&&
+  /[a-z]/i.test(answer)&&!/^(?:yes|no)(?:$|[,.!?;:])/i.test(answer)&&/[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u.test(translation));
+}
 const closedQuestion=/^(?:am|is|are|was|were|do|does|did|have|has|had|can|could|may|might|must|shall|should|will|would|(?:is|are|was|were|do|does|did|have|has|had|could|might|must|should|would)n['’]t|won['’]t|can['’]t)\s+[^?]+\?$/i;
 const closedAnswer=/^(?:Yes|No)(?=$|[\s,.!?;:])/;
 function validGeneratedClosedQa(items){
@@ -91,4 +98,4 @@ function containsQuestions(group,questions){
  return TYPES.every(type=>(questions[type]||[]).every(item=>(group?.questions[type]||[]).some(candidate=>
   candidate.question===item.question&&candidate.answer===item.answer&&candidate.translation===item.translation)));
 }
-module.exports={CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};
+module.exports={OPEN_QA_PROMPT,validGeneratedOpenQa,CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};
