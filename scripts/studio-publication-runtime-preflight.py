@@ -76,7 +76,10 @@ ISSUE128 = Release(128, PHASE2_MERGE, ISSUE128_MERGE,
 ISSUE134 = Release(134, ISSUE128_MERGE, '4231a4113c7b2e1346a9974ae97ade7f5f50ff88',
                    frozenset({'index.js', 'studio-core.cjs'}), common=('generation-quota.cjs',),
                    model='gemini-3.6-flash', issue=True)
-STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134)
+ISSUE136 = Release(136, ISSUE134.after, '575a00c17fe175f310d17e79ede3a8fce3054a56',
+                   frozenset({'index.js', 'studio-core.cjs'}), ('studio-study.html','writing.js'),
+                   common=('generation-quota.cjs',), model='gemini-3.6-flash', issue=True)
+STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
 
@@ -89,7 +92,7 @@ def runtime_tree(ref):
 def verify_staged_main(main_commit, release=ISSUE124):
     latest = runtime_tree(main_commit)
     includes_128 = latest == runtime_tree(ISSUE128_MERGE)
-    merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release in (ISSUE128, ISSUE134) else STAGED_MERGES
+    merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release in (ISSUE128, ISSUE134, ISSUE136) else STAGED_MERGES
     for pr, merge, reviewed_head in merges:
         try:
             studio.command('git','merge-base','--is-ancestor',merge,main_commit)
@@ -98,13 +101,15 @@ def verify_staged_main(main_commit, release=ISSUE124):
         parent = studio.command('git','rev-parse',merge+'^2').decode().strip()
         if parent != reviewed_head or runtime_tree(merge) != runtime_tree(reviewed_head):
             raise studio.Stop(f'PR #{pr} のレビュー済み実行ファイルが一致しません')
-    if release == ISSUE134:
-        try:
-            studio.command('git','merge-base','--is-ancestor',release.after,main_commit)
-        except studio.Stop:
-            raise studio.Stop('Issue #134 の固定ソースがmainに取り込まれていません') from None
+    if release in (ISSUE134, ISSUE136):
+        prerequisites = (ISSUE134, ISSUE136) if release == ISSUE136 else (ISSUE134,)
+        for reviewed in prerequisites:
+            try:
+                studio.command('git','merge-base','--is-ancestor',reviewed.after,main_commit)
+            except studio.Stop:
+                raise studio.Stop(f'Issue #{reviewed.number} の固定ソースがmainに取り込まれていません') from None
         if latest != runtime_tree(release.after):
-            raise studio.Stop('最新mainの実行ファイルがIssue #134の固定ソースと一致しません')
+            raise studio.Stop(f'最新mainの実行ファイルがIssue #{release.number}の固定ソースと一致しません')
         return
     expected = ISSUE128_MERGE if len(merges)>len(STAGED_MERGES) else PHASE2_MERGE
     if latest != runtime_tree(expected):
@@ -183,13 +188,14 @@ def main():
     release_arg.add_argument('--issue-124',action='store_true')
     release_arg.add_argument('--issue-128',action='store_true')
     release_arg.add_argument('--issue-134',action='store_true')
+    release_arg.add_argument('--issue-136',action='store_true')
     parser.add_argument('--receipt',type=Path)
     parser.add_argument('--question-master-sheet-id')
     parser.add_argument('--generation-paused-since',metavar='YYYY-MM-DDTHH:MM:SSZ',
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = next((candidate for selected,candidate in (
-        (args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
+        (args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
     ) if selected),RELEASES[args.pr])
     receipt_path = args.receipt or Path(f'studio-{release.target}-before.json')
     if args.apply_approved is not None and not re.fullmatch(r'[a-f0-9]{64}',args.apply_approved):

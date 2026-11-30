@@ -158,6 +158,22 @@ class PublicationPreflight(unittest.TestCase):
         with self.assertRaises(p.studio.Stop):
             p.plan_update(zip_bytes({**before,'question-master.cjs':b'unknown'}),before,after,release)
 
+    def test_issue136_accepts_only_issue134_runtime_and_pinned_main(self):
+        p = preflight
+        release = p.ISSUE136
+        with self.assertRaisesRegex(p.studio.Stop,'#136'):
+            p.verify_staged_main(p.ISSUE134.after,release)
+        p.verify_staged_main(release.after,release)
+        files = (*p.question.FILES,*release.common)
+        before = p.runtime.source_at(release.before,files)
+        after = p.runtime.source_at(release.after,files)
+        baseline, changes, planned = p.plan_update(zip_bytes(before),before,after,release)
+        self.assertEqual(baseline,'pre-issue136')
+        self.assertEqual(set(changes),{'index.js','studio-core.cjs'})
+        self.assertEqual(p.runtime.zip_contents(planned),after)
+        with self.assertRaises(p.studio.Stop):
+            p.plan_update(zip_bytes(p.runtime.source_at(p.ISSUE128.after,files)),before,after,release)
+
     def test_staged_cli_sequence_approval_and_reverse_rollback(self):
         p = preflight
         files = (*p.question.FILES,*p.ISSUE122.common)
