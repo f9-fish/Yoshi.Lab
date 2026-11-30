@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only Studio runtime check, with separately approved source-only update and rollback."""
 import argparse
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import hashlib
@@ -27,6 +28,7 @@ class Release:
     common: tuple = ()
     model: str = 'gemini-3.8-flash'
     issue: bool = False
+    label: str = ''
 
     @property
     def baseline(self):
@@ -34,7 +36,7 @@ class Release:
 
     @property
     def target(self):
-        return f'issue{self.number}' if self.issue else f'pr{self.number}'
+        return self.label or (f'issue{self.number}' if self.issue else f'pr{self.number}')
 
 
 PR108 = Release(108, 'fe321dcb39f71364b5489123c9763826f11c2717',
@@ -79,7 +81,11 @@ ISSUE134 = Release(134, ISSUE128_MERGE, '4231a4113c7b2e1346a9974ae97ade7f5f50ff8
 ISSUE136 = Release(136, ISSUE134.after, '575a00c17fe175f310d17e79ede3a8fce3054a56',
                    frozenset({'index.js', 'studio-core.cjs'}), ('studio-study.html','writing.js'),
                    common=('generation-quota.cjs',), model='gemini-3.6-flash', issue=True)
-STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136)
+SHEET_MANUAL = Release(0, ISSUE136.after, '25bd86fa56bd4e6a6174ebdaf768378cdd429f9a',
+                       frozenset({'index.js','question-master.cjs','package.json','package-lock.json'}),
+                       common=('generation-quota.cjs',), model='gemini-3.6-flash', label='sheet-manual')
+SHEET_AUDIENCE = 'STUDIO_SHEETS_SCRIPT_AUDIENCE'
+STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136, SHEET_MANUAL)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
 
@@ -92,7 +98,7 @@ def runtime_tree(ref):
 def verify_staged_main(main_commit, release=ISSUE124):
     latest = runtime_tree(main_commit)
     includes_128 = latest == runtime_tree(ISSUE128_MERGE)
-    merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release in (ISSUE128, ISSUE134, ISSUE136) else STAGED_MERGES
+    merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release in (ISSUE128, ISSUE134, ISSUE136, SHEET_MANUAL) else STAGED_MERGES
     for pr, merge, reviewed_head in merges:
         try:
             studio.command('git','merge-base','--is-ancestor',merge,main_commit)
@@ -101,6 +107,16 @@ def verify_staged_main(main_commit, release=ISSUE124):
         parent = studio.command('git','rev-parse',merge+'^2').decode().strip()
         if parent != reviewed_head or runtime_tree(merge) != runtime_tree(reviewed_head):
             raise studio.Stop(f'PR #{pr} のレビュー済み実行ファイルが一致しません')
+    if release == SHEET_MANUAL:
+        for ref in (ISSUE134.after, ISSUE136.after, release.after):
+            try:
+                studio.command('git','merge-base','--is-ancestor',ref,main_commit)
+            except studio.Stop:
+                raise studio.Stop('手動公開のレビュー済みソースがmainの履歴にありません') from None
+        addon = ':apps-script/studio-manual'
+        if latest != runtime_tree(release.after) or studio.command('git','rev-parse',main_commit+addon) != studio.command('git','rev-parse',release.after+addon):
+            raise studio.Stop('最新mainがレビュー済みのAPI・Editor add-onと一致しません')
+        return
     if release in (ISSUE134, ISSUE136):
         prerequisites = (ISSUE134, ISSUE136) if release == ISSUE136 else (ISSUE134,)
         for reviewed in prerequisites:
@@ -177,6 +193,27 @@ def restore_plan(client, receipt, archive, projection, previous, reviewed, relea
     return backup
 
 
+def audience_settings(projection, desired):
+    result = deepcopy(projection)
+    environment = result['function'].setdefault('environmentVariables', {})
+    containers = result['runRevision']['containers']
+    if len(containers)!=1:
+        raise studio.Stop('Cloud Runコンテナが1件であることを確認してください')
+    runtime_env = containers[0]['env']
+    current = environment.get(SHEET_AUDIENCE)
+    matches = [item for item in runtime_env if item['name']==SHEET_AUDIENCE]
+    expected = [{'name':SHEET_AUDIENCE,'value':current}] if current is not None else []
+    if matches != expected:
+        raise studio.Stop('Apps Scriptの認証設定が関数と稼働リビジョンで一致しません')
+    if desired:
+        environment[SHEET_AUDIENCE] = desired
+    else:
+        environment.pop(SHEET_AUDIENCE,None)
+    containers[0]['env'] = sorted([item for item in runtime_env if item['name']!=SHEET_AUDIENCE]+
+        ([{'name':SHEET_AUDIENCE,'value':desired}] if desired else []),key=lambda item:item['name'])
+    return current,result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('phase',choices=('check','rollback'),nargs='?',default='check')
@@ -189,14 +226,23 @@ def main():
     release_arg.add_argument('--issue-128',action='store_true')
     release_arg.add_argument('--issue-134',action='store_true')
     release_arg.add_argument('--issue-136',action='store_true')
+    release_arg.add_argument('--sheet-manual',action='store_true')
+    audience_arg=parser.add_mutually_exclusive_group()
+    audience_arg.add_argument('--enable-script-audience')
+    audience_arg.add_argument('--disable-script-audience',action='store_true')
     parser.add_argument('--receipt',type=Path)
     parser.add_argument('--question-master-sheet-id')
     parser.add_argument('--generation-paused-since',metavar='YYYY-MM-DDTHH:MM:SSZ',
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = next((candidate for selected,candidate in (
-        (args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
+        (args.sheet_manual,SHEET_MANUAL),(args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
     ) if selected),RELEASES[args.pr])
+    audience_change = args.enable_script_audience is not None or args.disable_script_audience
+    if audience_change and (release!=SHEET_MANUAL or args.phase!='check'):
+        parser.error('認証設定の切替には --sheet-manual を指定してください')
+    if args.enable_script_audience is not None and not re.fullmatch(r'[\w.-]+\.apps\.googleusercontent\.com',args.enable_script_audience):
+        parser.error('Editor add-onのOAuthクライアントIDを確認してください')
     receipt_path = args.receipt or Path(f'studio-{release.target}-before.json')
     if args.apply_approved is not None and not re.fullmatch(r'[a-f0-9]{64}',args.apply_approved):
         raise studio.Stop('読み取り専用の事前確認で得た照合値を指定してください')
@@ -225,23 +271,44 @@ def main():
     archive = studio.source_archive(client,original[0])
     before = studio.config_projection(original)
     baseline, changes, planned = plan_update(archive,previous,reviewed,release)
+    expected_settings = before
+    expected_environment = None
+    audience_enabled = None
+    if release == SHEET_MANUAL:
+        desired = args.enable_script_audience
+        current, projected = audience_settings(before,desired)
+        audience_enabled = current is not None
+        if audience_change:
+            if baseline != release.target or (current and desired and current != desired):
+                raise studio.Stop('対象APIのソースまたは現在のOAuthクライアントIDを確認してください')
+            expected_settings = projected
+            if current != desired:
+                expected_environment = projected['function']['environmentVariables']
+        elif (changes or args.phase=='rollback') and audience_enabled:
+            raise studio.Stop('ソース更新前に手動公開の認証設定を無効にしてください')
     if args.phase == 'rollback':
         if baseline != release.target:
             raise studio.Stop(f'PR #{release.number} の稼働版を確認できません')
         planned = restore_plan(client,json.loads(receipt_path.read_text()),archive,before,previous,reviewed,release)
         changes = sorted(release.files)
     published_sha = studio.command('git','rev-parse',main_commit+':studio-content.json').decode().strip()
-    fingerprint = studio.preflight_fingerprint([original,args.phase,release.number,published_sha],archive,planned)
+    approval_inputs = [original,args.phase,release.number,published_sha]
+    if audience_change:
+        approval_inputs.append({'editorAddonAudience':args.enable_script_audience})
+    fingerprint = studio.preflight_fingerprint(approval_inputs,archive,planned)
     print(json.dumps({'revision':info['revision'],'phase':args.phase,'runtimeSource':baseline,
         f'{release.target}Deployed':baseline==release.target,'sourceChanges':changes,'preflightSha256':fingerprint,
         'mainCommit':main_commit,'publishedFileSha':published_sha,
         'pagesFiles':release.pages,'merged':merged,
+        **({'editorAddonEnabled':audience_enabled,
+            'environmentChanges':[SHEET_AUDIENCE] if expected_environment is not None else []}
+            if release==SHEET_MANUAL else {}),
         **({'reviewedSourceCommit':release.after,'reviewedPhase2Commit':PHASE2_MERGE} if staged else {}),
         **({'generationDrainRequired':bool(changes),'runInvokerPublic':info['runInvokerPublic'],
             'invokerIamDisabled':info['invokerIamDisabled']} if release==PR116 else {}),
         'model':info['model'],'timeoutSeconds':info['timeoutSeconds'],'trafficPercent':info['trafficPercent'],
         **connections}),flush=True)
-    if args.apply_approved is None or not changes:
+    if args.apply_approved is None or (not changes and expected_environment is None):
         return
     if release==PR116:
         require_generation_drain(args.generation_paused_since,info['timeoutSeconds'],datetime.now(timezone.utc))
@@ -254,7 +321,7 @@ def main():
             raise studio.Stop('公開教材JSONが変化しました。事前確認をやり直してください')
     if studio.snapshot(client) != original:
         raise studio.Stop('稼働設定が変化しました。事前確認をやり直してください')
-    if args.phase == 'check':
+    if args.phase == 'check' and changes:
         source = original[0]['buildConfig']['sourceProvenance']['resolvedStorageSource']
         receipt = {'source':source,'installedHash':question.content_hash(planned),
                    'archiveSha256':hashlib.sha256(archive).hexdigest(),'configurationHash':question.audit.digest(before),
@@ -262,11 +329,14 @@ def main():
         fd = os.open(receipt_path,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600)
         with os.fdopen(fd,'w') as file:
             json.dump(receipt,file)
-    studio.submit(client,planned)
+    if expected_environment is None:
+        studio.submit(client,planned)
+    else:
+        studio.submit(client,None,environment=expected_environment)
     after = studio.snapshot(client)
     ready = studio.matching_runtime(after,expected_model=release.model)
     settings = studio.config_projection(after)
-    differences = sorted(name for name in before if before[name]!=settings[name])
+    differences = sorted(name for name in expected_settings if expected_settings[name]!=settings[name])
     verified = question.content_hash(studio.source_archive(client,after[0]))==question.content_hash(planned)
     print(json.dumps({'revision':ready['revision'],'sourceMatches':verified,'unexpectedSettingsDiff':differences}))
     if ready['revision']==info['revision'] or not verified or differences:

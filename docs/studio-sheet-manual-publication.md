@@ -11,12 +11,52 @@ AI教材スタジオの生成・採用・公開・共有下書きは従来どお
 
 既存のIssue #124の保護、版トークン、公開ファイルSHA、重複検査、公開保留からの復旧を利用します。シートでの操作は生成枠を使いません。公開には既存の公開枠が適用されます。
 
-## 設置前の確認
+## 設置先と認証の確認
 
-このリポジトリの `apps-script/studio-manual` を、承認済みのテスト環境でまず検証します。コンテナに紐づくApps Scriptはシート編集者もスクリプトを編集できるため、スクリプトを変更する権限まで信頼しているアカウントだけに設置します。一般編集者にスクリプト自体を変更させられない環境では、管理者だけがコードを管理するWorkspaceの配布方式を別途検証します。
+管理者だけがコードを変更できる**独立した Sheets Editor add-on**を、学校Workspaceの承認済みの配布経路から配布します。問題マスターのコンテナにスクリプトを貼るとシート編集者がコードも変更できるため、この構成では採用しません。認証は教員本人のGoogle同意で実行し、オーナー権限で動くトリガーやWebアプリは作成しません。[Apps Scriptの共同編集と権限](https://developers.google.com/apps-script/guides/collaborating)
 
-1. テスト用問題マスターと公開先を隔離したうえで、Apps Scriptのコードとマニフェストを設定します。既存の `onOpen` がある場合は、メニュー登録を既存関数に統合します。コード内のAPI URLはテスト時に隔離された接続先へ設定します。
-2. Apps Scriptの設定担当者が `showStudioManualAudience` を実行し、表示されたOAuthクライアントIDを確認します。管理者の承認後、対象APIに `STUDIO_SHEETS_SCRIPT_AUDIENCE` として設定します。これはOAuthクライアントIDです。APIはGoogleの署名、audience、期限を検証してFirebaseのGoogleプロバイダUIDへ照合し、既存の `teacherUids` で認可します。サービスアカウントの秘密鍵や新しいGoogle IAMバインディングは不要です。
-3. 通常教員でGoogleの同意画面、入出力範囲と保護、自作での取込・再承認・選択行だけの公開を確認します。生徒または教員権限のない利用者がAPIで拒否されることも確認します。Workspace固有の同意・配布ポリシーは現地で確認してください。
+有効化の承認前に、学校管理者が次の項目を確認します。
 
-この変更はAPI実行ファイルと依存宣言の更新、およびクライアントID設定を伴うため、既存のソース限定ガードを変更せずに流用できません。導入時は、レビュー済みソースと稼働設定を照合し、承認済みのクライアントID差分以外の環境設定、Secret参照、IAM、CORS、トラフィック、公開JSONのSHAが維持されることを確認してください。切り戻し前にSheetsの公開保留を解消してください。APIやApps Scriptを切り戻しても、Sheetsの入力欄・原本・公開教材を自動削除しません。
+- 問題マスターの編集者にコード変更・公開権限がなく、配布対象が承認済みの学校アカウントに限定されること。
+- 学校アカウントでアドオンの「接続用クライアントIDを確認」を実行し、表示された値を、配布するApps Scriptに関連付けられたOAuthクライアントIDと照合すること。IDトークンは表示・共有しません。
+- 専用のテスト用シートと隔離したAPIで、教員の操作は成功し、教員フラグがない利用者や別のOAuthクライアントIDは拒否されること。実GitHubの公開先を隔離できない場合は、ローカルのGitHub代替経路で公開・取り下げを検証します。配布するコードのAPI URLは承認した環境に合わせます。
+
+APIはGoogleの署名、audience、期限を検証し、Googleの `sub` をFirebaseのGoogleプロバイダUIDに照合して `teacherUids` と無効化状態を確認します。学校のOU、OAuth同意ポリシー、配布先の権限はコードだけでは確認できません。コード上の教員認可は現在のStudioと同じ教員名簿を使用します。
+
+## Cloud Shellで段階導入
+
+PRは固定コミットを履歴に残す方式でマージします。各段階で、まず照合コマンドを単独で実行します。承認後に**その段階の**照合値を `--apply-approved` に加えます。照合は読み取り専用です。更新時はレビュー済みソース、Cloud FunctionsとRunの設定、IAM、Secret参照、公開JSONのSHAを比較し、予期しない差分があれば停止します。
+
+1. **無効のままソースだけ更新**します。稼働ソースはIssue #136適用済みを前提とします。
+
+   ```sh
+   python3 scripts/studio-publication-runtime-preflight.py --sheet-manual \
+     --receipt "$HOME/studio-sheet-manual-before.json"
+   ```
+
+   承認後の更新結果が `sourceMatches: true`、`unexpectedSettingsDiff: []`、`publishedFileUnchanged: true` で、`editorAddonEnabled: false` と確認します。この段階ではアドオンの手動公開は利用できません。
+
+2. **学校での隔離検証と配布審査後**、確認済みOAuthクライアントIDを登録します。追加する環境変数は `STUDIO_SHEETS_SCRIPT_AUDIENCE` だけです。
+
+   ```sh
+   read -r -p '承認済みのOAuthクライアントID: ' studio_audience &&
+   python3 scripts/studio-publication-runtime-preflight.py --sheet-manual \
+     --enable-script-audience "$studio_audience"
+   ```
+
+   承認後は同じ照合行にこの段階の `--apply-approved` を追加して適用します。公開する操作はこの手順に含まれません。
+
+3. **復旧時は先にアドオン経由の公開を無効にします**。保留中の公開があれば、履歴・GitHubのコミットを確認して既存の復旧手順で解消します。
+
+   ```sh
+   python3 scripts/studio-publication-runtime-preflight.py --sheet-manual --disable-script-audience
+   ```
+
+   無効化確認後、必要に応じて元のソースへの切り戻しを照合します。
+
+   ```sh
+   python3 scripts/studio-publication-runtime-preflight.py rollback --sheet-manual \
+     --receipt "$HOME/studio-sheet-manual-before.json"
+   ```
+
+   無効化・切り戻しは個別の照合値で承認します。既存のシートや公開教材は切り戻しで削除されません。
