@@ -626,8 +626,8 @@ test('custom counts reject an empty set, 21, noninteger, or unknown category bef
  }
 });
 
-test('21 and 100 question requests produce complete results with one quota charge',async()=>{
- for(const counts of [customCounts({qa:20,cloze:1}),customCounts({vocabulary:20,idiom:20,cloze:20,qa:20,discussion:20})]){
+test('21, 30 and 100 question requests produce complete results with one quota charge',async()=>{
+ for(const counts of [customCounts({qa:20,cloze:1}),customCounts({vocabulary:15,qa:10,cloze:5}),customCounts({vocabulary:20,idiom:20,cloze:20,qa:20,discussion:20})]){
   const h=harness({model:'gemini-3.6-flash',geminiResponse(options){
    const request=JSON.parse(options.body);
    const shard=JSON.parse(request.contents[0].parts[0].text.match(/Create exactly these counts: (\{[^}]+\})/)[1]);

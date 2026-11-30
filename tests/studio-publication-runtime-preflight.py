@@ -130,6 +130,18 @@ class PublicationPreflight(unittest.TestCase):
             with self.assertRaisesRegex(p.studio.Stop, 'レビュー済みPhase 2'):
                 p.verify_staged_main(main)
 
+    def test_issue128_requires_pr129_and_its_exact_runtime_tree(self):
+        p = preflight
+        p.verify_staged_main(p.ISSUE128_MERGE,p.ISSUE128)
+        with self.assertRaisesRegex(p.studio.Stop, '#129'):
+            p.verify_staged_main(p.PHASE2_MERGE,p.ISSUE128)
+        main = p.studio.command('git','rev-parse','origin/main').decode().strip()
+        tree = p.runtime_tree
+        with patch.object(p,'runtime_tree',side_effect=lambda ref:
+                {**tree(ref), b'studio-core.cjs':b'unknown'} if ref==main else tree(ref)):
+            with self.assertRaisesRegex(p.studio.Stop, 'レビュー済みPR #129'):
+                p.verify_staged_main(main,p.ISSUE128)
+
     def test_staged_cli_sequence_approval_and_reverse_rollback(self):
         p = preflight
         files = (*p.question.FILES,*p.ISSUE122.common)
@@ -159,7 +171,7 @@ class PublicationPreflight(unittest.TestCase):
                 'config_projection': lambda _: {'secrets':'unchanged'},
             }.items():
                 stack.enter_context(patch.object(p.studio,name,replace))
-            stack.enter_context(patch.object(p,'fetch_main',return_value=p.PHASE2_MERGE))
+            stack.enter_context(patch.object(p,'fetch_main',return_value=p.ISSUE128_MERGE))
             stack.enter_context(patch.object(p,'connection_status',return_value={}))
 
             def run(number, *args):
@@ -170,7 +182,9 @@ class PublicationPreflight(unittest.TestCase):
 
             with self.assertRaisesRegex(p.studio.Stop,'稼働ソース'):
                 run(124)
-            for number in (122,124):
+            with self.assertRaisesRegex(p.studio.Stop,'稼働ソース'):
+                run(128)
+            for number in (122,124,128):
                 check, = run(number)
                 self.assertEqual(check['runtimeSource'],f'pre-issue{number}')
                 with self.assertRaisesRegex(p.studio.Stop,'照合値'):
@@ -183,15 +197,15 @@ class PublicationPreflight(unittest.TestCase):
                 self.assertTrue(again[f'issue{number}Deployed'])
                 self.assertEqual(again['sourceChanges'],[])
             self.assertEqual(p.runtime.zip_contents(deployed),
-                             {**p.runtime.source_at(p.PHASE2_MERGE,files),'untouched':b'extra'})
+                             {**p.runtime.source_at(p.ISSUE128_MERGE,files),'untouched':b'extra'})
             with self.assertRaisesRegex(p.studio.Stop,'稼働ソース'):
                 run(122,'rollback')
-            for number in (124,122):
+            for number in (128,124,122):
                 rollback, = run(number,'rollback')
                 restored = run(number,'rollback','--apply-approved',rollback['preflightSha256'])
                 self.assertTrue(restored[1]['sourceMatches'])
             self.assertEqual(deployed,original)
-            self.assertEqual(p.studio.submit.call_count,4)
+            self.assertEqual(p.studio.submit.call_count,6)
 
     def test_pr113_checks_existing_run_and_function_deadlines(self):
         preflight.check_generation_headroom((None,None,{'timeout':'90s'}),{'timeoutSeconds':90})
