@@ -244,3 +244,55 @@ test('a 100-question batch survives Sheets save, retry and history',async()=>{
  assert.deepEqual(header,master.HEADER);
  assert.equal(rows.length,101);
 });
+
+test('same-tab manual import validates the selected snapshot, appends one draft and limits publication to its ID',async()=>{
+ const batchId=ids[0],sheetId=master.numericId(batchId),owner='writer@example-project.iam.gserviceaccount.com';
+ const initial=master.prepareBatch(batch(batchId),'teacher','2026-11-29T00:00:00Z');
+ initial.rows[0][10]='承認済';
+ let stored=[master.HEADER,...initial.rows,initial.sourceRow];
+ let cells=['vocabulary','library','図書館','語句の意味'];
+ const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'mock-private-master-12345',STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:owner};
+ const info={sheetId,title:'英C_Lesson9_Part3',gridProperties:{rowCount:101,columnCount:24}};
+ const range={sheetId,startRowIndex:1,endRowIndex:101,startColumnIndex:20,endColumnIndex:24};
+ const response=(data,status=200)=>Response.json(data,{status});
+ let writes=0;
+ const options={config,getRuntimeToken:async()=>'fixture',async fetcher(url,opts){
+  if(url.includes('iamcredentials'))return response({accessToken:'fixture-writer'});
+  if(url.includes('protectedRanges('))return response({sheets:[{properties:info,protectedRanges:[{
+   protectedRangeId:1,description:'Yoshi.Lab 問題マスター管理領域',range:{sheetId},warningOnly:false,
+   editors:{users:[owner]},unprotectedRanges:[range],
+  }]}]});
+  if(url.includes('?fields='))return response({sheets:[{properties:info}]});
+  const body=JSON.parse(opts.body);
+  if(url.endsWith('/values:batchGetByDataFilter'))return response({valueRanges:body.dataFilters.map(filter=>({
+   dataFilters:[filter],valueRange:{values:filter.gridRange.startColumnIndex===20?[cells]:stored},
+  }))});
+  writes++;
+  const [guard,update]=body.requests;
+  assert.ok(guard.createDeveloperMetadata);
+  const rows=update.updateCells.rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue));
+  stored=update.updateCells.range?[master.HEADER,...rows]:[master.HEADER,...rows,stored.at(-1)];
+  return response({});
+ }};
+ const input={spreadsheetId:config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID,sheetId,rowNumber:2};
+ const call=(operation,extra={})=>master.manualSheetQuestion({...input,...extra},'teacher',options,operation);
+ const first=await call('inspect');
+ assert.equal(first.status,'未取込');
+ assert.equal(first.lesson,'Lesson 9');
+ cells[2]='変更された答え';
+ await assert.rejects(call('import',{fingerprint:first.fingerprint}),/変更されました/);
+ assert.equal(writes,0);
+ cells[2]='図書館';
+ const imported=await call('import',{fingerprint:first.fingerprint});
+ assert.equal(imported.status,'要確認');
+ const after=await call('inspect');
+ assert.equal(after.questionId,imported.questionId);
+ await call('import',{fingerprint:after.fingerprint});
+ assert.equal(writes,1);
+ assert.deepEqual(stored.at(-1),initial.sourceRow);
+ await call('approve',{fingerprint:after.fingerprint});
+ const approved=await call('inspect');
+ const plan=await master.managedPublication(approved,{...options,manualQuestionId:approved.questionId},true);
+ assert.deepEqual(plan.questionIds.vocabulary,[approved.questionId]);
+ assert.equal(plan.questions.vocabulary[0].question,'library');
+});

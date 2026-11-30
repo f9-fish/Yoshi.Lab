@@ -1,7 +1,7 @@
 'use strict';
 
 const {createHash,randomUUID} = require('node:crypto');
-const {TYPES,checkInput,checkQuestions} = require('./studio-core.cjs');
+const {TYPES,checkInput,checkQuestions,questionKey} = require('./studio-core.cjs');
 
 const HEADER = ['schema','batchId','questionId','subject','lesson','part','type','question','answer','translation',
  'status','accepted','createdAt','updatedAt','teacherUid','sourceHash','destination','commit','version','requestHash'];
@@ -323,23 +323,32 @@ async function writeRows(request,batchId,version,rows,batch,extra=[]) {
 }
 
 const STAGE_COLUMNS=['分類','問題文','正解','日本語訳・解説','操作'];
+const MANUAL_HEADER=['自作：分類','自作：問題文','自作：正解','自作：日本語訳・解説'];
+const manualRange=sheetId=>({sheetId,startRowIndex:1,endRowIndex:101,startColumnIndex:20,endColumnIndex:24});
 const PROTECTION='Yoshi.Lab 問題マスター管理領域';
 const DIGEST=/^[a-f0-9]{64}$/;
 const snapshot=batch=>hash(JSON.stringify([batch.rows,batch.source]));
 const stageKey=(batchId,version,uid)=>numericId('stage:'+JSON.stringify([batchId,version,uid]));
 
-async function checkProtection(request,sheetId,writer,create=false){
- const response=await request('?fields=sheets(properties(sheetId),protectedRanges(description,range,warningOnly,editors,unprotectedRanges))');
+async function checkProtection(request,sheetId,writer,create=false,manual=false){
+ const response=await request('?fields=sheets(properties(sheetId),protectedRanges(protectedRangeId,description,range,warningOnly,editors,unprotectedRanges))');
  if(!response.ok)throw fail(502,'管理領域の保護を確認できません');
  const {sheets}=await response.json();
  const sheet=sheets?.find(item=>item.properties?.sheetId===sheetId);
  if(!sheet)throw fail(404,'対象タブが見つかりません');
  const protections=sheet.protectedRanges||[];
- const locked=protections.some(p=>p.description===PROTECTION&&!p.warningOnly&&
+ const locked=protections.find(p=>p.description===PROTECTION&&!p.warningOnly&&
   Object.keys(p.range||{}).length===1&&p.range.sheetId===sheetId&&
-  !p.unprotectedRanges?.length&&!p.editors?.domainUsersCanEdit&&!p.editors?.groups?.length&&
+  (!p.unprotectedRanges?.length||(p.unprotectedRanges.length===1&&
+   Object.entries(manualRange(sheetId)).every(([key,value])=>p.unprotectedRanges[0][key]===value)))&&
+  !p.editors?.domainUsersCanEdit&&!p.editors?.groups?.length&&
   p.editors?.users?.length===1&&p.editors.users[0]===writer);
- if(locked)return;
+ if(locked&&(!manual||locked.unprotectedRanges?.length))return locked;
+ if(manual&&create){
+  if(!locked&&protections.length)throw fail(409,'既存の保護設定を確認してください');
+  if(locked&&!Number.isInteger(locked.protectedRangeId))throw fail(409,'既存の保護IDを確認してください');
+  return locked||null;
+ }
  if(!create)throw fail(409,'原本タブの保護が確認できません。管理者に確認してください');
  const result=await request(':batchUpdate',{requests:[{addProtectedRange:{protectedRange:{
   description:PROTECTION,range:{sheetId},warningOnly:false,editors:{users:[writer]},
@@ -452,6 +461,86 @@ async function sheetEditing(body,uid,options,operation){
  return {version:version+1};
 }
 
+async function manualSheetQuestion(body,uid,options,operation){
+ const {sheetId,rowNumber,spreadsheetId,fingerprint}=body;
+ if(spreadsheetId!==storageConfig(options.config)?.sheet||!Number.isSafeInteger(sheetId)||sheetId<1||
+    (operation!=='prepare'&&(!Number.isInteger(rowNumber)||rowNumber<2||rowNumber>101)))
+  throw fail(400,'問題マスター内の対象タブ・入力行を選んでください');
+ const request=await authenticatedSheets(options);
+ const sheet=(await sheetProperties(request)).find(item=>item.sheetId===sheetId);
+ if(!sheet)throw fail(404,'対象タブがありません');
+ const stored=managedBatch((await valuesById(request,[sheet])).get(sheetId),sheetId);
+ if(!stored)throw fail(400,'AI教材の管理タブを選んでください');
+ const batchId=stored[0][1];
+ const range=manualRange(sheetId);
+ if(operation==='prepare'){
+  const existing=await checkProtection(request,sheetId,storageConfig(options.config).writer,true,true);
+  if(existing?.unprotectedRanges?.length)return {prepared:true};
+  const dimensions=sheet.gridProperties;
+  if(!Number.isInteger(dimensions?.rowCount)||!Number.isInteger(dimensions?.columnCount))
+   throw fail(502,'タブの大きさを確認できません');
+  if(dimensions.columnCount!==20)
+   throw fail(409,'列U〜Xが既存の処理で使われていないか確認してください');
+  const requests=[{createDeveloperMetadata:{developerMetadata:{
+   metadataId:numericId('manual-area:'+batchId),metadataKey:'studio-manual-area',metadataValue:batchId,
+   visibility:'DOCUMENT',location:{sheetId},
+  }}}];
+  for(const [dimension,target,actual] of [['ROWS',101,dimensions.rowCount],['COLUMNS',24,dimensions.columnCount]]){
+   if(actual<target)requests.push({appendDimension:{sheetId,dimension,length:target-actual}});
+  }
+  const protection={description:PROTECTION,range:{sheetId},editors:{users:[storageConfig(options.config).writer]},
+   warningOnly:false,unprotectedRanges:[range]};
+  if(existing)requests.push({updateProtectedRange:{protectedRange:{protectedRangeId:existing.protectedRangeId,...protection},
+   fields:'unprotectedRanges'}});
+  else requests.push({addProtectedRange:{protectedRange:protection}});
+  requests.push({updateCells:{start:{sheetId,rowIndex:0,columnIndex:20},rows:rowData([MANUAL_HEADER]),fields:'userEnteredValue'}});
+  requests.push({repeatCell:{range,cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}});
+  const result=await request(':batchUpdate',{requests});
+  if(!result.ok)throw fail(409,'自作欄を準備できません。保護設定を確認してください');
+  await checkProtection(request,sheetId,storageConfig(options.config).writer,false,true);
+  return {prepared:true};
+ }
+ const protection=await checkProtection(request,sheetId,storageConfig(options.config).writer);
+ if(!protection.unprotectedRanges?.length)throw fail(409,'先に自作欄を準備してください');
+ const gridRange={...range,startRowIndex:rowNumber-1,endRowIndex:rowNumber};
+ const response=await request('/values:batchGetByDataFilter',{valueRenderOption:'FORMULA',dataFilters:[{gridRange}]});
+ if(!response.ok)throw fail(502,'自作欄を読み取れません');
+ const cells=(await response.json()).valueRanges?.[0]?.valueRange?.values?.[0];
+ if(!Array.isArray(cells)||cells.length!==4||cells.some(value=>typeof value!=='string'||!value.trim()||value.startsWith('=')))
+  throw fail(400,'分類・問題文・正解・日本語訳を文字で入力してください');
+ const [type,question,answer,translation]=cells.map(value=>value.trim());
+ if(!TYPES.includes(type))throw fail(400,'問題の分類を確認してください');
+ const item=checkQuestions({[type]:[{question,answer,translation}]},{allowEmpty:true,requireAllTypes:false})[type][0];
+ const batch=await readBatch(request,batchId);
+ const version=Number(batch.rows[0][18]);
+ const questionId=batchId+':sheet-manual:'+hash(type+':'+questionKey(question)).slice(0,24);
+ const current=batch.rows.find(row=>row[2]===questionId);
+ const digest=hash(JSON.stringify([batchId,rowNumber,version,type,item]));
+ const summary={batchId,version,questionId,question,answer,translation,fingerprint:digest,
+  subject:batch.rows[0][3],lesson:batch.rows[0][4],part:batch.rows[0][5],status:current?.[10]||'未取込'};
+ if(current&&JSON.stringify(current.slice(7,10))!==JSON.stringify([question,answer,translation]))
+  throw fail(409,'取込済みの問題と入力内容が異なります');
+ if(operation==='inspect')return summary;
+ if(fingerprint!==digest)throw fail(409,'行またはバッチが変更されました。内容を再確認してください');
+ if(operation==='import'){
+  if(current)return summary;
+  if(batch.rows.length>=100||batch.rows.some(row=>row[18]!==String(version)||row[16].startsWith('pending:')))
+   throw fail(409,'教材件数、最新の版、公開保留を確認してください');
+  const category=kind=>kind==='idiom'?'vocabulary':kind;
+  if(batch.rows.some(row=>category(row[6])===category(type)&&questionKey(row[7])===questionKey(question)))
+   throw fail(409,'同じ問題がこの教材に登録済みです');
+  const now=new Date().toISOString();
+  batch.rows.push(['1',batchId,questionId,...batch.rows[0].slice(3,6),type,question,answer,translation,
+   '要確認','true',now,now,uid,batch.rows[0][15],'','',String(version),batch.rows[0][19]]);
+  approvedQuestions(batch.rows);
+  await writeRows(request,batchId,version,batch.rows,batch);
+  return {...summary,version:version+1,status:'要確認'};
+ }
+ if(!current)throw fail(409,'先に選択行の問題を取り込んでください');
+ if(operation==='approve')return updateQuestion({...summary,operation:'approve'},options);
+ return summary;
+}
+
 function approvedQuestions(rows) {
  return checkQuestions(Object.fromEntries(TYPES.map(type=>[type,rows.filter(r=>r[6]===type)
   .map(r=>({question:r[7],answer:r[8],translation:r[9]}))])),{allowEmpty:true});
@@ -471,6 +560,11 @@ async function managedPublication(body,options,preview,selectQuestions) {
   const pending=rows.filter(row=>row[16].startsWith('pending:'));
   if(pending.some(row=>row[16].startsWith('pending:withdraw:')))throw fail(409,'取り下げ処理を先に確認してください');
   let approved=pending.length?pending:rows.filter(row=>row[10]==='承認済'&&row[11]==='true');
+  if(options.manualQuestionId){
+   if(pending.some(row=>row[2]!==options.manualQuestionId))
+    throw fail(409,'別の問題の公開保留を先に解消してください');
+   approved=approved.filter(row=>row[2]===options.manualQuestionId);
+  }
   if(!approved.length)throw fail(400,'公開候補は承認済みかつ採用した問題に限ります');
   const [,id,,subject,lesson,part]=rows[0];
   if(!pending.length&&selectQuestions){
@@ -545,4 +639,4 @@ async function withdrawal(body,options,reserve=false){
  return plan;
 }
 
-module.exports={HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal};
+module.exports={HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion};

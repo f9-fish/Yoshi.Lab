@@ -174,6 +174,39 @@ class PublicationPreflight(unittest.TestCase):
         with self.assertRaises(p.studio.Stop):
             p.plan_update(zip_bytes(p.runtime.source_at(p.ISSUE128.after,files)),before,after,release)
 
+    def test_manual_rollout_pins_api_and_addon_and_only_overlays_four_runtime_files(self):
+        p = preflight
+        release = p.SHEET_MANUAL
+        with self.assertRaises(p.studio.Stop):
+            p.verify_staged_main(p.ISSUE136.after,release)
+        p.verify_staged_main(release.after,release)
+        files = (*p.question.FILES,*release.common)
+        before = p.runtime.source_at(release.before,files)
+        reviewed = p.runtime.source_at(release.after,files)
+        baseline,changes,planned = p.plan_update(zip_bytes(before),before,reviewed,release)
+        self.assertEqual(baseline,release.baseline)
+        self.assertEqual(set(changes),{'index.js','question-master.cjs','package.json','package-lock.json'})
+        self.assertEqual(p.runtime.zip_contents(planned),reviewed)
+
+    def test_manual_activation_and_disable_only_change_the_audience(self):
+        p = preflight
+        key = p.SHEET_AUDIENCE
+        settings = {
+            'function':{'environmentVariables':{'MODEL':'gemini'},'secretEnvironmentVariables':['references']},
+            'runRevision':{'containers':[{'env':[{'name':'MODEL','value':'gemini'}]}]},
+            'functionIam':{'bindings':['same']},
+        }
+        audience = 'reviewed.apps.googleusercontent.com'
+        current, enabled = p.audience_settings(settings,audience)
+        self.assertIsNone(current)
+        self.assertNotIn(key,settings['function']['environmentVariables'])
+        self.assertEqual(enabled['function']['environmentVariables'][key],audience)
+        self.assertEqual(enabled['functionIam'],settings['functionIam'])
+        self.assertEqual(p.audience_settings(enabled,None),(audience,settings))
+        enabled['runRevision']['containers'][0]['env'][-1]['value']='unexpected'
+        with self.assertRaises(p.studio.Stop):
+            p.audience_settings(enabled,None)
+
     def test_staged_cli_sequence_approval_and_reverse_rollback(self):
         p = preflight
         files = (*p.question.FILES,*p.ISSUE122.common)
