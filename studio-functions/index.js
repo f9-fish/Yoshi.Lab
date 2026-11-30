@@ -5,7 +5,7 @@ const {initializeApp,getApps,applicationDefault}=require('firebase-admin/app');
 const {getAuth}=require('firebase-admin/auth');
 const {getDatabase}=require('firebase-admin/database');
 const {
-  TYPES, PRACTICE_TYPES, LEGACY_TYPES, checkInput, checkQuestions, normalizeContent,
+  CLOSED_QA_PROMPT, validGeneratedClosedQa, TYPES, PRACTICE_TYPES, LEGACY_TYPES, checkInput, checkQuestions, normalizeContent,
   describeSlot, normalizedKey, generationCounts, additions, mergeQuestions, containsQuestions
 }=require('./studio-core.cjs');
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
@@ -202,7 +202,7 @@ const prompt=(input,completion)=>[
   ' Each item must be EXACTLY {question:string,answer:string,translation:string}. No markdown.',
  input.practiceFormat===2?'vocabulary: question=one English word from the passage, answer=Japanese meaning, translation=Japanese explanation.':'vocabulary: question=English word or phrase from passage, answer=accurate Japanese meaning, translation=Japanese example/explanation. Select useful vocabulary without inventing terms.',
  'cloze: question=one complete grammatical English sentence grounded in the passage, with exactly one nonempty target enclosed in ROUND PARENTHESES e.g. "She (visited) Kyoto."; answer=natural Japanese translation of entire sentence; translation=brief Japanese grammar note. The parentheses mark the hidden answer used by the existing cloze mechanic.',
- 'qa: question=English comprehension question, answer=short English sample answer consistent with passage, translation=Japanese translation of the question.',
+ CLOSED_QA_PROMPT,
  input.practiceFormat===2?'idiom: question=English multiword idiom or key expression from the passage, answer=Japanese meaning, translation=Japanese explanation.':'trueFalse: question=one English assertion about the passage (some true and some false); answer must be exactly "True" or "False"; translation=natural Japanese translation and concise reason.',
  'discussion: question=an open-ended English personal discussion prompt related to the topic, answer=one plausible English model response (not a unique correct answer), translation=Japanese translation of the question.',
  'Avoid duplicated or ambiguous questions. Do not create facts not supported by the passage. Make English accessible to Japanese high-school learners.',
@@ -256,6 +256,8 @@ async function generate(input,requestStarted){
  function validate(raw,options={}){
   if(raw&&Object.entries(raw).some(([type,items])=>!TYPES.includes(type)||!Array.isArray(items)))throw fail(502,'問題種別が指定と一致しません');
   const questions=checkQuestions(raw,{generationTypes:required,...options});
+  if(!validGeneratedClosedQa(questions.qa))
+   throw fail(502,'本文Q&A（クローズド）はYes/Noで答えられる疑問文と、YesまたはNoで始まる解答が必要です。再生成してください');
   if(input.practiceFormat===2&&questions.trueFalse.length)throw fail(502,'問題種別が指定と一致しません');
   if(input.practiceFormat!==2&&!questions.idiom.length)delete questions.idiom;
   return questions;

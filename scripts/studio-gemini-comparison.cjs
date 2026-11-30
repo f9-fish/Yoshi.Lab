@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const {parseArgs}=require('node:util');
-const {PRACTICE_TYPES,checkQuestions}=require('../studio-functions/studio-core.cjs');
+const {CLOSED_QA_PROMPT,validGeneratedClosedQa,PRACTICE_TYPES,checkQuestions}=require('../studio-functions/studio-core.cjs');
 
 const MODELS=['gemini-3.8-flash','gemini-3.6-flash'];
 const BASE='https://generativelanguage.googleapis.com/v1beta/models/';
@@ -23,7 +23,7 @@ function payload(input=FIXTURE){
   'Each array should have '+(input.count===2?'exactly ':'up to ')+input.count+' useful distinct items. Each item must be EXACTLY {question:string,answer:string,translation:string}. No markdown.',
   'vocabulary: question=one English word from the passage, answer=Japanese meaning, translation=Japanese explanation.',
   'cloze: question=one complete grammatical English sentence grounded in the passage, with exactly one nonempty target enclosed in ROUND PARENTHESES e.g. "She (visited) Kyoto."; answer=natural Japanese translation of entire sentence; translation=brief Japanese grammar note. The parentheses mark the hidden answer used by the existing cloze mechanic.',
-  'qa: question=English comprehension question, answer=short English sample answer consistent with passage, translation=Japanese translation of the question.',
+  CLOSED_QA_PROMPT,
   'idiom: question=English multiword idiom or key expression from the passage, answer=Japanese meaning, translation=Japanese explanation.',
   'discussion: question=an open-ended English personal discussion prompt related to the topic, answer=one plausible English model response (not a unique correct answer), translation=Japanese translation of the question.',
   'Avoid duplicated or ambiguous questions. Do not create facts not supported by the passage. Make English accessible to Japanese high-school learners.',
@@ -62,7 +62,7 @@ function quality(candidate){
  try{
   const questions=checkQuestions(data?.questions,{generationTypes:PRACTICE_TYPES});
   const counts=Object.fromEntries(PRACTICE_TYPES.map(kind=>[kind,questions[kind].length]));
-  const studioValidation=!questions.trueFalse.length;
+  const studioValidation=!questions.trueFalse.length&&validGeneratedClosedQa(questions.qa);
   const normalize=text=>text.normalize('NFKC').toLowerCase().match(/[a-z]+(?:['-][a-z]+)*/g)?.join(' ')||'';
   const passage=' '+normalize(FIXTURE.source)+' ';
   const groundedTerms=[...questions.vocabulary,...questions.idiom].filter(q=>{

@@ -8,9 +8,9 @@ const {MODELS,payload,getModel,parseApiKey,sample,reserveRounds,summary}=require
 const row=(question)=>({question,answer:'Answer',translation:'Explanation'});
 const items={
  vocabulary:['seed','library'],idiom:['due to','put aside'],cloze:['They (put aside) seeds.','Mina (started) a library.'],
- qa:['Who started it?','What did they bring?'],discussion:['Would you join?','What would you share?'],
+ qa:['Did Mina start it?','Did they bring books?'],discussion:['Would you join?','What would you share?'],
 };
-const questions=Object.fromEntries(Object.entries(items).map(([key,values])=>[key,values.map(row)]));
+const questions=Object.fromEntries(Object.entries(items).map(([key,values])=>[key,values.map((question,i)=>key==='qa'?{...row(question),answer:i===0?'Yes, she did.':"No, they didn't."}:row(question))]));
 function response(questions){
  return new Response(JSON.stringify({usageMetadata:{promptTokenCount:100,candidatesTokenCount:200,thoughtsTokenCount:30},
   candidates:[{content:{parts:[{thought:true,text:'hidden thought'},{text:JSON.stringify({questions})}]}}]}));

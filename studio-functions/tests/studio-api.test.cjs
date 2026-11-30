@@ -5,7 +5,8 @@ const master=require('../textbook-master.cjs');
 const {numericId}=require('../question-master.cjs');
 const sheetMetadata=(batchId,title)=>({sheets:[{properties:{sheetId:numericId(batchId),title}}]});
 const sheetValues=(opts,values)=>({valueRanges:JSON.parse(opts.body).dataFilters.map(filter=>({dataFilters:[filter],valueRange:{values}}))});
-const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'海'}],cloze:[{question:'We (protect) the ocean.',answer:'私たちは海を守る。',translation:'protectは守る'}],qa:[{question:'What do we protect?',answer:'The ocean.',translation:'何を守りますか'}],trueFalse:[{question:'We protect the ocean.',answer:'True',translation:'海を守る'}],discussion:[{question:'How can you help?',answer:'I collect rubbish.',translation:'どう協力できますか'}]});
+const variant=(question,i)=>question.endsWith('?')?question.slice(0,-1)+' for example '+i+'?':question+' '+i;
+const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'海'}],cloze:[{question:'We (protect) the ocean.',answer:'私たちは海を守る。',translation:'protectは守る'}],qa:[{question:'Do we protect the ocean?',answer:'Yes, we do.',translation:'何を守りますか'}],trueFalse:[{question:'We protect the ocean.',answer:'True',translation:'海を守る'}],discussion:[{question:'How can you help?',answer:'I collect rubbish.',translation:'どう協力できますか'}]});
 const input={subject:'英C',lesson:'TEST',part:'1',source:'We protect the ocean.',count:1};
 function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,clock,masterConfig={},masterResponse}={}){
  let handler;const calls=[],reads=[],logs=[];
@@ -42,7 +43,7 @@ test('missing generation model does not disable content preview',async()=>{const
 
 test('Gemini 3.8 Flash requests LOW only for a small batch and keeps the output and time caps', async () => {
  const model='gemini-3.8-flash';
- const ten=Object.fromEntries(Object.entries(questions()).map(([type,rows])=>[type,[rows[0],{...rows[0],question:'Second: '+rows[0].question}]]));
+ const ten=Object.fromEntries(Object.entries(questions()).map(([type,rows])=>[type,[rows[0],{...rows[0],question:variant(rows[0].question,2)}]]));
  const h=harness({model,geminiResponse:()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions:ten})}]}}]}))});
  assert.equal((await h.send('generate',{...input,count:2})).code,200);
  const request=JSON.parse(h.calls[0].opts.body);
@@ -84,7 +85,7 @@ test('distinguishes a local deadline before headers or during body from an upstr
 
 test('records only allowlisted token counts, status and timing while retaining all ten questions', async () => {
  const ten=questions();
- for(const rows of Object.values(ten)) rows.push({...rows[0],question:'Another: '+rows[0].question});
+ for(const rows of Object.values(ten)) rows.push({...rows[0],question:variant(rows[0].question,2)});
  const h=harness({model:'gemini-3.8-flash',geminiResponse:async()=>({ok:true,status:200,json:async()=>({
   usageMetadata:{promptTokenCount:321,candidatesTokenCount:987,thoughtsTokenCount:123,totalTokenCount:1431,extra:'private-output'},
   candidates:[{finishReason:'STOP',content:{parts:[{text:'private-thought',thought:true},{text:JSON.stringify({questions:ten})}]}}],
@@ -174,7 +175,7 @@ test('separate save atomically stores all ten generated questions and verifies r
  const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'independent-sheet-id-123456789',
   STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@sample-project.iam.gserviceaccount.com'};
  const ten=Object.fromEntries(Object.entries(questions()).map(([type,items])=>[type,[items[0],
-  {...items[0],question:items[0].question+' 2'}]]));
+  {...items[0],question:variant(items[0].question,2)}]]));
  let cells,writeAttempts=0,tabs=0;
  const h=harness({masterConfig:config,
   geminiResponse:()=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:ten})}]}}]})}),
@@ -364,7 +365,7 @@ test('practice format generates ten questions with separate words and idioms and
  delete legacy.trueFalse;
  legacy.idiom=[{question:'due to',answer:'〜が理由で',translation:'原因を示す'}];
  const ten=Object.fromEntries(Object.entries(legacy).map(([kind,[item]])=>[
-  kind,[item,{...item,question:item.question+' 2'}]
+  kind,[item,{...item,question:variant(item.question,2)}]
  ]));
  const h=harness({model:'gemini-3.8-flash',geminiResponse(opts){
   const request=JSON.parse(opts.body);
@@ -399,7 +400,7 @@ test('503 and 429 retry within one generation, then return ten validated Practic
  const kinds=questions();
  delete kinds.trueFalse;
  kinds.idiom=[{question:'due to',answer:'理由',translation:'原因の表現'}];
- for(const rows of Object.values(kinds))rows.push({...rows[0],question:rows[0].question+' 2'});
+ for(const rows of Object.values(kinds))rows.push({...rows[0],question:variant(rows[0].question,2)});
  const attempts=[new Response('sensitive upstream body',{status:503}),
   new Response(null,{status:429,headers:{'Retry-After':'3'}}),
   new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions:kinds})}]}}]}))];
@@ -548,7 +549,7 @@ test('3.6 Flash fills a single missing discussion within one request and charges
  delete base.trueFalse;
  base.idiom=[{question:'due to',answer:'理由',translation:'原因を示す'}];
  const supplement={...base.discussion[0],question:'What would you do instead?'};
- for(const [type,rows] of Object.entries(base))if(type!=='discussion')rows.push({...rows[0],question:'Second: '+rows[0].question});
+ for(const [type,rows] of Object.entries(base))if(type!=='discussion')rows.push({...rows[0],question:variant(rows[0].question,2)});
  let calls=0;
  const h=harness({model:'gemini-3.6-flash',geminiResponse(options){
   const request=JSON.parse(options.body);
@@ -572,7 +573,7 @@ test('a late or unsuccessful completion releases the success slot and returns no
   const base=questions();
   delete base.trueFalse;
   base.idiom=[{question:'due to',answer:'理由',translation:'原因を示す'}];
-  for(const [type,rows] of Object.entries(base))if(type!=='discussion')rows.push({...rows[0],question:'Second: '+rows[0].question});
+  for(const [type,rows] of Object.entries(base))if(type!=='discussion')rows.push({...rows[0],question:variant(rows[0].question,2)});
   const clock=retryClock();
   let calls=0;
   const h=harness({clock,model:'gemini-3.6-flash',masterConfig:{
@@ -596,7 +597,7 @@ test('a late or unsuccessful completion releases the success slot and returns no
 
 const customCounts=(overrides={})=>({vocabulary:0,idiom:0,cloze:0,qa:0,discussion:0,...overrides});
 const customOutput=counts=>Object.fromEntries(Object.entries(counts).filter(([,n])=>n).map(([type,n])=>[
- type,Array.from({length:n},(_,i)=>({question:type==='cloze'?'It is (good) '+i:'Sample '+type+' '+i,answer:'Answer',translation:'Explanation'})),
+ type,Array.from({length:n},(_,i)=>({question:type==='cloze'?'It is (good) '+i:type==='qa'?'Did they read chapter '+i+'?':'Sample '+type+' '+i,answer:type==='qa'?'Yes, they did.':'Answer',translation:'Explanation'})),
 ]));
 const generatedResponse=questions=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions})}]}}]}));
 
@@ -742,4 +743,65 @@ test('withdrawal requires exact provenance, checks SHA, and recovers a GitHub co
  assert.equal(rows[1][10],'取下げ済');
  assert.equal((await h.send(prefix+'apply',{...payload,expectedSha:oldSha})).data.commit,newCommit);
  assert.equal(putCount,1);
+});
+
+test('closed QA generation accepts yes and no short answers, and leaves discussion unrestricted',async()=>{
+ const qa=[
+  {question:'Did Mina start the library?',answer:'Yes, she did.',translation:'ミナは始めましたか。'},
+  {question:'Was it a bookstore?',answer:"No, it wasn't. It was a library.",translation:'書店でしたか。'},
+ ];
+ const discussion=questions().discussion;
+ const h=harness({geminiResponse:()=>generatedResponse({qa,discussion})});
+ const result=await h.send('generate',{...input,practiceFormat:2,counts:customCounts({qa:2,discussion:1})});
+ assert.equal(result.code,200);
+ assert.equal(result.data.quota.successRemaining,9);
+ assert.deepEqual(JSON.parse(JSON.stringify(result.data.questions.qa)),qa);
+ assert.equal(result.data.questions.discussion[0].answer,discussion[0].answer);
+});
+
+test('closed QA rejects WH questions and invalid answer prefixes without charging success',async()=>{
+ for(const item of [
+  {question:'What did Mina do?',answer:'Yes, she did.',translation:'訳'},
+  {question:'Did Mina start it?',answer:'Mina started it.',translation:'訳'},
+  {question:'Did Mina start it?',answer:'Nobody knows.',translation:'訳'},
+  {question:'Mina started it.',answer:'Yes, she did.',translation:'訳'},
+ ]){
+  const h=harness({geminiResponse:()=>generatedResponse({qa:[item]})});
+  const result=await h.send('generate',{...input,practiceFormat:2,counts:customCounts({qa:1})});
+  assert.equal(result.code,502);
+  assert.equal(result.data.quota.successRemaining,10);
+  assert.equal(result.data.questions,undefined);
+  assert.equal(h.calls.length,1);
+ }
+});
+
+test('the same closed QA contract rejects bad questions in parallel batches and completion',async()=>{
+ for(const counts of [customCounts({qa:20,cloze:1}),customCounts({qa:2})]){
+  let qaCalls=0;
+  const parallel=counts.cloze>0;
+  const h=harness({geminiResponse(options){
+   const prompt=JSON.parse(options.body).contents[0].parts[0].text;
+   assert.match(prompt,/Yes\/No comprehension question/);
+   if(parallel&&prompt.includes('{"cloze":1}'))return generatedResponse(customOutput({cloze:1}));
+   qaCalls++;
+   if(!parallel&&qaCalls===1)return generatedResponse(customOutput({qa:1}));
+   const output=customOutput({qa:parallel?20:1});
+   output.qa[0].answer='A statement without a short answer.';
+   return generatedResponse(output);
+  }});
+  const result=await h.send('generate',{...input,practiceFormat:2,counts});
+  assert.equal(result.code,502);
+  assert.equal(result.data.quota.successRemaining,10);
+  assert.equal(qaCalls,parallel?1:2);
+ }
+});
+
+test('existing WH QA can still be saved and read as published content',()=>{
+ const qm=require('../question-master.cjs');
+ const old={question:'What did Mina do?',answer:'She opened a library.',translation:'ミナは何をしましたか。'};
+ const group={subject:'英C',id:'8',name:'1',questions:{...questions(),qa:[old]}};
+ assert.equal(core.normalizeContent([group])[0].questions.qa[0],old);
+ const batch=qm.prepareBatch({...input,batchId:'751fc4af-84a0-48b0-9981-79e998adf540',
+  questions:{...questions(),qa:[old]}},'teacher-test',new Date(0).toISOString());
+ assert.deepEqual(batch.rows.find(row=>row[6]==='qa').slice(7,10),Object.values(old));
 });
