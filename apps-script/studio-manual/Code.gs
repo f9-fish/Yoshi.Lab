@@ -1,11 +1,16 @@
-/** Install as a trusted, spreadsheet-bound project. */
+/** Deploy from an administrator-controlled Editor add-on project. */
 function onOpen() {
-  SpreadsheetApp.getUi().createMenu('Yoshi.Lab 自作問題')
+  SpreadsheetApp.getUi().createAddonMenu()
     .addItem('このタブに入力欄を準備', 'prepareStudioManual')
     .addItem('選択行を下書きに取り込む', 'importStudioManual')
     .addItem('選択行の保存内容を承認', 'approveStudioManual')
     .addItem('選択行の公開内容を確認', 'publishStudioManual')
+    .addItem('接続用クライアントIDを確認', 'showStudioManualAudience')
     .addToUi();
+}
+
+function onInstall(event) {
+  onOpen(event);
 }
 
 function studioManualRequest_(operation, input) {
