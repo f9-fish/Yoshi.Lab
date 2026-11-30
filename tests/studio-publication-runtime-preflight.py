@@ -142,6 +142,22 @@ class PublicationPreflight(unittest.TestCase):
             with self.assertRaisesRegex(p.studio.Stop, 'レビュー済みPR #129'):
                 p.verify_staged_main(main,p.ISSUE128)
 
+    def test_issue134_requires_reviewed_source_on_main_and_changes_two_modules(self):
+        p = preflight
+        release = p.ISSUE134
+        with self.assertRaisesRegex(p.studio.Stop,'固定ソースがmain'):
+            p.verify_staged_main(p.ISSUE128_MERGE,release)
+        p.verify_staged_main(release.after,release)
+        files = (*p.question.FILES,*release.common)
+        before = p.runtime.source_at(release.before,files)
+        after = p.runtime.source_at(release.after,files)
+        baseline, changes, planned = p.plan_update(zip_bytes(before),before,after,release)
+        self.assertEqual(baseline,'pre-issue134')
+        self.assertEqual(set(changes),{'index.js','studio-core.cjs'})
+        self.assertEqual(p.runtime.zip_contents(planned),after)
+        with self.assertRaises(p.studio.Stop):
+            p.plan_update(zip_bytes({**before,'question-master.cjs':b'unknown'}),before,after,release)
+
     def test_staged_cli_sequence_approval_and_reverse_rollback(self):
         p = preflight
         files = (*p.question.FILES,*p.ISSUE122.common)

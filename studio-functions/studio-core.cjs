@@ -2,6 +2,12 @@
 const LEGACY_TYPES=['vocabulary','cloze','qa','trueFalse','discussion'];
 const PRACTICE_TYPES=['vocabulary','idiom','cloze','qa','discussion'];
 const TYPES=[...LEGACY_TYPES,'idiom'];
+const CLOSED_QA_PROMPT="qa: question=an English Yes/No comprehension question grounded in the passage (no WH or either/or questions), answer=begin with Yes or No and give a grammatically matching short answer, e.g. Yes, he did. / No, he didn't. Optionally add brief supporting evidence. translation=Japanese translation of the question.";
+const closedQuestion=/^(?:am|is|are|was|were|do|does|did|have|has|had|can|could|may|might|must|shall|should|will|would|(?:is|are|was|were|do|does|did|have|has|had|could|might|must|should|would)n['’]t|won['’]t|can['’]t)\s+[^?]+\?$/i;
+const closedAnswer=/^(?:Yes|No)(?=$|[\s,.!?;:])/;
+function validGeneratedClosedQa(items){
+ return items.every(({question,answer})=>closedQuestion.test(question)&&closedAnswer.test(answer));
+}
 function trimmed(value){return typeof value==='string'?value.trim():''}
 function checkInput(obj){
  if(!obj||typeof obj!=='object'||Array.isArray(obj))throw bad('教材入力がありません');
@@ -85,4 +91,4 @@ function containsQuestions(group,questions){
  return TYPES.every(type=>(questions[type]||[]).every(item=>(group?.questions[type]||[]).some(candidate=>
   candidate.question===item.question&&candidate.answer===item.answer&&candidate.translation===item.translation)));
 }
-module.exports={TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};
+module.exports={CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};
