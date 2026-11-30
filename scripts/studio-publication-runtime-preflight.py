@@ -55,6 +55,8 @@ ISSUE120 = Release(120, '3635bc7c931700ab1dda8715f629240617ecb08b', 'HEAD',
 # The merge commits are the reviewed sources. Their second parents establish the PR heads.
 PHASE1_MERGE = 'a2b2e311e1636817cdc37553af6d42cb5ce21c58'
 PHASE2_MERGE = '41c9a2dd8463429ab1253f5d22ee270254d4ff45'
+ISSUE128_MERGE = '1c57682ba5b4e7ca18770ed439940a6baa569376'
+ISSUE128_REVIEW = (129, ISSUE128_MERGE, '2fdfe62c6b49a1147f0db7beab366eb99afa2626')
 STAGED_MERGES = (
     (123, PHASE1_MERGE, 'ddf184100b126f3064965ac635e234af61195e7d'),
     (125, PHASE2_MERGE, '449383cfc33ef6db192663878c502dc53c2a1544'),
@@ -67,6 +69,11 @@ ISSUE124 = Release(124, PHASE1_MERGE, PHASE2_MERGE,
                    frozenset({'index.js', 'question-master.cjs'}),
                    ('teacher-studio.html',), common=('generation-quota.cjs',),
                    model='gemini-3.6-flash', issue=True)
+ISSUE128 = Release(128, PHASE2_MERGE, ISSUE128_MERGE,
+                   frozenset({'index.js', 'studio-core.cjs'}),
+                   ('teacher-studio.html','index.html'), common=('generation-quota.cjs',),
+                   model='gemini-3.6-flash', issue=True)
+STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
 
@@ -76,8 +83,11 @@ def runtime_tree(ref):
             for entry in entries if entry and not (entry.startswith(b'040000 tree ') and entry.endswith(b'\ttests'))}
 
 
-def verify_staged_main(main_commit):
-    for pr, merge, reviewed_head in STAGED_MERGES:
+def verify_staged_main(main_commit, release=ISSUE124):
+    latest = runtime_tree(main_commit)
+    includes_128 = latest == runtime_tree(ISSUE128_MERGE)
+    merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release == ISSUE128 else STAGED_MERGES
+    for pr, merge, reviewed_head in merges:
         try:
             studio.command('git','merge-base','--is-ancestor',merge,main_commit)
         except studio.Stop:
@@ -85,8 +95,10 @@ def verify_staged_main(main_commit):
         parent = studio.command('git','rev-parse',merge+'^2').decode().strip()
         if parent != reviewed_head or runtime_tree(merge) != runtime_tree(reviewed_head):
             raise studio.Stop(f'PR #{pr} のレビュー済み実行ファイルが一致しません')
-    if runtime_tree(main_commit) != runtime_tree(PHASE2_MERGE):
-        raise studio.Stop('最新mainの実行ファイルがレビュー済みPhase 2と一致しません')
+    expected = ISSUE128_MERGE if len(merges)>len(STAGED_MERGES) else PHASE2_MERGE
+    if latest != runtime_tree(expected):
+        label = 'PR #129' if expected == ISSUE128_MERGE else 'Phase 2'
+        raise studio.Stop(f'最新mainの実行ファイルがレビュー済み{label}と一致しません')
 
 
 def fetch_main():
@@ -158,21 +170,22 @@ def main():
     release_arg.add_argument('--issue-120',action='store_true')
     release_arg.add_argument('--issue-122',action='store_true')
     release_arg.add_argument('--issue-124',action='store_true')
+    release_arg.add_argument('--issue-128',action='store_true')
     parser.add_argument('--receipt',type=Path)
     parser.add_argument('--question-master-sheet-id')
     parser.add_argument('--generation-paused-since',metavar='YYYY-MM-DDTHH:MM:SSZ',
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = next((candidate for selected,candidate in (
-        (args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
+        (args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
     ) if selected),RELEASES[args.pr])
     receipt_path = args.receipt or Path(f'studio-{release.target}-before.json')
     if args.apply_approved is not None and not re.fullmatch(r'[a-f0-9]{64}',args.apply_approved):
         raise studio.Stop('読み取り専用の事前確認で得た照合値を指定してください')
     main_commit = fetch_main()
-    staged = release in (ISSUE122, ISSUE124)
+    staged = release in STAGED_RELEASES
     if staged:
-        verify_staged_main(main_commit)
+        verify_staged_main(main_commit,release)
     previous = runtime.source_at(release.before,(*question.FILES,*release.common))
     source_files = (*question.FILES,*release.common,*release.added)
     reviewed = runtime.source_at(release.after,source_files)
@@ -185,7 +198,7 @@ def main():
     client = studio.Client()
     original = studio.snapshot(client)
     info = studio.matching_runtime(original,expected_model=release.model)
-    if release in (PR113,PR116,ISSUE120,ISSUE122,ISSUE124):
+    if release in (PR113,PR116,ISSUE120,*STAGED_RELEASES):
         check_generation_headroom(original,info)
     connections = connection_status(original)
     if args.question_master_sheet_id is not None and (release!=ISSUE120 or
@@ -218,7 +231,7 @@ def main():
         raise studio.Stop('照合値または稼働設定が変化しました。事前確認をやり直してください')
     if staged:
         latest_commit = fetch_main()
-        verify_staged_main(latest_commit)
+        verify_staged_main(latest_commit,release)
         if studio.command('git','rev-parse',latest_commit+':studio-content.json').decode().strip() != published_sha:
             raise studio.Stop('公開教材JSONが変化しました。事前確認をやり直してください')
     if studio.snapshot(client) != original:
@@ -245,7 +258,7 @@ def main():
     print(json.dumps({'publishedFileShaBefore':published_sha,'publishedFileShaAfter':current_published_sha,
                       'publishedFileUnchanged':published_sha==current_published_sha}))
     if staged:
-        verify_staged_main(current_main)
+        verify_staged_main(current_main,release)
         if current_published_sha != published_sha:
             raise studio.Stop('公開教材JSONが更新中に変化しました。次の段階に進む前に確認してください')
 
