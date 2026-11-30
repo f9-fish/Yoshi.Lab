@@ -82,8 +82,41 @@ function localApi(config,route){
  };
 }
 
-async function run({sheet,liveSheet,writer,writerToken,editorToken,fetcher=fetch,report=console.log}){
+// Substitute only the protected-range editor identity in the isolated test adapter.
+async function maintainerRequest(request,suffix,token,options,writer,maintainer){
+ if(!maintainer)return request(suffix,token,options);
+ if(suffix===':batchUpdate'&&options.body){
+  const body=JSON.parse(options.body);
+  for(const operation of body.requests){
+   const editors=operation.addProtectedRange?.protectedRange?.editors;
+   if(editors?.users?.length===1&&editors.users[0]===writer)editors.users=[maintainer];
+  }
+  return request(suffix,token,{...options,body:JSON.stringify(body)});
+ }
+ const result=await request(suffix,token,options);
+ if(!result.ok||!suffix.includes('protectedRanges('))return result;
+ const metadata=await result.json();
+ for(const sheet of metadata.sheets||[]){
+  for(const range of sheet.protectedRanges||[]){
+   const users=range.editors?.users;
+   if(users?.length===1&&users[0]===maintainer)range.editors.users=[writer];
+  }
+ }
+ return Response.json(metadata,{status:result.status});
+}
+
+async function run({sheet,liveSheet,writer,writerToken,editorToken,maintainer,fetcher=fetch,report=console.log}){
  sandboxId(sheet,liveSheet);
+ if(maintainer){
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(maintainer)||maintainer.endsWith('.gserviceaccount.com'))throw Error('maintainer identity');
+  const identity=await fetcher('https://openidconnect.googleapis.com/v1/userinfo',{
+   redirect:'error',signal:AbortSignal.timeout(10000),headers:{Authorization:'Bearer '+writerToken},
+  });
+  if(!identity.ok)throw Error('maintainer identity');
+  const user=await identity.json();
+  if(user.email_verified!==true||user.email!==maintainer)throw Error('maintainer identity');
+  report('MODE: test Google account as writer stand-in; production service account untested');
+ }
  const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:sheet,STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:writer};
  const root='https://sheets.googleapis.com/v4/spreadsheets/'+sheet;
  const request=(suffix,token,options={})=>fetcher(root+suffix,{
@@ -105,7 +138,7 @@ async function run({sheet,liveSheet,writer,writerToken,editorToken,fetcher=fetch
    return Response.json({accessToken:writerToken});
   if(url.origin==='https://api.github.com')return publication.fetch(url,options);
   if(target.startsWith(root+'?')||target.startsWith(root+'/')||target===root+':batchUpdate')
-   return request(target.slice(root.length),writerToken,options);
+   return maintainerRequest(request,target.slice(root.length),writerToken,options,writer,maintainer);
   throw Error('blocked-network-destination');
  });
  const batchId=randomUUID(),base={batchId,subject:'英C',lesson:'SANDBOX-'+batchId.slice(0,8),part:'1',
@@ -177,22 +210,22 @@ async function run({sheet,liveSheet,writer,writerToken,editorToken,fetcher=fetch
  await send('question-master/withdraw/apply',{...removal,expectedSha:withdraw.sha});
  assert.equal(publication.entries().length,0);
  assert.equal((await history()).items.find(item=>item.id===keyId).status,'取下げ済');
- report('PASS: publication and withdrawal via local GitHub adapter; Sheets statuses written by the real writer');
+ report('PASS: publication and withdrawal via local GitHub adapter; Sheets statuses written by the selected test writer');
 }
 
 if(require.main===module){
- const [sheet,liveSheet,writer]=process.argv.slice(2);
+ const [sheet,liveSheet,writer,maintainer]=process.argv.slice(2);
  const [writerToken,editorToken,extra]=fs.readFileSync(0,'utf8').trimEnd().split('\n');
  if(!writerToken||!editorToken||extra!==undefined||writerToken===editorToken||
     ![writerToken,editorToken].every(token=>/^[A-Za-z0-9._~+\/=-]+$/.test(token))||
     !/^[\w-]+@[\w-]+\.iam\.gserviceaccount\.com$/.test(writer||'')){
   console.error('STOP: two distinct OAuth tokens and the writer service account are required');
   process.exitCode=1;
- }else run({sheet,liveSheet,writer,writerToken,editorToken}).catch(error=>{
+ }else run({sheet,liveSheet,writer,writerToken,editorToken,maintainer}).catch(error=>{
   const value=String(error.message);
-  const safe=/^(?:sandbox-target|sandbox marker|sandbox must have exactly one tab|protected-range denial not established|(?:question-master\/[a-z/-]+|editor metadata|protected write returned|editable range|preview|publish) HTTP \d{3})$/.test(value);
+  const safe=/^(?:maintainer identity|sandbox-target|sandbox marker|sandbox must have exactly one tab|protected-range denial not established|(?:question-master\/[a-z/-]+|editor metadata|protected write returned|editable range|preview|publish) HTTP \d{3})$/.test(value);
   console.error('STOP: '+(safe?value:'sandbox assertion or transport failure'));
   process.exitCode=1;
  });
 }
-module.exports={run,sandboxId,publicationMock};
+module.exports={run,sandboxId,publicationMock,maintainerRequest};

@@ -39,3 +39,36 @@ GitHubの公開先とコミットはプロセス内のモックです。Firebase
 ```
 
 `PASS` 4行で完了です。エラー本文、シートID、教材内容、トークンは出力しません。検証の途中で停止した場合、テスト用の原本・編集タブが残ることがあります。内容を確認できるよう自動削除は行いません。再試験には新しい専用シートを使ってください。
+
+## Cloud Shell操作者に代理権限がない場合
+
+`iam.serviceAccounts.getAccessToken` の拒否はCloud IAMの結果です。シートの共有設定とは独立しています。実サービスアカウントでの完全な検証は、現在すでに代理権限を持つ実行主体が、安全にトークンを発行できる場合に限り、上の通常モードで実施してください。
+
+先に通常編集者の保護とSheets処理を確認する場合は、テストシートのオーナーなど、保護を作成できるGoogleアカウントをテスト書き込み主体として使えます。通常編集者には別のアカウントを使います。このモードはテストシートの保護対象ユーザー欄だけを置き換え、本番の書き込みSA、Cloud Runからのトークン取得、GitHubへの公開は検証しません。
+
+組織内で承認されたOAuth経路から短命トークンを取得します。テスト書き込み主体には `openid email https://www.googleapis.com/auth/spreadsheets`、通常編集者には `https://www.googleapis.com/auth/spreadsheets` が必要です。トークンはチャットに貼らず、次の非表示入力欄にのみ入力します。
+
+```bash
+(
+  set +x
+  set -euo pipefail
+  studio_tmp=$(mktemp -d)
+  git clone -q --branch test/studio-sheets-live-124 \
+    https://github.com/f9-fish/Yoshi.Lab.git "$studio_tmp/repo"
+  cd "$studio_tmp/repo"
+  studio_live=$(gcloud functions describe studioApi --gen2 \
+    --project=yoshi-lab-db3eb --region=asia-northeast1 \
+    --format='value(serviceConfig.environmentVariables.STUDIO_QUESTION_MASTER_SPREADSHEET_ID)')
+  read -rp 'テスト書き込み主体のGoogleアカウントのメール: ' studio_maintainer
+  read -rsp 'テスト書き込み主体のOAuthトークン: ' studio_write_token
+  printf '\n' >&2
+  read -rsp '別の通常編集者のOAuthトークン: ' studio_edit_token
+  printf '\n' >&2
+  printf '%s\n%s\n' "$studio_write_token" "$studio_edit_token" |
+    node scripts/studio-issue124-sandbox.cjs \
+      1UcSODwpJU-TuqeZMS00xateu_VLVYoUQCl21E5EgFLM "$studio_live" \
+      yoshilab-question-writer@yoshi-lab-db3eb.iam.gserviceaccount.com "$studio_maintainer"
+)
+```
+
+`MODE` の表示に続いて `PASS` が4行出れば、代替主体での検証は完了です。準備済みシートで一度でも書き込み試験を途中まで実行していた場合は、新しい専用シートを作り、コマンド内のテストシートIDを置き換えてください。
