@@ -8,7 +8,7 @@ const sheetValues=(opts,values)=>({valueRanges:JSON.parse(opts.body).dataFilters
 const variant=(question,i)=>question.endsWith('?')?question.slice(0,-1)+' for example '+i+'?':question+' '+i;
 const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'海'}],cloze:[{question:'We (protect) the ocean.',answer:'私たちは海を守る。',translation:'protectは守る'}],qa:[{question:'Do we protect the ocean?',answer:'Yes, we do.',translation:'何を守りますか'}],trueFalse:[{question:'We protect the ocean.',answer:'True',translation:'海を守る'}],discussion:[{question:'How did Mina help?',answer:'She collected rubbish.',translation:'ミナはどのように協力しましたか'}]});
 const input={subject:'英C',lesson:'TEST',part:'1',source:'We protect the ocean.',count:1};
-function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,clock,masterConfig={},masterResponse}={}){
+function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,clock,masterConfig={},masterResponse,sheetIdentity}={}){
  let handler;const calls=[],reads=[],logs=[];
  const quotaData=new Map(),quotaState={transactions:[]};
  const dbRef=p=>{
@@ -23,7 +23,12 @@ function harness({uid='teacher-test',teacher=true,provider='google.com',verified
    },
   };
  };
- const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},warn(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='firebase-admin/auth')return {getAuth:()=>({verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
+ const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},warn(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='google-auth-library')return {OAuth2Client:class{
+  async verifyIdToken(options){return {getPayload:()=>sheetIdentity?.(options)};}
+ }};
+ if(name==='firebase-admin/auth')return {getAuth:()=>({getUserByProviderUid:async(provider,sub)=>{
+  assert.equal(provider,'google.com');assert.equal(sub,'google-sub');return {uid};
+ },verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
  if(model===null)delete ctx.process.env.STUDIO_GEMINI_MODEL;
  vm.runInNewContext(fs.readFileSync(require.resolve('../index.js'),'utf8'),ctx);
  return {calls,reads,logs,quotaState,async send(action,body=input,{auth=true,origin='https://f9-fish.github.io',method='POST'}={}){const req={headers:{origin,...(auth?{authorization:'Bearer mock-token'}:{})},method,path:'/'+action,body,is:()=>true};let code=200,data;const res={set(){return this},status(c){code=c;return this},json(d){data=d;return this},end(){return this}};await handler(req,res);return {code,data};}};
@@ -864,4 +869,23 @@ test('legacy opinion questions still work as stored and published discussion dat
  const batch=qm.prepareBatch({...input,batchId:'751fc4af-84a0-48b0-9981-79e998adf540',
   questions:items},'teacher-test',new Date(0).toISOString());
  assert.deepEqual(batch.rows.find(row=>row[6]==='discussion').slice(7,10),Object.values(old));
+});
+
+test('sheet manual routes fail closed unless Google audience and existing teacher UID are verified',async()=>{
+ const audience='fixture.apps.googleusercontent.com';
+ const body={spreadsheetId:'other',sheetId:42,rowNumber:2};
+ const identity=opts=>({sub:'google-sub',email_verified:opts.audience===audience});
+ const config={STUDIO_SHEETS_SCRIPT_AUDIENCE:audience};
+ for(const [options,auth,expected] of [
+  [{},true,503],
+  [{masterConfig:config,sheetIdentity:identity},false,401],
+  [{masterConfig:config,sheetIdentity:()=>({sub:'google-sub',email_verified:false})},true,401],
+  [{masterConfig:config,sheetIdentity:identity,teacher:false},true,403],
+  [{masterConfig:config,sheetIdentity:identity},true,503],
+ ]){
+  const h=harness(options);
+  assert.equal((await h.send('question-master/manual/import',body,{auth})).code,expected);
+  assert.equal(h.calls.length,0);
+  assert.deepEqual(h.quotaState.transactions,[]);
+ }
 });

@@ -11,7 +11,7 @@ const {
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
 
 const {createGenerationQuota}=require('./generation-quota.cjs');
-const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal}=require('./question-master.cjs');
+const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion}=require('./question-master.cjs');
 
 if(!getApps().length)initializeApp({databaseURL:'https://yoshi-lab-db3eb-default-rtdb.firebaseio.com'});
 const geminiKey=defineSecret('STUDIO_GEMINI_API_KEY');
@@ -58,6 +58,24 @@ async function authorized(req){
  if(!user.email_verified||user.firebase?.sign_in_provider!=='google.com')throw fail(403,'確認済みGoogleアカウントが必要です');
  const snap=await getDatabase().ref('teacherUids/'+user.uid).get();
  if(snap.val()!==true)throw fail(403,'教員権限がありません');
+ return user;
+}
+async function authorizedSpreadsheet(req){
+ const audience=process.env.STUDIO_SHEETS_SCRIPT_AUDIENCE;
+ if(!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(audience||''))
+  throw fail(503,'シートからの公開機能は未設定です');
+ const match=/^Bearer ([A-Za-z0-9._-]+)$/.exec(String(req.headers.authorization||''));
+ if(!match)throw fail(401,'Google認証が必要です');
+ let identity,user;
+ try{
+  const {OAuth2Client}=require('google-auth-library');
+  const ticket=await new OAuth2Client().verifyIdToken({idToken:match[1],audience});
+  identity=ticket.getPayload();
+  if(!identity?.sub||identity.email_verified!==true)throw Error();
+  user=await getAuth().getUserByProviderUid('google.com',identity.sub);
+ }catch{throw fail(401,'登録済みの教員Googleアカウントで認証してください')}
+ if(user.disabled||(await getDatabase().ref('teacherUids/'+user.uid).get()).val()!==true)
+  throw fail(403,'教員権限がありません');
  return user;
 }
 function limited(req,action){
@@ -377,7 +395,8 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
  try{
   const action=String(req.path||'').replace(/^\/+|\/+$/g,'');
   limited(req,action);
-  const user=await authorized(req);
+  const manual=/^question-master\/manual\/(prepare|inspect|import|approve|preview|publish)$/.exec(action);
+  const user=manual?await authorizedSpreadsheet(req):await authorized(req);
   const pilotUid=process.env.STUDIO_QUESTION_MASTER_PILOT_TEACHER_UID;
   const readOnly=process.env.STUDIO_QUESTION_MASTER_CONNECTION_ONLY==='true';
   const shared=!readOnly&&sharedDraftsEnabled(process.env)&&(!pilotUid||pilotUid===user.uid);
@@ -396,6 +415,26 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
   }
   const editing=/^question-master\/sheet\/(open|preview|import)$/.exec(action);
   const withdrawing=/^question-master\/withdraw\/(preview|apply)$/.exec(action);
+  if(manual){
+   if(!shared||pilotUid)throw fail(503,'問題マスターの共有公開設定を確認してください');
+   const operation=manual[1];
+   const options={config:process.env,fetcher:fetch,
+    getRuntimeToken:async()=> (await applicationDefault().getAccessToken()).access_token};
+   const item=await manualSheetQuestion(req.body,user.uid,options,operation);
+   if(operation!=='preview'&&operation!=='publish')return json(res,200,item);
+   const payload={batchId:item.batchId,version:item.version,expectedSha:req.body.expectedSha};
+   options.manualQuestionId=item.questionId;
+   if(operation==='publish'){
+    await enforceQuota(user.uid,'publish');
+    return json(res,200,await publishManaged(payload,options));
+   }
+   const plan=await managedPublication(payload,options,true);
+   const existing=await currentContent();
+   const previous=existing.content.find(entry=>normalizedKey(entry)===normalizedKey(plan));
+   const added=plan.operation?plan.questions:additions(previous,plan.questions);
+   if(!Object.values(added).some(items=>items.length))throw fail(409,'同じ問題が公開済みです');
+   return json(res,200,{...item,sha:plan.operation?plan.expectedSha:existing.sha});
+  }
   if(editing||withdrawing||action==='question-master/save'||action==='question-master/search'||action==='question-master/update'||action==='question-master/check'){
    if(pilotUid&&pilotUid!==user.uid)throw fail(403,'試験運用の共有履歴は指定教員のみ利用できます');
    const options={
