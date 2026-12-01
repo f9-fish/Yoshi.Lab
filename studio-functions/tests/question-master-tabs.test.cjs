@@ -29,6 +29,13 @@ function fixture(){
   if(path==='/values:batchGetByDataFilter')return response({valueRanges:body.dataFilters.map(filter=>({
    dataFilters:[filter],valueRange:{values:tabs.get(filter.gridRange.sheetId)?.rows},
   })).reverse()});
+  if(path.startsWith('/values:batchGet?')){
+   const ranges=new URLSearchParams(path.split('?')[1]).getAll('ranges');
+   return response({valueRanges:ranges.map(range=>{
+    const match=[...tabs.values()].find(tab=>range.startsWith("'"+tab.properties.title.replaceAll("'","''")+"'!"));
+    return {values:match?.rows};
+   })});
+  }
   assert.equal(path,':batchUpdate');
   writes++;
   const [create,fill]=body.requests;
@@ -472,7 +479,7 @@ test('inline bulk import preserves raw rows, formulas are rejected, and approval
  assert.equal(final.find(row=>row[7]==='museum')[10],'公開済');
 });
 
-test('history recovers invalid batch filters via ID isolation and quoted A1 fallback without trusting the title',async()=>{
+test('history uses readonly GET, isolates invalid ranges and does not hide authorization failures',async t=>{
  const batchId=ids[0],sheetId=master.numericId(batchId);
  const initial=master.prepareBatch(batch(batchId),'teacher','2026-12-01T14:33:00.000Z');
  const raw=[master.HEADER,...initial.rows,initial.sourceRow,[],['','','','','','','vocabulary','raw','訳','説明']];
@@ -482,10 +489,20 @@ test('history recovers invalid batch filters via ID isolation and quoted A1 fall
   {sheetId:7,title:'Unrelated',gridProperties:{rowCount:3,columnCount:2}}];
  let status=400,calls=[];
  const options={config,getRuntimeToken:async()=>'fixture',async fetcher(url,opts){
-  if(url.includes('iamcredentials'))return Response.json({accessToken:'fixture'});
+  if(url.includes('iamcredentials')){
+   assert.deepEqual(JSON.parse(opts.body).scope,['https://www.googleapis.com/auth/spreadsheets.readonly']);
+   return Response.json({accessToken:'fixture'});
+  }
+  assert.equal(opts.method,'GET');
   calls.push(decodeURIComponent(url.split(config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID)[1]));
-  if(url.includes('?fields='))return Response.json({sheets:tabs.map(properties=>({properties}))});
-  if(url.endsWith('batchGetByDataFilter'))return Response.json({error:{status:'INVALID_ARGUMENT',message:'private'}},{status});
+  if(url.split(config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID)[1].startsWith('?fields='))return Response.json({sheets:tabs.map(properties=>({properties}))});
+  if(url.includes('/values:batchGet?')){
+   assert.ok(new URL(url).searchParams.getAll('ranges').includes("'Teacher''s protected tab'!A1:T203"));
+   return status===200?Response.json({valueRanges:[{values:raw}]}):Response.json({error:{
+    status:status===403?'PERMISSION_DENIED':'INVALID_ARGUMENT',message:'private',
+    details:[{'@type':'type.googleapis.com/google.rpc.ErrorInfo',reason:'ACCESS_TOKEN_SCOPE_INSUFFICIENT',metadata:{identifier:'private'}}],
+   }},{status});
+  }
   if(url.includes('Teacher'))return Response.json({values:raw});
   return Response.json({},{status:404});
  }};
@@ -493,10 +510,16 @@ test('history recovers invalid batch filters via ID isolation and quoted A1 fall
  assert.equal(result.unavailableTabs,1);
  assert.equal(result.batches[0].batchId,batchId);
  assert.equal(result.batches[0].items.length,initial.rows.length);
- assert.ok(calls.includes("/values/'Teacher''s protected tab'!A1:T203"));
+ assert.ok(calls.includes("/values/'Teacher''s protected tab'!A1:T203?fields=values"));
+ status=200;calls=[];
  const exact=await master.searchBatches({batchId},options);
  assert.equal(exact.batches.length,1);
+ assert.ok(!calls.some(call=>call.startsWith('/values/')));
+ const warnings=t.mock.method(console,'warn',()=>{});
  status=403;calls=[];
  await assert.rejects(master.searchBatches({},options),error=>error.status===502);
  assert.ok(!calls.some(call=>call.startsWith('/values/')));
+ const [logged]=warnings.mock.calls[0].arguments;
+ assert.equal(JSON.parse(logged).scopeReason,'ACCESS_TOKEN_SCOPE_INSUFFICIENT');
+ assert.doesNotMatch(logged,/private|identifier|Teacher/);
 });

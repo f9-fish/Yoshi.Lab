@@ -133,21 +133,28 @@ async function sheetProperties(request){
  return sheets.map(item=>item.properties).filter(sheet=>Number.isInteger(sheet?.sheetId)&&typeof sheet.title==='string');
 }
 
+async function sheetValuesError(response,method,tabCount){
+ let detail;
+ try{detail=(await response.json())?.error;}catch{/* Some upstream errors have no JSON body. */}
+ const statuses=['INVALID_ARGUMENT','PERMISSION_DENIED','UNAUTHENTICATED','NOT_FOUND','RESOURCE_EXHAUSTED','UNAVAILABLE','INTERNAL','FAILED_PRECONDITION','DEADLINE_EXCEEDED'];
+ const reasons=['ACCESS_TOKEN_SCOPE_INSUFFICIENT','SERVICE_DISABLED','IAM_PERMISSION_DENIED','USER_PROJECT_DENIED'];
+ const upstreamReason=Array.isArray(detail?.details)?detail.details.find(entry=>
+  entry?.['@type']==='type.googleapis.com/google.rpc.ErrorInfo'&&reasons.includes(entry.reason))?.reason:null;
+ const legacyReason=Array.isArray(detail?.errors)&&detail.errors.some(entry=>entry?.reason==='insufficientPermissions')?
+  'insufficientPermissions':null;
+ const upstreamStatus=Number.isInteger(response.status)?response.status:null;
+ console.warn(JSON.stringify({event:'studio_sheet_values_failed',method,httpStatus:upstreamStatus,
+  reason:statuses.includes(detail?.status)?detail.status:null,scopeReason:upstreamReason||legacyReason,tabCount}));
+ return Object.assign(fail(502,'問題マスターのバッチを取得できません'),{upstreamStatus});
+}
+
 async function valuesById(request,sheets,valueRenderOption){
  if(!sheets.length)return new Map();
  const dataFilters=sheets.map(sheet=>({gridRange:{sheetId:sheet.sheetId,
   endRowIndex:Math.min(sheet.gridProperties?.rowCount||103,203),
   endColumnIndex:Math.min(sheet.gridProperties?.columnCount||HEADER.length,HEADER.length)}}));
  const response=await request('/values:batchGetByDataFilter',{dataFilters,majorDimension:'ROWS',...(valueRenderOption?{valueRenderOption}:{})});
- if(!response.ok){
-  let detail;
-  try{detail=(await response.json())?.error;}catch{/* Some upstream errors have no JSON body. */}
-  const labels=['INVALID_ARGUMENT','PERMISSION_DENIED','UNAUTHENTICATED','NOT_FOUND','RESOURCE_EXHAUSTED','UNAVAILABLE','INTERNAL','FAILED_PRECONDITION','DEADLINE_EXCEEDED'];
-  const upstreamStatus=Number.isInteger(response.status)?response.status:null;
-  console.warn(JSON.stringify({event:'studio_sheet_values_failed',httpStatus:upstreamStatus,
-   reason:labels.includes(detail?.status)?detail.status:null,tabCount:sheets.length}));
-  throw Object.assign(fail(502,'問題マスターのバッチを取得できません'),{upstreamStatus});
- }
+ if(!response.ok)throw await sheetValuesError(response,'values.batchGetByDataFilter',sheets.length);
  const {valueRanges}=await response.json();
  if(!Array.isArray(valueRanges))throw fail(502,'問題マスターの応答形式が不正です');
  const allowed=new Set(sheets.map(sheet=>sheet.sheetId)), rows=new Map();
@@ -231,6 +238,39 @@ function cursorId(cursor){
  throw fail(400,'履歴の検索条件が不正です');
 }
 
+function historyRange(sheet){
+ const lastRow=Math.min(sheet.gridProperties?.rowCount||103,203);
+ const lastColumn=String.fromCharCode(64+Math.min(sheet.gridProperties?.columnCount||HEADER.length,HEADER.length));
+ return "'"+sheet.title.replaceAll("'","''")+"'!A1:"+lastColumn+lastRow;
+}
+
+async function historyValues(request,sheets){
+ if(!sheets.length)return {values:new Map(),unavailableTabs:0};
+ const ranges=sheets.map(historyRange);
+ const params=new URLSearchParams({majorDimension:'ROWS',fields:'valueRanges(values)'});
+ for(const range of ranges)params.append('ranges',range);
+ const response=await request('/values:batchGet?'+params);
+ if(response.ok){
+  const {valueRanges}=await response.json();
+  // The Sheets API returns ValueRanges in the same order as the requested ranges.
+  if(!Array.isArray(valueRanges)||valueRanges.length!==sheets.length)
+   throw fail(502,'問題マスターの応答形式が不正です');
+  return {values:new Map(sheets.map((sheet,i)=>[sheet.sheetId,valueRanges[i]?.values])),unavailableTabs:0};
+ }
+ const error=await sheetValuesError(response,'values.batchGet',sheets.length);
+ if(![400,404].includes(error.upstreamStatus))throw error;
+ const entries=await Promise.all(sheets.map(async (sheet,i)=>{
+  const fallback=await request('/values/'+encodeURIComponent(ranges[i])+'?fields=values');
+  if(fallback.ok)return [sheet.sheetId,(await fallback.json()).values];
+  const failure=await sheetValuesError(fallback,'values.get',1);
+  if(![400,404].includes(failure.upstreamStatus))throw failure;
+  return null;
+ }));
+ const values=new Map(entries.filter(Boolean));
+ if(!values.size)throw error;
+ return {values,unavailableTabs:sheets.length-values.size};
+}
+
 async function searchBatches(body,options) {
  const {subject='',lesson='',part='',type='',status='',date='',cursor='',batchId=''}=body;
  if([subject,lesson,part,type,status,date,cursor,batchId].some(value=>typeof value!=='string'||value.length>80)||
@@ -242,28 +282,7 @@ async function searchBatches(body,options) {
   const candidates=(await sheetProperties(request)).filter(sheet=>sheet.sheetId>0&&sheet.sheetId<previous&&(!batchId||sheet.sheetId===numericId(batchId))&&
    (!sheet.sheetType||sheet.sheetType==='GRID')).sort((a,b)=>b.sheetId-a.sheetId);
   const page=candidates.slice(0,8);
-  let values,unavailableTabs=0;
-  try{values=await valuesById(request,page);}
-  catch(error){
-   if(![400,404].includes(error.upstreamStatus))throw error;
-   const results=await Promise.all(page.map(async sheet=>{
-    if(page.length>1){
-     try{return await valuesById(request,[sheet]);}
-     catch(tabError){if(![400,404].includes(tabError.upstreamStatus))throw tabError;}
-    }
-    const lastRow=Math.min(sheet.gridProperties?.rowCount||103,203);
-    const lastColumn=String.fromCharCode(64+Math.min(sheet.gridProperties?.columnCount||HEADER.length,HEADER.length));
-    const a1="'"+sheet.title.replaceAll("'","''")+"'!A1:"+lastColumn+lastRow;
-    const fallback=await request('/values/'+encodeURIComponent(a1));
-    console.warn(JSON.stringify({event:'studio_sheet_values_fallback',httpStatus:fallback.status}));
-    if(fallback.ok)return new Map([[sheet.sheetId,(await fallback.json()).values]]);
-    if(![400,404].includes(fallback.status))throw error;
-    unavailableTabs++;
-    return new Map();
-   }));
-   values=new Map(results.flatMap(result=>[...result]));
-   if(unavailableTabs===page.length)throw error;
-  }
+  const {values,unavailableTabs}=await historyValues(request,page);
   const batches=[];
   for(const sheet of page){
    const managed=managedBatch(values.get(sheet.sheetId),sheet.sheetId);
