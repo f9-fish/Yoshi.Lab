@@ -104,18 +104,27 @@
    const db=api.getDatabase(app);let offset=0;api.onValue(api.ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0;});
    return factory({db,uid,api,core:root.YoshiPairQASparkCore,now:()=>Date.now()+offset,loadQuestions:async data=>{
     const studio=root.YoshiPairStudioQA;
-    if(studio?.decodeLesson(data.lesson).studio){
-     if(!Object.hasOwn(studio.modes,data.studioMode)||![0,10,30,60].includes(data.duration))throw Error('出題形式と時間を確認してください');
-     const entry=studio.entries(await studio.load(),data.studioMode).find(g=>g.wireLesson===data.lesson&&g.name===data.part);
-     if(!entry||await studio.version(entry.rows)!==data.version)fail('failed-precondition','公開教材が更新されました。ページを再読み込みして選び直してください');
-     return entry.rows;
+    if(![0,10,30,60].includes(data.duration))throw Error('制限時間を確認してください');
+    async function legacyRows(lesson,version){
+     const response=await fetch('./pair_text_qa.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
+     if(!response.ok)throw Error('本文Q&Aを読み込めません');
+     const all=await response.json();
+     if(!Array.isArray(all))throw Error('教材形式が不正です');
+     const rows=all.filter(q=>q.status==='公開'&&q.subject==='英C'&&q.lesson===lesson&&q.part===data.part).sort((a,b)=>a.number-b.number||a.id.localeCompare(b.id));
+     if(!rows.length||rows.length>200)throw Error('問題数を確認してください');
+     if(await studio.version(rows)!==version)fail('failed-precondition','教材が更新されました。再読み込みしてください');
+     return rows;
     }
-    const response=await fetch('./pair_text_qa.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('問題を読み込めません');
-    const all=await response.json();if(!Array.isArray(all))throw Error('教材形式が不正です');
-    const rows=all.filter(q=>q.status==='公開'&&q.subject==='英C'&&q.lesson===data.lesson&&q.part===data.part).sort((a,b)=>a.number-b.number||a.id.localeCompare(b.id));
-    if(!rows.length||rows.length>200||![0,10,30,60].includes(data.duration))throw Error('問題数・時間を確認してください');
-    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)))),x=>x.toString(16).padStart(2,'0')).join('');
-    if(digest!==data.version)fail('failed-precondition','教材が更新されました。再読み込みしてください');return rows;
+    const source=studio?.decodeLesson(data.lesson);
+    if(!source?.studio)return legacyRows(data.lesson,data.version);
+    if(!Object.hasOwn(studio.modes,data.studioMode))throw Error('出題形式を確認してください');
+    const entry=studio.entries(await studio.load(),data.studioMode).find(g=>g.wireLesson===data.lesson&&g.name===data.part);
+    if(!entry||await studio.version(entry.rows)!==data.version)fail('failed-precondition','教材が更新されました。ページを再読み込みして選び直してください');
+    if(!data.legacyVersion)return entry.rows;
+    if(source.subject!=='英C'||data.studioMode==='closed')throw Error('出題形式を確認してください');
+    const combined=studio.combine(await legacyRows(source.lesson,data.legacyVersion),entry.rows);
+    if(combined.length>200)throw Error('このPartは問題数が多いため、別の出題形式を選んでください');
+    return combined;
    }});
   }).catch(e=>{connection=null;throw e;});return connection;
  }

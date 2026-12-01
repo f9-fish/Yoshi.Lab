@@ -37,8 +37,8 @@ with sync_playwright() as p:
   for uid in ['A','B']:
    context=browser.new_context(viewport={'width':width,'height':950});page=context.new_page();page.route('**/*',routes(uid));page.on('pageerror',lambda e:errors.append(str(e)));page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');contexts.append(context);pages.append(page)
   A,B=pages
-  B.locator('#stepChoices button').filter(has_text='論表').click();assert B.locator('#stepChoices button').filter(has_text='本文Q&A').count()==0;B.locator('#stepBack').click()
-  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').filter(has_text='本文Q&A').click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='無制限').click();A.locator('#waiting').wait_for(state='visible')
+  B.locator('#stepChoices button').filter(has_text='論表').click();assert B.locator('#stepChoices button').filter(has_text='本文Q&A（記述）').is_disabled();B.locator('#stepBack').click()
+  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('本文Q&A（記述）',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='無制限').click();A.locator('#waiting').wait_for(state='visible')
   code=A.locator('#roomCode').inner_text();assert re.fullmatch(r'0\d{5}',code)
   B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible');B.locator('#rotationSetup').wait_for(state='visible');assert B.locator('#rotationOptions button').count()==0
   A.locator('#rotationOptions button').filter(has_text={'half':'半分で交代する','one':'1問ずつ交代する','two':'2問ずつ交代する'}[rotation]).click();A.locator('#briefing').wait_for(state='visible');A.locator('#startPair').click();B.locator('#game').wait_for(state='visible')
@@ -70,7 +70,7 @@ with sync_playwright() as p:
    assert page.locator('#back').inner_text()=='Home'
    page.locator('#back').click();page.wait_for_url('**/index.html?view=subjects')
    page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');assert page.locator('#qaExit').is_hidden()
-  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').filter(has_text='本文Q&A').click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='10秒' if width==320 else '無制限').click();A.locator('#waiting').wait_for(state='visible')
+  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('本文Q&A（記述）',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='10秒' if width==320 else '無制限').click();A.locator('#waiting').wait_for(state='visible')
   code=A.locator('#roomCode').inner_text();B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible');A.locator('#rotationOptions button').filter(has_text='1問ずつ交代する').click();A.locator('#briefing').wait_for(state='visible');A.locator('#startPair').click()
   for page in pages:
    page.locator('#game').wait_for(state='visible');page.locator('#qaExit').wait_for(state='visible')
@@ -105,7 +105,7 @@ with sync_playwright() as p:
    if path=='/pair-qa-config.js':r.fulfill(body='window.YoshiPairQAConfig={enabled:false,backend:"spark"};',content_type='text/javascript');return
    base(r)
   page.route('**/*',stalled);page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible',timeout=3000)
-  page.locator('#stepChoices button').filter(has_text='英C').click();assert page.locator('#stepChoices button').filter(has_text='本文Q&A').is_disabled();assert page.locator('#qaExit').is_hidden()
+  page.locator('#stepChoices button').filter(has_text='英C').click();assert page.locator('#stepChoices button').filter(has_text='本文Q&A（記述）').is_disabled();assert page.locator('#qaExit').is_hidden()
   for label in ['本文穴埋め','単語チェック']:
    page.locator('#stepChoices button').filter(has_text=label).click();page.locator('#stepChoices button').first.click();page.locator('#stepChoices button:enabled').first.click();assert page.locator('#stepTitle').inner_text()=='制限時間を選ぼう'
    for _ in range(3):page.locator('#stepBack').click()
@@ -134,10 +134,10 @@ with sync_playwright() as p:
    contexts.append(context);pages.append(page)
   A,B=pages
   A.locator('#stepChoices button').filter(has_text='論表').click()
-  for label,count in [('クローズド',1),('オープン',1),('両方',2)]:
-   button=A.locator('#stepChoices button').filter(has_text=f'公開済みQ&A（{label}）')
-   button.locator('small').get_by_text(f'{count}問',exact=True).wait_for()
-  A.locator('#stepChoices button').filter(has_text='公開済みQ&A（両方）').click()
+  for label in ['記述','Yes / No','ミックス']:
+   A.get_by_text(f'本文Q&A（{label}）',exact=True).wait_for()
+  assert A.locator('#stepChoices').get_by_text('公開済み',exact=False).count()==0
+  A.get_by_text('本文Q&A（ミックス）',exact=True).click()
   A.locator('#stepChoices button').filter(has_text='Lesson 9').click()
   assert A.locator('#stepChoices button').filter(has_text='Part 3').count()==0
   A.locator('#stepChoices button').filter(has_text='Part 2').click()
@@ -167,4 +167,31 @@ with sync_playwright() as p:
   B.screenshot(path=f'/tmp/pair-studio-qa-{width}.png',full_page=True)
   for context in contexts:context.close()
   print('PASS',width,'Studio filter, unpublished exclusion, both QA types, hint, model answer and role rotation',flush=True)
+ server({'op':'reset'})
+ context=browser.new_context(viewport={'width':390,'height':950})
+ page=context.new_page()
+ legacy=json.loads((root/'pair_text_qa.json').read_text())
+ legacy_rows=[q for q in legacy if q['lesson']=='7' and q['part']=='1' and q['status']=='公開']
+ studio_rows=[
+  {'question':legacy_rows[0]['question'],'answer':'Duplicate answer','translation':'重複'},
+  {'question':'What would you say to a visitor?','answer':'I would say hello.','translation':'解答例'}]
+ def overlap_route(r):
+  if urlparse(r.request.url).path=='/studio-content.json':
+   r.fulfill(json=[{'subject':'英C','id':'7','name':'1','publishedAt':'2026-11-29T00:00:00Z','questions':{'discussion':studio_rows}}])
+  else:base_route(r)
+ base_route=routes('A');resynced=False
+ page.route('**/*',overlap_route);page.goto('https://local.test/pair.html')
+ page.locator('#stepChoices button').filter(has_text='英C').click()
+ page.get_by_text('本文Q&A（記述）',exact=True).click()
+ page.get_by_text('Lesson 7',exact=True).click()
+ part=page.locator('#stepChoices button').filter(has_text='Part 1')
+ assert part.count()==1
+ part.click()
+ page.locator('#stepChoices button').filter(has_text='無制限').click()
+ page.locator('#waiting').wait_for(state='visible')
+ code=page.locator('#roomCode').inner_text()
+ status,body=server({'op':'get','p':f'pairQaSpark/rooms/{code}','uid':'A'})
+ assert status==200 and json.loads(body)['value']['count']==len(legacy_rows)+1
+ context.close()
+ print('PASS shared Lesson/Part contains legacy and Studio written questions, with duplicates removed',flush=True)
  browser.close()
