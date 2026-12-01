@@ -258,7 +258,7 @@ async function loadHistory(next) {
   }
   historyCursor=data.nextCursor||'';
   more.classList.toggle('hidden',!historyCursor);
-  status.textContent=data.batches.length?'この範囲で '+data.batches.length+' バッチ見つかりました':(historyCursor?'この範囲には該当なし。次の範囲を検索できます。':'この範囲には該当なし');
+  status.textContent=(data.unavailableTabs?'取得できなかったタブ '+data.unavailableTabs+'件。再検索できます。 ':'')+(data.batches.length?'この範囲で '+data.batches.length+' バッチ見つかりました':(historyCursor?'この範囲には該当なし。次の範囲を検索できます。':'この範囲には該当なし'));
  }catch(error){
   if(serial===authSerial&&request===historyRequest)status.textContent=error.message;
  }
@@ -288,7 +288,7 @@ $('historyForm').addEventListener('input',()=>{
 $('historyNext').addEventListener('click',()=>void loadHistory(true));
 const storageKey='yoshilab.studio.draft.v1';
 let draft=null,busy=false,authSerial=0;
-let pendingShared=null, sharedSaving=false,sharedBatchId='';
+let pendingShared=null, sharedSaving=false,sharedBatchId='',sharedReview=null;
 $('openSharedBatch').addEventListener('click',()=>{
  if(!sharedBatchId)return;
  selectedSharedBatch=sharedBatchId;
@@ -312,6 +312,12 @@ async function saveShared() {
   if(saved.batchId!==pending.batchId||saved.savedCount!==count||saved.status!=='要確認')
    throw Error('全問の保存結果を確認できませんでした');
   pendingShared=null;sharedBatchId=saved.batchId;
+  if(!pending.manual&&saved.reviewVersion===1&&saved.reviewIds&&
+    types.every(([type])=>Array.isArray(saved.reviewIds[type])&&saved.reviewIds[type].length===draft.questions[type].length)){
+   sharedReview={version:saved.reviewVersion,ids:saved.reviewIds};
+   $('publishPanel').classList.remove('hidden');
+   $('publish').textContent='採用した問題を一括承認し公開へ進む';
+  }
   $('openSharedBatch').hidden=false;
   $('manualControls').hidden=true;
   $('sharedStatus').textContent=count+'問を共有下書きに保存しました（要確認）';
@@ -452,7 +458,7 @@ $('beginManual').addEventListener('click',()=>{
  if(busy||pendingShared)return;
  try{
   const input=validInput();
-  sharedBatchId='';$('openSharedBatch').hidden=true;
+  sharedBatchId='';sharedReview=null;$('openSharedBatch').hidden=true;
   draft={...input,sourceSnapshot:$('source').value,manual:true,questions:Object.fromEntries(types.map(([type])=>[type,[]]))};
   render();
   $('manualType').focus();
@@ -470,8 +476,9 @@ $('saveManualShared').addEventListener('click',()=>{
  void saveShared();
 });
 function render(){if(!draft)return;
+ $('publish').textContent=sharedReview?'採用した問題を一括承認し公開へ進む':'採用した教材を一括公開';
  $('manualControls').hidden=!draft.manual||Boolean(sharedBatchId);
-$('review').classList.remove('hidden');$('publishPanel').classList.toggle('hidden',Boolean(draft.manual||sharedBatchId));$('questions').replaceChildren();for(const [type,title] of types){if(!draft.questions[type]?.length)continue;const section=document.createElement('section');section.className='category';const h=document.createElement('h3');h.textContent=title+' ('+(draft.questions[type]||[]).length+'問)';section.append(h);for(const [index,item] of (draft.questions[type]||[]).entries()){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(index+1);top.append(num,l);card.append(top);field(card,'問題文',item.question,v=>item.question=v);field(card,'正解・模範解答',item.answer,v=>item.answer=v);field(card,'日本語訳・補足',item.translation,v=>item.translation=v);section.append(card)}$('questions').append(section)}}
+$('review').classList.remove('hidden');$('publishPanel').classList.toggle('hidden',Boolean(draft.manual||(sharedBatchId&&!sharedReview)));$('questions').replaceChildren();for(const [type,title] of types){if(!draft.questions[type]?.length)continue;const section=document.createElement('section');section.className='category';const h=document.createElement('h3');h.textContent=title+' ('+(draft.questions[type]||[]).length+'問)';section.append(h);for(const [index,item] of (draft.questions[type]||[]).entries()){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(index+1);top.append(num,l);card.append(top);field(card,'問題文',item.question,v=>item.question=v);field(card,'正解・模範解答',item.answer,v=>item.answer=v);field(card,'日本語訳・補足',item.translation,v=>item.translation=v);section.append(card)}$('questions').append(section)}}
 function normalize(data,input){if(!data||typeof data!=='object'||!data.questions||typeof data.questions!=='object')throw Error('AIが想定外の形式を返しました');const questions={};for(const [type] of types){if(type==='idiom'&&data.questions[type]===undefined){questions[type]=[];continue;}if(!Array.isArray(data.questions[type]))throw Error('問題種別 '+type+' の形式が不正です');questions[type]=data.questions[type].map(item=>({question:clean(item.question),answer:clean(item.answer),translation:clean(item.translation),accepted:item.accepted!==false}))}return {...input,questions}}
 function selected(){if(!draft)throw Error('先に教材を生成してください');const input=validInput();if(input.subject!==draft.subject||input.lesson!==draft.lesson||input.part!==draft.part||input.source!==draft.source)throw Error('本文や教材番号を変更した場合はAI生成をやり直してください');const picked={};let total=0;for(const [type] of types){picked[type]=draft.questions[type].filter(item=>item.accepted).map(({question,answer,translation})=>({question:clean(question),answer:clean(answer),translation:clean(translation)}));for(const q of picked[type]){if(!q.question||!q.answer||!q.translation)throw Error('採用した問題に未入力項目があります：'+type);if(q.question.length>3000||q.answer.length>3000||q.translation.length>3000)throw Error('問題の文字数が長すぎます')}total+=picked[type].length}if(!total)throw Error('採用する問題がありません');return {...input,questions:picked}}
 generateButton.addEventListener('click',async()=>{if(busy||pendingShared)return;setBusy(true);generateButton.textContent=generateLabel;const serial=authSerial;clearTimeout(quotaTimer);quotaSerial++;try{const input=validInput(),sourceSnapshot=$('source').value;
@@ -479,7 +486,7 @@ if(!countStatus())throw Error('各分類は0〜20の整数で、いずれかを1
 const requested=counts();msg('AI教材を生成しています…');const data=await api('generate',{...input,practiceFormat:2,counts:requested});if(serial!==authSerial)return;showQuota(data.quota);
 if(!Object.entries(requested).every(([type,n])=>(data.questions?.[type]?.length||0)===n)||data.questions?.trueFalse?.length)
  throw Error('指定した問題数を確認できませんでした。下書きは保存していません。');
-sharedBatchId='';$('openSharedBatch').hidden=true;draft=normalize(data,input);render();
+sharedBatchId='';sharedReview=null;$('openSharedBatch').hidden=true;draft=normalize(data,input);render();
 if(data.sharedDraft===true){
  pendingShared={...input,source:sourceSnapshot,questions:data.questions,batchId:crypto.randomUUID()};
  $('publishPanel').classList.add('hidden');
@@ -499,7 +506,62 @@ msg('生成完了。内容を確認して採用する問題を選んでくださ
 }finally{setBusy(false)}});
 
 $('save').addEventListener('click',()=>{try{if(!draft)throw Error('保存する問題がありません');localStorage.setItem(storageKey,JSON.stringify(draft));msg('この端末のブラウザに下書きを保存しました（共有・自動バックアップではありません）')}catch(e){msg(e.message,true)}});
-$('restore').addEventListener('click',()=>{try{const data=JSON.parse(localStorage.getItem(storageKey)||'null');if(!data)throw Error('保存済み下書きがありません');sharedBatchId='';$('openSharedBatch').hidden=true;draft=normalize(data,data);clearMaster();for(const id of ['subject','lesson','part','source'])$(id).value=draft[id];render();msg('下書きを復元しました')}catch(e){msg(e.message,true)}});
-$('publish').addEventListener('click',async()=>{if(busy)return;try{const payload=selected();setBusy(true);$('publishStatus').textContent='サーバーで検証・公開中…';const preview=await api('preview',payload);if(!confirm('公開先：'+preview.slot+'\n採用：'+preview.newCount+'問\n'+(preview.appending?'既存教材を保持して新しい問題を追加します。':preview.replacing?'既存のAI教材 '+preview.previousCount+'問を置き換えます。':'新規のAI教材として追加します。')+'\n公開しますか？')){$('publishStatus').textContent='公開を取り消しました';return}payload.expectedSha=preview.sha;const result=await api('publish',payload);$('publishStatus').textContent='GitHubに保存しました。アプリへの配信は数分後になる場合があります。 '+(result.url||'')}catch(e){$('publishStatus').textContent=e.message;$('publishStatus').className='status error'}finally{setBusy(false)}});
-window.YoshiAccount.subscribe(async()=>{const serial=++authSerial;generateButton.textContent=generateLabel;msg('');clearTimeout(quotaTimer);$('generationQuota').textContent='';$('questionMasterConnection').textContent='';$('checkQuestionMaster').disabled=false;$('history').classList.add('hidden');$('historyResults').replaceChildren();$('historyStatus').textContent='';$('historyNext').classList.add('hidden');pendingShared=null;sharedSaving=false;sharedBatchId='';selectedSharedBatch='';$('openSharedBatch').hidden=true;$('sharedStatus').textContent='';$('retryShared').classList.add('hidden');clearMaster();$('masterCheckStatus').textContent='';$('checkMaster').disabled=false;draft=null;$('review').classList.add('hidden');$('publishPanel').classList.add('hidden');$('questions').replaceChildren();$('source').value='';const a=window.YoshiAccount;if(!a)return;try{if(!a.user){$('authStatus').textContent='教員ダッシュボードでGoogleログインしてください';$('editor').classList.add('hidden');return}const allowed=await a.isTeacher();if(serial!==authSerial)return;$('authStatus').textContent=allowed?'教員権限を確認しました':'教員権限がありません';$('editor').classList.toggle('hidden',!allowed);$('history').classList.toggle('hidden',!allowed);if(allowed)void refreshQuota();}catch(e){$('authStatus').textContent='教員権限を確認できません: '+e.message;$('editor').classList.add('hidden')}});
+$('restore').addEventListener('click',()=>{try{const data=JSON.parse(localStorage.getItem(storageKey)||'null');if(!data)throw Error('保存済み下書きがありません');sharedBatchId='';sharedReview=null;$('openSharedBatch').hidden=true;draft=normalize(data,data);clearMaster();for(const id of ['subject','lesson','part','source'])$(id).value=draft[id];render();msg('下書きを復元しました')}catch(e){msg(e.message,true)}});
+$('publish').addEventListener('click',async()=>{
+ if(busy||pendingShared)return;
+ const serial=authSerial,review=sharedReview;
+ setBusy(true);
+ const controls=[...$('questions').querySelectorAll('input,textarea')];
+ controls.forEach(control=>control.disabled=true);
+ const status=$('publishStatus');
+ status.className='status';
+ try{
+  let payload=selected();
+  if(review){
+   const items=types.flatMap(([type])=>draft.questions[type].map((item,index)=>({
+    id:review.ids[type][index],accepted:item.accepted!==false,
+    question:clean(item.question),answer:clean(item.answer),translation:clean(item.translation),
+   })));
+   if(!confirm('採用した '+items.filter(item=>item.accepted).length+' 問を共有下書きに保存して承認しますか？'))return;
+   status.textContent='編集内容を保存し、採用した問題を承認しています…';
+   const approved=await api('question-master/review',{batchId:sharedBatchId,version:review.version,items});
+   if(serial!==authSerial)return;
+   review.version=approved.version;
+   payload={batchId:sharedBatchId,version:review.version,questionIds:approved.questionIds};
+  }
+  status.textContent='公開内容を照合しています…';
+  const preview=await api('preview',payload);
+  if(serial!==authSerial)return;
+  if(!preview.newCount){status.textContent='追加できる新しい問題がありません';return;}
+  const description=preview.appending?'既存教材を保持して新しい問題を追加します。':
+   preview.replacing?'既存のAI教材 '+preview.previousCount+'問を置き換えます。':'新規のAI教材として追加します。';
+  if(!confirm('公開先：'+preview.slot+'\n採用：'+preview.newCount+'問\n'+description+'\n公開しますか？')){
+   status.textContent=review?'承認済みの下書きを保存しました。公開は取り消しました。':'公開を取り消しました';
+   return;
+  }
+  try{
+   const result=await api('publish',{...payload,expectedSha:preview.sha});
+   if(serial!==authSerial)return;
+   if(review){
+    sharedReview=null;
+    $('publishPanel').classList.add('hidden');
+    $('sharedStatus').textContent='GitHubに公開しました。コミット '+result.commit;
+   }else status.textContent='GitHubに保存しました。アプリへの配信は数分後になる場合があります。 '+(result.url||'');
+  }catch(error){
+   if(review&&serial===authSerial){
+    sharedReview=null;
+    $('publish').disabled=true;
+    $('sharedStatus').textContent='公開結果を確認できません。「この共有教材を編集」で状態を確認してください。';
+   }
+   throw error;
+  }
+ }catch(error){
+  if(serial===authSerial){status.textContent=error.message;status.className='status error';}
+ }finally{
+  controls.forEach(control=>control.disabled=false);
+  setBusy(false);
+  if(review&&!sharedReview&&serial===authSerial)$('publish').disabled=true;
+ }
+});
+window.YoshiAccount.subscribe(async()=>{const serial=++authSerial;generateButton.textContent=generateLabel;msg('');clearTimeout(quotaTimer);$('generationQuota').textContent='';$('questionMasterConnection').textContent='';$('checkQuestionMaster').disabled=false;$('history').classList.add('hidden');$('historyResults').replaceChildren();$('historyStatus').textContent='';$('historyNext').classList.add('hidden');pendingShared=null;sharedSaving=false;sharedBatchId='';sharedReview=null;selectedSharedBatch='';$('openSharedBatch').hidden=true;$('sharedStatus').textContent='';$('retryShared').classList.add('hidden');clearMaster();$('masterCheckStatus').textContent='';$('checkMaster').disabled=false;draft=null;$('review').classList.add('hidden');$('publishPanel').classList.add('hidden');$('questions').replaceChildren();$('source').value='';const a=window.YoshiAccount;if(!a)return;try{if(!a.user){$('authStatus').textContent='教員ダッシュボードでGoogleログインしてください';$('editor').classList.add('hidden');return}const allowed=await a.isTeacher();if(serial!==authSerial)return;$('authStatus').textContent=allowed?'教員権限を確認しました':'教員権限がありません';$('editor').classList.toggle('hidden',!allowed);$('history').classList.toggle('hidden',!allowed);if(allowed)void refreshQuota();}catch(e){$('authStatus').textContent='教員権限を確認できません: '+e.message;$('editor').classList.add('hidden')}});
 </script></body></html>

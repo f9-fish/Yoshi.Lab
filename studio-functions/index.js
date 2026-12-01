@@ -11,7 +11,7 @@ const {
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
 
 const {createGenerationQuota}=require('./generation-quota.cjs');
-const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions}=require('./question-master.cjs');
+const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch}=require('./question-master.cjs');
 
 if(!getApps().length)initializeApp({databaseURL:'https://yoshi-lab-db3eb-default-rtdb.firebaseio.com'});
 const geminiKey=defineSecret('STUDIO_GEMINI_API_KEY');
@@ -82,7 +82,7 @@ async function authorizedSpreadsheet(req){
 function limited(req,action){
  const n=Number(req.headers['content-length']||0);
  // Three fields of up to 3,000 characters each, for up to 100 questions.
- const largePayload=['question-master/save','preview','publish'].includes(action);
+ const largePayload=['question-master/save','question-master/review','preview','publish'].includes(action);
  if(n>(largePayload?6_000_000:120_000))throw fail(413,'入力サイズが大きすぎます');
  if(!req.is('application/json')||!req.body||typeof req.body!=='object'||Array.isArray(req.body))throw fail(400,'JSONで送信してください');
 }
@@ -441,7 +441,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    if((inline&&Object.values(added).flat().length!==item.items.length)||!Object.values(added).some(items=>items.length))throw fail(409,'同じ問題が公開済みです');
    return json(res,200,{...item,sha:plan.operation?plan.expectedSha:existing.sha});
   }
-  if(editing||withdrawing||action==='question-master/save'||action==='question-master/search'||action==='question-master/update'||action==='question-master/check'){
+  if(editing||withdrawing||action==='question-master/review'||action==='question-master/save'||action==='question-master/search'||action==='question-master/update'||action==='question-master/check'){
    if(pilotUid&&pilotUid!==user.uid)throw fail(403,'試験運用の共有履歴は指定教員のみ利用できます');
    const options={
     config:process.env,fetcher:fetch,
@@ -455,6 +455,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
     if(withdrawing[1]==='apply')await enforceQuota(user.uid,'publish');
     return json(res,200,await withdrawManaged(req.body,options,withdrawing[1]==='apply'));
    }
+   if(action==='question-master/review')return json(res,200,await reviewBatch(req.body,options));
    if(action==='question-master/update')return json(res,200,await updateQuestion(req.body,options));
    const result=action==='question-master/save'?await saveBatch(req.body,user.uid,options):await searchBatches(req.body,options);
    return json(res,200,result);
@@ -469,6 +470,12 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
   if((action==='preview'||action==='publish')&&shared){
    const options={config:process.env,fetcher:fetch,
     getRuntimeToken:async()=> (await applicationDefault().getAccessToken()).access_token};
+   if(req.body.questionIds!==undefined){
+    const ids=req.body.questionIds;
+    if(!Array.isArray(ids)||!ids.length||ids.length>100||ids.some(id=>typeof id!=='string'||id.length>100)||
+       new Set(ids).size!==ids.length)throw fail(400,'公開する採用済み問題を確認してください');
+    options.manualQuestionIds=ids;
+   }
    if(action==='publish'){
     await enforceQuota(user.uid,action);
     return json(res,200,await publishManaged(req.body,options));
@@ -477,6 +484,8 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    const existing=await currentContent();
    const previous=existing.content.find(x=>normalizedKey(x)===normalizedKey(plan));
    const added=plan.operation?plan.questions:additions(previous,plan.questions);
+   if(options.manualQuestionIds&&Object.values(added).flat().length!==options.manualQuestionIds.length)
+    throw fail(409,'公開済みの問題と重複しています');
    return json(res,200,{sha:plan.operation?plan.expectedSha:existing.sha,slot:describeSlot(plan),
     pending:Boolean(plan.operation),replacing:false,appending: true,
     previousCount:previous?TYPES.reduce((count,type)=>count+(previous.questions[type]?.length||0),0):0,

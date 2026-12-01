@@ -296,6 +296,19 @@ test('same-tab manual import validates the selected snapshot, appends one draft 
  const plan=await master.managedPublication(approved,{...options,manualQuestionId:approved.questionId},true);
  assert.deepEqual(plan.questionIds.vocabulary,[approved.questionId]);
  assert.equal(plan.questions.vocabulary[0].question,'library');
+ const selected=stored.slice(1,-1).map((row,index)=>({
+  id:row[2],question:row[7],answer:index===0?'reviewed answer':row[8],translation:row[9],accepted:index===0,
+ }));
+ const review={batchId,version:approved.version,items:selected};
+ const beforeWrites=writes;
+ const reviewed=await master.reviewBatch(review,options);
+ assert.deepEqual(reviewed.questionIds,[selected[0].id]);
+ assert.deepEqual(await master.reviewBatch(review,options),reviewed);
+ assert.equal(writes,beforeWrites+1);
+ assert.deepEqual(stored[1].slice(8,12),['reviewed answer','translation','承認済','true']);
+ assert.equal(stored.find(row=>row[2]===approved.questionId)[10],'要確認');
+ await assert.rejects(master.reviewBatch({...review,items:selected.map((item,index)=>index===0?{...item,answer:'stale edit'}:item)},options),/版が変わりました/);
+
 });
 
 test('manual preparation recognizes Sheets zero starts, resumes partial state, and preserves unknown data or protection',async()=>{
@@ -457,4 +470,33 @@ test('inline bulk import preserves raw rows, formulas are rejected, and approval
  assert.equal(final[0][10],'承認済');
  assert.equal(final.find(row=>row[7]==='library')[10],'公開済');
  assert.equal(final.find(row=>row[7]==='museum')[10],'公開済');
+});
+
+test('history recovers invalid batch filters via ID isolation and quoted A1 fallback without trusting the title',async()=>{
+ const batchId=ids[0],sheetId=master.numericId(batchId);
+ const initial=master.prepareBatch(batch(batchId),'teacher','2026-12-01T14:33:00.000Z');
+ const raw=[master.HEADER,...initial.rows,initial.sourceRow,[],['','','','','','','vocabulary','raw','訳','説明']];
+ const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'mock-private-master-12345',
+  STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@example-project.iam.gserviceaccount.com'};
+ const tabs=[{sheetId,title:"Teacher's protected tab",gridProperties:{rowCount:207,columnCount:24}},
+  {sheetId:7,title:'Unrelated',gridProperties:{rowCount:3,columnCount:2}}];
+ let status=400,calls=[];
+ const options={config,getRuntimeToken:async()=>'fixture',async fetcher(url,opts){
+  if(url.includes('iamcredentials'))return Response.json({accessToken:'fixture'});
+  calls.push(decodeURIComponent(url.split(config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID)[1]));
+  if(url.includes('?fields='))return Response.json({sheets:tabs.map(properties=>({properties}))});
+  if(url.endsWith('batchGetByDataFilter'))return Response.json({error:{status:'INVALID_ARGUMENT',message:'private'}},{status});
+  if(url.includes('Teacher'))return Response.json({values:raw});
+  return Response.json({},{status:404});
+ }};
+ const result=await master.searchBatches({},options);
+ assert.equal(result.unavailableTabs,1);
+ assert.equal(result.batches[0].batchId,batchId);
+ assert.equal(result.batches[0].items.length,initial.rows.length);
+ assert.ok(calls.includes("/values/'Teacher''s protected tab'!A1:T203"));
+ const exact=await master.searchBatches({batchId},options);
+ assert.equal(exact.batches.length,1);
+ status=403;calls=[];
+ await assert.rejects(master.searchBatches({},options),error=>error.status===502);
+ assert.ok(!calls.some(call=>call.startsWith('/values/')));
 });

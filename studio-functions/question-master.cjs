@@ -139,7 +139,15 @@ async function valuesById(request,sheets,valueRenderOption){
   endRowIndex:Math.min(sheet.gridProperties?.rowCount||103,203),
   endColumnIndex:Math.min(sheet.gridProperties?.columnCount||HEADER.length,HEADER.length)}}));
  const response=await request('/values:batchGetByDataFilter',{dataFilters,majorDimension:'ROWS',...(valueRenderOption?{valueRenderOption}:{})});
- if(!response.ok)throw fail(502,'問題マスターのバッチを取得できません');
+ if(!response.ok){
+  let detail;
+  try{detail=(await response.json())?.error;}catch{/* Some upstream errors have no JSON body. */}
+  const labels=['INVALID_ARGUMENT','PERMISSION_DENIED','UNAUTHENTICATED','NOT_FOUND','RESOURCE_EXHAUSTED','UNAVAILABLE','INTERNAL','FAILED_PRECONDITION','DEADLINE_EXCEEDED'];
+  const upstreamStatus=Number.isInteger(response.status)?response.status:null;
+  console.warn(JSON.stringify({event:'studio_sheet_values_failed',httpStatus:upstreamStatus,
+   reason:labels.includes(detail?.status)?detail.status:null,tabCount:sheets.length}));
+  throw Object.assign(fail(502,'問題マスターのバッチを取得できません'),{upstreamStatus});
+ }
  const {valueRanges}=await response.json();
  if(!Array.isArray(valueRanges))throw fail(502,'問題マスターの応答形式が不正です');
  const allowed=new Set(sheets.map(sheet=>sheet.sheetId)), rows=new Map();
@@ -188,7 +196,8 @@ async function saveBatch(body,uid,options) {
      validSavedBatch(managed?[HEADER,...managed]:values,batch);
     if(!managed||!matches)
      throw fail(409,'同じバッチIDの保存内容が一致しません。管理者に確認してください');
-    return {batchId:batch.batchId,savedCount:batch.rows.length,status:'要確認'};
+    return {batchId:batch.batchId,savedCount:batch.rows.length,status:'要確認',reviewVersion:1,
+     reviewIds:Object.fromEntries(TYPES.map(type=>[type,batch.rows.filter(row=>row[6]===type).map(row=>row[2])]))};
    }
    if(attempt===3)break;
    const title=availableTitle(batch.title,sheets.map(sheet=>sheet.title));
@@ -233,7 +242,28 @@ async function searchBatches(body,options) {
   const candidates=(await sheetProperties(request)).filter(sheet=>sheet.sheetId>0&&sheet.sheetId<previous&&(!batchId||sheet.sheetId===numericId(batchId))&&
    (!sheet.sheetType||sheet.sheetType==='GRID')).sort((a,b)=>b.sheetId-a.sheetId);
   const page=candidates.slice(0,8);
-  const values=await valuesById(request,page);
+  let values,unavailableTabs=0;
+  try{values=await valuesById(request,page);}
+  catch(error){
+   if(![400,404].includes(error.upstreamStatus))throw error;
+   const results=await Promise.all(page.map(async sheet=>{
+    if(page.length>1){
+     try{return await valuesById(request,[sheet]);}
+     catch(tabError){if(![400,404].includes(tabError.upstreamStatus))throw tabError;}
+    }
+    const lastRow=Math.min(sheet.gridProperties?.rowCount||103,203);
+    const lastColumn=String.fromCharCode(64+Math.min(sheet.gridProperties?.columnCount||HEADER.length,HEADER.length));
+    const a1="'"+sheet.title.replaceAll("'","''")+"'!A1:"+lastColumn+lastRow;
+    const fallback=await request('/values/'+encodeURIComponent(a1));
+    console.warn(JSON.stringify({event:'studio_sheet_values_fallback',httpStatus:fallback.status}));
+    if(fallback.ok)return new Map([[sheet.sheetId,(await fallback.json()).values]]);
+    if(![400,404].includes(fallback.status))throw error;
+    unavailableTabs++;
+    return new Map();
+   }));
+   values=new Map(results.flatMap(result=>[...result]));
+   if(unavailableTabs===page.length)throw error;
+  }
   const batches=[];
   for(const sheet of page){
    const managed=managedBatch(values.get(sheet.sheetId),sheet.sheetId);
@@ -251,11 +281,46 @@ async function searchBatches(body,options) {
    }));
    if(items.length)batches.push({batchId:savedBatchId,subject:savedSubject,lesson:savedLesson,part:savedPart,createdAt,items,source,version:Number(rows[1][18]),pending:rows.slice(1).some(row=>row[16].startsWith('pending:'))});
   }
-  return {batches,nextCursor:candidates.length>page.length?'id:'+page.at(-1).sheetId:null};
+  return {batches,nextCursor:candidates.length>page.length?'id:'+page.at(-1).sheetId:null,...(unavailableTabs?{unavailableTabs}:{})};
  }catch(error){
   if(error.status)throw error;
   throw fail(502,'問題マスターの履歴に接続できません');
  }
+}
+
+async function reviewBatch(body,options){
+ const {batchId,version,items}=body;
+ if(typeof batchId!=='string'||!UUID.test(batchId)||!Number.isSafeInteger(version)||version<1||
+    !Array.isArray(items)||!items.length||items.length>100||
+    items.some(item=>!item||typeof item.id!=='string'||item.id.length>100||typeof item.accepted!=='boolean')||
+    new Set(items.map(item=>item.id)).size!==items.length||!items.some(item=>item.accepted))
+  throw fail(400,'問題と採用設定を確認してください');
+ const request=await authenticatedSheets(options);
+ const rows=await readRows(request,batchId);
+ const current=Number(rows[0][18]);
+ if(rows.some(row=>row[18]!==String(current)||row[16].startsWith('pending:')||
+    !['要確認','承認済'].includes(row[10]))||rows.length!==items.length)
+  throw fail(409,'バッチの公開状態か問題数が変わりました。履歴で確認してください');
+ const questions=new Map(items.map(item=>[item.id,item]));
+ const same=rows.every(row=>{
+  const item=questions.get(row[2]);
+  return item&&row[10]===(item.accepted?'承認済':'要確認')&&row[11]===String(item.accepted)&&
+   [item.question,item.answer,item.translation].every((value,index)=>typeof value==='string'&&value.trim()===row[7+index]);
+ });
+ const questionIds=items.filter(item=>item.accepted).map(item=>item.id);
+ if(same&&(current===version||current===version+1))return {version:current,questionIds};
+ if(current!==version)throw fail(409,'バッチの版が変わりました。履歴で確認してください');
+ const now=new Date().toISOString();
+ for(const row of rows){
+  const item=questions.get(row[2]);
+  if(!item)throw fail(409,'保存済み問題と確認対象が一致しません');
+  const normalized=checkQuestions({[row[6]]:[item]},{allowEmpty:true,requireAllTypes:false})[row[6]][0];
+  row.splice(7,5,normalized.question,normalized.answer,normalized.translation,item.accepted?'承認済':'要確認',String(item.accepted));
+  row[13]=now;
+ }
+ approvedQuestions(rows);
+ await writeRows(request,batchId,current,rows);
+ return {version:current+1,questionIds};
 }
 
 async function updateQuestion(body,options) {
@@ -811,4 +876,4 @@ async function withdrawal(body,options,reserve=false){
  return plan;
 }
 
-module.exports={HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions};
+module.exports={HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch};
