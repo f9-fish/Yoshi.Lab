@@ -1,29 +1,16 @@
 # Editor add-onの配布前認可テスト
 
-本番の手動公開を無効のまま、Cloud Shellのローカルプロセスで実際のStudio APIの認証コードを実行します。Googleの署名・期限・audienceはGoogle公式ライブラリで検証し、Firebaseは既存のGoogleアカウントと対応する `teacherUids` だけを読み取ります。Sheets、Gemini、GitHub、公開処理へのアクセスは遮断します。Cloud Shellの実行者には既存のFirebase Authユーザー照会・Database読み取り権限が必要です。権限が足りない場合は権限を追加せず、既存の権限を持つ管理者が実施します。
+本番が無効のまま、テスト版と配布予定版のOAuthクライアントIDを比較し、既存Firebaseへ対象2アカウントを読み取り専用で照会します。IDトークンの表示・コピーは不要です。結果にはメール・UID・認証情報を含めません。Sheets、Gemini、GitHubへの書き込みや教員フラグ変更は行いません。
 
-## 学校側での準備
+## 学校管理者が確認する項目
 
-1. テスト版のメニューで表示したクライアントIDと、配布設定に使うOAuthクライアントIDを控えます。両方を同じGoogle Cloud / Apps Scriptプロジェクトの管理画面で照合してください。
-2. 学校の教員アカウントと、FirebaseにGoogleログイン済みで教員フラグのない学校アカウントを1つずつ使います。テストのために教員フラグやユーザーを変更する必要はありません。
-3. トークンを取得できる学校の承認済み手順がある場合はそれを使います。なければ、配布版を変更せず、管理者所有プロジェクトの**開発用テスト版だけ**で下記の関数を一時追加できます。一時的に `onOpen` のメニューへ `.addItem('認証検証用', 'showTemporaryAuthCheckToken')` を追加し、テストシートで教員・非教員が各1回選びます。新しい公開版やデプロイ済みの版は更新しません。トークンをコピーしたら直ちに非表示のCloud Shell入力欄に貼り付けます。チャット・ログ・共有文書に保存しません。終了時は開発用メニューと関数を取り除きます。学校がトークン移送を認めない場合、この方法は使用せず、隔離APIでの直接検証を保留します。
+- Apps Scriptのテストメニューが示すOAuthクライアントIDと、配布用アドオンが関連付けられているGoogle CloudプロジェクトのOAuthクライアントIDを照合します。管理者が確認した配布用IDを使用します。異なる場合は配布用IDのアドオンで再試験します。
+- Workspace管理コンソールのAPIの制御とMarketplaceの設定で、対象のOAuthクライアント、要求スコープ、許可対象の教員グループ、組織内配布を確認します。
+- シート編集者に、独立したApps Scriptのコード変更・再デプロイ権限がないことを確認します。
 
-```javascript
-function showTemporaryAuthCheckToken() {
-  const token = ScriptApp.getIdentityToken();
-  if (!token || !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token)) {
-    throw new Error('学校アカウントでOAuth同意を確認してください');
-  }
-  SpreadsheetApp.getUi().showModalDialog(
-    HtmlService.createHtmlOutput('<textarea readonly rows="8" cols="55">' + token + '</textarea>'),
-    'Cloud Shellの非表示欄にだけ入力'
-  );
-}
-```
+## Cloud Shellで一度実行
 
-## Cloud Shellで1回実行
-
-事前に学校で認められたApplication Default Credentialsを利用します。通常の `gcloud` ログインだけでADCの読み取り権限が確認できるとは限りません。
+既存のCloud Shellアカウントと、学校で承認済みのFirebase読み取り用ADCを使用します。通常の `gcloud` ログインとADCは別です。権限を変更せず、既存権限で操作できなければ権限を持つ管理者に実行を引き継ぎます。テスト対象はGoogle連携済みの教員と、Google連携済みで教員フラグのない学校アカウントです。
 
 ```bash
 (
@@ -42,19 +29,24 @@ if (result.get('revision') != 'studioapi-00018-baz'
     or result.get('sheet-manualDeployed') is not True
     or result.get('editorAddonEnabled') is not False):
     raise SystemExit('STOP: 想定リビジョン・ソース・無効状態を確認してください')
+print('PASS: 稼働ソースと無効状態')
 PY
   npm --prefix studio-functions ci --ignore-scripts --no-audit --no-fund
   read -rp 'テスト版のOAuthクライアントID: ' studio_test_aud
-  read -rp '配布予定のOAuthクライアントID: ' studio_dist_aud
-  read -rsp '教員のアドオンIDトークン: ' studio_teacher
+  read -rp '管理者が確認した配布版のOAuthクライアントID: ' studio_dist_aud
+  read -rsp '教員メールアドレス: ' studio_teacher
   printf '\n' >&2
-  read -rsp '教員フラグのないアカウントのアドオンIDトークン: ' studio_non_teacher
+  read -rsp '非教員メールアドレス: ' studio_non_teacher
   printf '\n' >&2
   printf '%s\n%s\n' "$studio_teacher" "$studio_non_teacher" |
-    node scripts/studio-addon-auth-check.cjs "$studio_test_aud" "$studio_dist_aud"
+    node scripts/studio-addon-role-preflight.cjs "$studio_test_aud" "$studio_dist_aud"
 )
 ```
 
-`passed: true`、3件すべて `passed: true` が合格です。ローカル試験では教員は認可後に書き込み遮断へ到達して503、Firebase登録済みの非教員は403、誤ったaudienceは教員フラグを読まず401になることを確認します。非教員が401の場合、Firebaseユーザー未登録、トークン不正、または照会権限不足の可能性があるため、教員フラグで拒否した検証としては合格にしません。結果にはIDトークン・メール・UIDを含めません。
+`authRead` と `databaseRead` は対象の実レコードへの既存権限での照会結果です。前者の `account_not_found` は対象アカウントが見つからなかったことを示します。成功しても `runtimeTokenVerified` は `false` で、配布版が発行した署名付きトークンを本番相当の実行環境で通した結果ではありません。
 
-このテストは有効化操作、Marketplace配布の設定確認、Cloud Runの実行アカウントによる稼働時認証までは行いません。学校管理者の配布確認と結果レビューが完了するまでは、手動公開を無効のままにします。
+## トークンを表示しない実認証試験
+
+隔離されたHTTPS APIが利用できる場合、アドオンは `ScriptApp.getIdentityToken()` を `UrlFetchApp` のAuthorizationヘッダーに直接付けられます。学校承認済みの隔離先で、既存のGoogle署名・audience・Firebase教員判定だけを実行し、成功・拒否の結果だけを返します。テスト先に本番問題マスターや公開用Secretを渡しません。教員と非教員がテストメニューを1回ずつ実行します。別audienceも拒否することを確認します。
+
+この経路は、アドオン開発版・隔離先と学校管理者の承認が必要です。現在の本番APIは認証有効化前に停止するため、既存の本番URLで実認証を検証することはできません。隔離先が用意できない場合、実認証は保留し、本番手動公開を無効のままにします。
