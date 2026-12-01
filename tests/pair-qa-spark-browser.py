@@ -2,7 +2,7 @@
 import json,mimetypes,http.client,re
 from pathlib import Path
 from urllib.parse import urlparse,unquote
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect,sync_playwright
 root=Path(__file__).resolve().parents[1]
 port=int(Path('/tmp/yoshi-spark-test-port').read_text())
 resynced=False
@@ -125,7 +125,7 @@ with sync_playwright() as p:
   for uid in ['A','B']:
    context=browser.new_context(viewport={'width':width,'height':950})
    page=context.new_page()
-   def studio_route(r,base=routes(uid)):
+   def studio_route(r,*,base=routes(uid)):
     if urlparse(r.request.url).path=='/studio-content.json':
      r.fulfill(json=published)
     else:base(r)
@@ -154,17 +154,17 @@ with sync_playwright() as p:
   B.locator('#qaHintRequest').click()
   A.wait_for_function('document.getElementById("pairHintText").textContent.includes("お願い")')
   A.locator('#pairHintButton').click()
-  B.locator('#english').get_by_text(qa['question'],exact=True).wait_for()
+  expect(B.locator('#english')).to_have_text(qa['question'])
   assert B.locator('#qaModel').is_hidden()
   A.locator('#qaAnswerOpen').click()
-  A.locator('#qaModel').get_by_text(qa['answer'],exact=True).wait_for()
+  expect(A.locator('#qaModel')).to_have_text(qa['answer'])
   A.locator('#correct').click()
-  B.locator('#qaModel').get_by_text(qa['answer'],exact=True).wait_for()
+  expect(B.locator('#qaModel')).to_have_text(qa['answer'])
   A.locator('#next').click()
-  B.locator('#english').get_by_text(open_qa['question'],exact=True).wait_for()
+  expect(B.locator('#english')).to_have_text(open_qa['question'])
   assert A.locator('#qaModel').is_hidden()
   B.locator('#qaAnswerOpen').click()
-  B.locator('#qaModel').get_by_text(open_qa['answer'],exact=True).wait_for()
+  expect(B.locator('#qaModel')).to_have_text(open_qa['answer'])
   for page in pages:assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   B.screenshot(path=f'/tmp/pair-studio-qa-{width}.png',full_page=True)
   for context in contexts:context.close()
