@@ -195,4 +195,29 @@ with sync_playwright() as p:
  assert status==200 and json.loads(body)['value']['count']==len(legacy_rows)+1
  context.close()
  print('PASS shared Lesson/Part contains legacy and Studio written questions, with duplicates removed',flush=True)
+ server({'op':'reset'})
+ contexts=[];pages=[]
+ for uid in ['A','B']:
+  context=browser.new_context(viewport={'width':390,'height':950})
+  page=context.new_page();page.route('**/*',routes(uid))
+  page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible')
+  contexts.append(context);pages.append(page)
+ A,B=pages
+ A.locator('#stepChoices button').filter(has_text='英C').click()
+ A.get_by_text('単語チェック',exact=True).click()
+ A.get_by_text('Lesson 8',exact=True).click()
+ part=A.locator('#stepChoices button').filter(has_text='Part 2')
+ expected=part.locator('small').inner_text()
+ assert '19語' in expected,expected
+ part.click()
+ A.locator('#stepChoices button').filter(has_text='無制限').click()
+ A.locator('#waiting').wait_for(state='visible')
+ B.locator('#joinCode').fill(A.locator('#roomCode').inner_text());B.locator('#join').click()
+ A.locator('#rotationOptions button').filter(has_text='1問ずつ交代する').click()
+ A.locator('#startPair').click()
+ for page in pages:
+  page.locator('#game').wait_for(state='visible')
+  expect(page.locator('#counter')).to_contain_text('1 / 19')
+ for context in contexts:context.close()
+ print('PASS English Lesson 8 Part 2 Studio vocabulary and idioms appear on both devices',flush=True)
  browser.close()
