@@ -2,7 +2,17 @@
 (function(root){
  'use strict';
  const studio=typeof module==='object'?require('./studio-practice.js'):root.YoshiStudioPractice;
- const modes={both:'両方',closed:'クローズド',open:'オープン'};
+ const modes={open:'本文Q&A（記述）',closed:'本文Q&A（Yes / No）',both:'本文Q&A（ミックス）'};
+ const questionKey=question=>question.normalize('NFKC').trim().toLowerCase().replace(/[‘’]/g,"'").replace(/\s+/g,' ');
+ function combine(legacy,studioRows){
+  const seen=new Set();
+  return [...legacy,...studioRows].filter(({question})=>{
+   const key=questionKey(question);
+   if(seen.has(key))return false;
+   seen.add(key);
+   return true;
+  });
+ }
  const encodeLesson=(subject,id)=>'studio:'+subject+':'+id;
  function decodeLesson(value){
   const match=/^studio:(英C|論表):(.+)$/.exec(value);
@@ -16,7 +26,7 @@
    for(const item of group.qa){
     if(mode!=='both'&&mode!==item.studioQa)continue;
     const question=item.japanese,modelAnswer=item.modelAnswer,explanation=item.explanation;
-    const key=question.normalize('NFKC').toLowerCase().replace(/[‘’]/g,"'").replace(/\s+/g,' ');
+    const key=questionKey(question);
     if(seen.has(key)||modelAnswer.length>4000||explanation.length>4000||
        JSON.stringify({kind:'pair-qa-question-v1',question,hint:''}).length>4000)continue;
     seen.add(key);
@@ -34,12 +44,12 @@
     if(Array.isArray(data))return data;
    }
   }catch{}
-  throw Error('公開済み本文Q&Aを読み込めませんでした。通信を確認して再試行してください。');
+  throw Error('本文Q&Aを読み込めませんでした。通信を確認して再試行してください。');
  }
  async function version(rows){
   const digest=await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)));
   return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
  }
- const api={modes,entries,decodeLesson,load,version};
+ const api={modes,combine,entries,decodeLesson,load,version};
  if(typeof module==='object')module.exports=api;else root.YoshiPairStudioQA=api;
 })(typeof window==='object'?window:globalThis);
