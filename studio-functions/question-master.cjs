@@ -78,17 +78,37 @@ async function authenticatedSheets({config,fetcher,getRuntimeToken},readOnly=fal
  const signal=AbortSignal.timeout(18000);
  const bearer=await getRuntimeToken();
  if(!bearer)throw fail(502,'問題マスターの実行認証を確認できません');
- const response=await fetcher('https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/'+encodeURIComponent(writer)+':generateAccessToken',{
-  method:'POST',signal,redirect:'error',headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
-  body:JSON.stringify({scope:['https://www.googleapis.com/auth/spreadsheets'+(readOnly?'.readonly':'')],lifetime:'300s'})
- });
- if(!response.ok)throw fail(502,'問題マスターの保存用アカウントを確認してください');
- const {accessToken}=await response.json();
- if(typeof accessToken!=='string'||!accessToken)throw fail(502,'問題マスターの保存認証が取得できません');
- return (path,body)=>fetcher('https://sheets.googleapis.com/v4/spreadsheets/'+sheet+path,{
+ async function mint(scope){
+  const response=await fetcher('https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/'+encodeURIComponent(writer)+':generateAccessToken',{
+   method:'POST',signal,redirect:'error',headers:{Authorization:'Bearer '+bearer,'Content-Type':'application/json'},
+   body:JSON.stringify({scope:[scope],lifetime:'300s'})
+  });
+  if(!response.ok)throw fail(502,'問題マスターの保存用アカウントを確認してください');
+  const {accessToken}=await response.json();
+  if(typeof accessToken!=='string'||!accessToken)throw fail(502,'問題マスターの保存認証が取得できません');
+  return accessToken;
+ }
+ const accessToken=await mint('https://www.googleapis.com/auth/spreadsheets'+(readOnly?'.readonly':''));
+ const request=(path,body)=>fetcher('https://sheets.googleapis.com/v4/spreadsheets/'+sheet+path,{
   method:body?'POST':'GET',signal,redirect:'error',headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'},
   ...(body?{body:JSON.stringify(body)}:{})
  });
+ let owner;
+ request.lookupOwner=()=>owner??= (async()=>{
+  const token=await mint('https://www.googleapis.com/auth/drive.metadata.readonly');
+  const response=await fetcher('https://www.googleapis.com/drive/v3/files/'+sheet+
+   '?supportsAllDrives=true&fields=id,mimeType,trashed,driveId,owners(emailAddress)',{
+   method:'GET',signal,redirect:'error',headers:{Authorization:'Bearer '+token},
+  });
+  if(!response.ok)throw fail(502,'Driveから問題マスターの所有者を確認できません。Drive APIと閲覧権限を確認してください');
+  const file=await response.json();
+  const email=file.owners?.[0]?.emailAddress;
+  if(file.id!==sheet||file.mimeType!=='application/vnd.google-apps.spreadsheet'||file.trashed===true||
+     file.driveId||file.owners?.length!==1||typeof email!=='string'||!email.includes('@'))
+   throw fail(409,'問題マスターの単独所有者を確認できません');
+  return email.toLowerCase();
+ })();
+ return request;
 }
 
 async function checkQuestionMaster(options) {
@@ -351,10 +371,21 @@ async function checkProtection(request,sheetId,writer,create=false,manual=false)
  const sheet=sheets?.find(item=>item.properties?.sheetId===sheetId);
  if(!sheet)throw fail(404,'対象タブが見つかりません');
  const protections=sheet.protectedRanges||[];
- const locked=protections.find(p=>p.description===PROTECTION&&p.warningOnly!==true&&p.requestingUserCanEdit!==false&&
-  fullSheetRange(p.range,sheetId)&&(!p.unprotectedRanges?.length||manualException(p,sheetId))&&
-  !p.editors?.domainUsersCanEdit&&!p.editors?.groups?.length&&
-  p.editors?.users?.length===1&&p.editors.users[0]?.toLowerCase()===writer.toLowerCase());
+ const writerEmail=writer.toLowerCase();
+ let locked;
+ for(const p of protections){
+  if(p.description!==PROTECTION||p.warningOnly===true||p.requestingUserCanEdit===false||
+    !fullSheetRange(p.range,sheetId)||(p.unprotectedRanges?.length&&!manualException(p,sheetId))||
+    p.editors?.domainUsersCanEdit||p.editors?.groups?.length)continue;
+  const raw=p.editors?.users;
+  if(!Array.isArray(raw)||raw.some(user=>typeof user!=='string'))continue;
+  const users=new Set(raw.map(user=>user.toLowerCase()));
+  if(!users.has(writerEmail))continue;
+  if(users.size===1||(users.size===2&&p.requestingUserCanEdit===true&&users.has(await request.lookupOwner()))){
+   locked=p;
+   break;
+  }
+ }
  if(locked&&(!manual||manualException(locked,sheetId)))return locked;
  if(manual&&create){
   if(!locked&&protections.length)throw fail(409,'既存の保護設定を確認してください');

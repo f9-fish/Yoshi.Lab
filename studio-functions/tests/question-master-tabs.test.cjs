@@ -305,10 +305,14 @@ test('manual preparation recognizes Sheets zero starts, resumes partial state, a
  const range={sheetId,startRowIndex:1,endRowIndex:101,startColumnIndex:20,endColumnIndex:24};
  const header=['自作：分類','自作：問題文','自作：正解','自作：日本語訳・解説'];
  const response=(data,status=200)=>Response.json(data,{status});
- for(const state of ['fresh','committed','partial','occupied','bounded','missing-editors','wrong-exception']){
+ for(const state of ['fresh','committed','partial','occupied','bounded','missing-editors','wrong-exception','verified-owner','other-editor','group','domain','owner-lookup-denied']){
   const info={sheetId,title:'英C_Lesson9_Part3',gridProperties:{rowCount:101,columnCount:24}};
   const lock={protectedRangeId:1,description:'Yoshi.Lab 問題マスター管理領域',requestingUserCanEdit:true,
    range:{sheetId,startRowIndex:0,startColumnIndex:0},editors:{users:[writer.toUpperCase()]}};
+  const ownerCases=['verified-owner','other-editor','group','domain','owner-lookup-denied'];
+  if(ownerCases.includes(state))lock.editors.users.push(state==='other-editor'?'another@example.org':'owner@example.org');
+  if(state==='group')lock.editors.groups=['group@example.org'];
+  if(state==='domain')lock.editors.domainUsersCanEdit=true;
   if(state==='bounded')lock.range.endColumnIndex=24;
   if(state==='missing-editors')delete lock.editors;
   if(state==='wrong-exception')lock.unprotectedRanges=[{...range,startColumnIndex:19}];
@@ -317,9 +321,21 @@ test('manual preparation recognizes Sheets zero starts, resumes partial state, a
    state==='occupied'?[['existing heading']]:[];
   const marker={metadataKey:'studio-manual-area',metadataValue:batchId,location:{sheetId}};
   let recorded=['committed','partial'].includes(state);
-  let writes=0;
+  let writes=0,ownerReads=0;
   const options={config,getRuntimeToken:async()=>'fixture',async fetcher(url,opts){
-   if(url.includes('iamcredentials'))return response({accessToken:'fixture-writer'});
+   if(url.includes('iamcredentials')){
+    const scope=JSON.parse(opts.body).scope[0];
+    return response({accessToken:scope.endsWith('drive.metadata.readonly')?'fixture-drive':'fixture-writer'});
+   }
+   if(url.startsWith('https://www.googleapis.com/drive/v3/files/')){
+    ownerReads++;
+    assert.equal(opts.method,'GET');
+    assert.equal(opts.headers.Authorization,'Bearer fixture-drive');
+    return state==='owner-lookup-denied'?response({},403):response({
+     id:config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID,mimeType:'application/vnd.google-apps.spreadsheet',
+     owners:[{emailAddress:'OWNER@example.org'}],
+    });
+   }
    if(url.includes('/developerMetadata/'))return recorded?response(marker):response({},404);
    if(url.includes('protectedRanges('))return response({sheets:[{properties:info,protectedRanges:[lock]}]});
    if(url.includes('?fields='))return response({sheets:[{properties:info}]});
@@ -344,8 +360,8 @@ test('manual preparation recognizes Sheets zero starts, resumes partial state, a
   }};
   const prepare=()=>master.manualSheetQuestion({spreadsheetId:config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID,sheetId},
    'teacher',options,'prepare');
-  if(['occupied','bounded','missing-editors','wrong-exception'].includes(state)){
-   await assert.rejects(prepare(),/既存/);
+  if(['occupied','bounded','missing-editors','wrong-exception','other-editor','group','domain','owner-lookup-denied'].includes(state)){
+   await assert.rejects(prepare(),state==='owner-lookup-denied'?/Driveから/:/既存/);
    assert.equal(writes,0);
   }else{
    assert.deepEqual(await prepare(),{prepared:true});
@@ -353,5 +369,6 @@ test('manual preparation recognizes Sheets zero starts, resumes partial state, a
    assert.equal(writes,state==='committed'?0:1);
    if(state==='partial')assert.equal(values[1][1],'kept');
   }
+  assert.equal(ownerReads,state==='verified-owner'?2:['other-editor','owner-lookup-denied'].includes(state)?1:0);
  }
 });
