@@ -315,6 +315,20 @@ test('same-tab manual import validates the selected snapshot, appends one draft 
  assert.deepEqual(stored[1].slice(8,12),['reviewed answer','translation','承認済','true']);
  assert.equal(stored.find(row=>row[2]===approved.questionId)[10],'要確認');
  await assert.rejects(master.reviewBatch({...review,items:selected.map((item,index)=>index===0?{...item,answer:'stale edit'}:item)},options),/版が変わりました/);
+ const selectedForBulk=[approved.questionId];
+ const bulkInput={batchId,version:reviewed.version,questionIds:selectedForBulk};
+ const stable=structuredClone(stored[1].slice(0,18));
+ const bulkApproved=await master.approveSelected(bulkInput,options);
+ assert.deepEqual(bulkApproved.questionIds,selectedForBulk);
+ assert.deepEqual(await master.approveSelected(bulkInput,options),bulkApproved);
+ assert.deepEqual(stored[1].slice(0,18),stable);
+ assert.equal(stored.find(row=>row[2]===approved.questionId)[10],'承認済');
+ await assert.rejects(master.approveSelected({...bulkInput,questionIds:[selected[1].id]},options),/版が変わりました/);
+ stored[1][10]='公開済';
+ await assert.rejects(master.approveSelected({...bulkInput,version:bulkApproved.version,questionIds:[selected[0].id]},options),/状態が変わりました/);
+ stored[1][16]='pending:2:none';
+ await assert.rejects(master.approveSelected({...bulkInput,version:bulkApproved.version},options),/状態が変わりました/);
+
 
 });
 

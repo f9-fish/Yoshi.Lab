@@ -307,6 +307,29 @@ async function searchBatches(body,options) {
  }
 }
 
+async function approveSelected(body,options){
+ const {batchId,version,questionIds}=body;
+ if(typeof batchId!=='string'||!UUID.test(batchId)||!Number.isSafeInteger(version)||version<1||
+    !Array.isArray(questionIds)||!questionIds.length||questionIds.length>100||
+    questionIds.some(id=>typeof id!=='string'||!id||id.length>100)||new Set(questionIds).size!==questionIds.length)
+  throw fail(400,'承認する問題の選択を確認してください');
+ const request=await authenticatedSheets(options);
+ const rows=await readRows(request,batchId);
+ const current=Number(rows[0][18]);
+ const selected=rows.filter(row=>questionIds.includes(row[2]));
+ if(selected.length!==questionIds.length||selected.some(row=>!['要確認','承認済'].includes(row[10]))||
+    rows.some(row=>row[18]!==String(current)||row[16].startsWith('pending:')))
+  throw fail(409,'選択した問題または公開状態が変わりました。履歴を再検索してください');
+ if((current===version||current===version+1)&&selected.every(row=>row[10]==='承認済'&&row[11]==='true'))
+  return {version:current,questionIds};
+ if(current!==version)throw fail(409,'バッチの版が変わりました。履歴を再検索してください');
+ approvedQuestions(selected);
+ const now=new Date().toISOString();
+ for(const row of selected){row[10]='承認済';row[11]='true';row[13]=now;}
+ await writeRows(request,batchId,version,rows);
+ return {version:version+1,questionIds};
+}
+
 async function reviewBatch(body,options){
  const {batchId,version,items}=body;
  if(typeof batchId!=='string'||!UUID.test(batchId)||!Number.isSafeInteger(version)||version<1||
@@ -895,4 +918,4 @@ async function withdrawal(body,options,reserve=false){
  return plan;
 }
 
-module.exports={HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch};
+module.exports={HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected};

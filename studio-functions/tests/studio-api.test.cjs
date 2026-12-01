@@ -921,3 +921,11 @@ test('an owner-only setting keeps another teacher on the existing Studio generat
  assert.equal(publish.code,200);
  assert.equal(h.calls.filter(call=>call.opts.method==='PUT').length,1);
 });
+
+test('history bulk approval requires an authenticated teacher before reaching Sheets',async()=>{
+ const route='question-master/approve-selected';
+ const h=harness({teacher:false});
+ assert.equal((await h.send(route,{},{auth:false})).code,401);
+ assert.equal((await h.send(route,{})).code,403);
+ assert.equal(h.calls.length,0);
+});

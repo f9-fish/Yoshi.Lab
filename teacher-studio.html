@@ -26,6 +26,12 @@ dialog{max-width:min(42rem,90vw);max-height:80vh;overflow:auto;overflow-wrap:any
 .history-question textarea{min-height:76px}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9d6ff;outline-offset:3px}
 @media(max-width:650px){header{align-items:flex-start;flex-wrap:wrap}.workflow{gap:5px}.workflow li{padding:7px 5px;font-size:.82rem}.panel{overflow-wrap:anywhere}.history-card{padding:10px}}
+.history-bulk{background:#142d4d;border:1px solid #5279a4;border-radius:10px;margin:14px 0;padding:12px}
+.history-bulk [role="status"]{margin:8px 0}.history-bulk h3{margin:0 0 8px;font-size:1rem}
+.history-choice{display:flex;align-items:flex-start;gap:8px;margin:8px 0}
+.history-choice>input{width:auto;margin:.8rem 0 0;accent-color:#75b5ff}
+.history-choice>.history-question{flex:1;min-width:0;margin:0}
+.history-category-select{margin:9px 0 2px}
 </style></head>
 <body><main><header><div><strong>Yoshi.Lab / TEACHER</strong><h1>✨ AI教材スタジオ</h1></div><a href="./teacher.html">教員ダッシュボードへ</a></header>
 <div class="studio-intro"><p class="muted">英文から問題を作り、内容を確認してから生徒向けに公開します。</p></div>
@@ -129,6 +135,105 @@ function setStep(step){
   else part.removeAttribute('aria-current');
  }
 }
+function historyBulk(batch,serial,repaint,afterPublish){
+ const eligible=batch.items.filter(item=>['要確認','承認済'].includes(item.status)&&!item.pending);
+ if(batch.pending||!eligible.length)return null;
+ const choices=new Map(), groups=[], selected=new Set(), redrawItems=[];
+ const box=document.createElement('section'),title=document.createElement('h3'),help=document.createElement('p');
+ box.className='history-bulk';title.textContent='問題をまとめて承認・公開';
+ help.className='help';
+ help.textContent='この検索結果に表示中の未公開問題を選びます。まとめて承認するのは保存済みの内容です。';
+ const actions=document.createElement('div'),count=document.createElement('p'),status=document.createElement('p');
+ actions.className='actions';
+ count.setAttribute('role','status');status.setAttribute('role','status');
+ let working=false,uncertain=false;
+ const button=label=>{const node=document.createElement('button');node.type='button';node.textContent=label;return node;};
+ const all=button('すべて選択'),clear=button('選択解除'),approve=button('一括承認'),publish=button('公開内容を確認');
+ publish.className='primary';
+ function refresh(){
+  const approved=eligible.filter(item=>selected.has(item.id)&&item.status==='承認済'&&item.accepted).length;
+  count.textContent='選択中 '+selected.size+'問 / 選択可能 '+eligible.length+'問';
+  all.disabled=working||uncertain||selected.size===eligible.length;
+  clear.disabled=working||uncertain||!selected.size;
+  approve.disabled=working||uncertain||!selected.size||approved===selected.size;
+  publish.disabled=working||uncertain||!selected.size||approved!==selected.size;
+  for(const [id,input] of choices){input.checked=selected.has(id);input.disabled=working||uncertain;}
+  for(const group of groups){
+   const complete=group.ids.every(id=>selected.has(id));
+   group.control.textContent=group.title+(complete?'の選択を解除':'をすべて選択');
+   group.control.disabled=working||uncertain;
+  }
+ }
+ function toggle(ids,on){
+  for(const id of ids){if(on)selected.add(id);else selected.delete(id);}
+  status.textContent='';refresh();
+ }
+ all.onclick=()=>toggle(eligible.map(item=>item.id),true);
+ clear.onclick=()=>toggle([...selected],false);
+ approve.onclick=async()=>{
+  if(approve.disabled)return;
+  const questionIds=[...selected];
+  working=true;status.textContent='選択した問題を承認しています…';refresh();
+  try{
+   const result=await api('question-master/approve-selected',{batchId:batch.batchId,version:batch.version,questionIds});
+   if(serial!==authSerial)return;
+   if(!Number.isSafeInteger(result.version)||!Array.isArray(result.questionIds)||
+     result.questionIds.length!==questionIds.length||questionIds.some(id=>!result.questionIds.includes(id)))
+    throw Error('承認結果を確認できません。履歴を再検索してください');
+   batch.version=result.version;
+   for(const item of batch.items){
+    item.version=result.version;
+    if(selected.has(item.id)){item.status='承認済';item.accepted=true;}
+   }
+   redrawItems.forEach(draw=>draw());repaint();
+   status.textContent=questionIds.length+'問を承認しました。「公開内容を確認」に進めます。';
+  }catch(error){if(serial===authSerial)status.textContent=error.message;}
+  finally{working=false;refresh();}
+ };
+ publish.onclick=async()=>{
+  if(publish.disabled)return;
+  working=true;status.textContent='公開先と件数を確認しています…';refresh();
+  const questionIds=[...selected],payload={batchId:batch.batchId,version:batch.version,questionIds};
+  let submitted=false;
+  try{
+   const preview=await api('preview',payload);
+   if(serial!==authSerial)return;
+   if(preview.newCount!==questionIds.length)throw Error('公開件数が選択と一致しません。履歴を再検索してください');
+   const description=preview.appending?'既存教材に追加します。':preview.replacing?'既存のAI教材を置き換えます。':'新しい教材として公開します。';
+   if(!confirm('公開先：'+preview.slot+'\n公開する問題：'+preview.newCount+'問\n'+description+'\n公開しますか？')){
+    status.textContent='公開を取り消しました。承認済みの下書きは保存されています。';return;
+   }
+   submitted=true;
+   const result=await api('publish',{...payload,expectedSha:preview.sha,allowReplace:preview.replacing&&!preview.pending});
+   if(serial===authSerial)await afterPublish(result);
+  }catch(error){
+   if(serial===authSerial){
+    uncertain=submitted;
+    status.textContent=error.message+(submitted?'。公開履歴を検索して状態を確認してください。':'');
+   }
+  }finally{working=false;refresh();}
+ };
+ actions.append(all,clear,approve,publish);box.append(title,help,actions,count,status);refresh();
+ return {box,
+  group(type,label){
+   const ids=eligible.filter(item=>item.type===type).map(item=>item.id);
+   if(!ids.length)return null;
+   const control=button('');control.className='history-category-select';
+   groups.push({ids,title:label,control});
+   control.onclick=()=>toggle(ids,!ids.every(id=>selected.has(id)));
+   refresh();return control;
+  },
+  item(item,problem,redraw){
+   if(!eligible.includes(item))return problem;
+   const wrap=document.createElement('div'),input=document.createElement('input');
+   wrap.className='history-choice';input.type='checkbox';input.setAttribute('aria-label','選択：'+item.question);
+   input.onchange=()=>toggle([item.id],input.checked);
+   choices.set(item.id,input);redrawItems.push(redraw);
+   wrap.append(input,problem);refresh();return wrap;
+  },
+ };
+}
+
 let historyCursor='',historyRequest=0,selectedSharedBatch='';
 async function loadHistory(next) {
  const request=++historyRequest, serial=authSerial;
@@ -153,6 +258,8 @@ async function loadHistory(next) {
     ' · 取得 '+batch.items.length+'問（この検索条件で表示中）';
    const states=document.createElement('div');
    states.className='history-states';
+   const paintStates=()=>{
+    states.replaceChildren();
    for(const state of historyStates){
     const count=batch.items.filter(item=>itemState(item)===state).length;
     if(!count)continue;
@@ -160,12 +267,18 @@ async function loadHistory(next) {
     badge.className='history-state';badge.dataset.state=state;badge.textContent=state+' '+count+'問';
     states.append(badge);
    }
+   };
+   paintStates();
    const nextAction=document.createElement('p');
    nextAction.className='help';
    nextAction.textContent=batch.pending?'公開または取り下げの保留を確認してください。完了するまで、この教材の編集は待機中です。':
     '分類を開いて問題を確認します。変更を保存したら、採用した問題を承認できます。';
    details.append(summary,meta,states,nextAction);
    if(selectedSharedBatch||openPanels.has(details.dataset.panel))details.open=true;
+   const bulk=historyBulk(batch,serial,paintStates,async result=>{
+    await loadHistory(false);status.textContent='GitHubに公開しました。コミット '+result.commit;
+   });
+   if(bulk)details.append(bulk.box);
    if(!batch.pending){
     const form=document.createElement('form'),category=document.createElement('select'),item={};
     category.setAttribute('aria-label','手動追加の分類');
@@ -260,6 +373,8 @@ async function loadHistory(next) {
     category.className='history-category';
     heading.textContent=title+'（'+count+'問）';
     category.append(heading);
+    const selector=bulk?.group(type,title);
+    if(selector)category.append(selector);
     category.dataset.panel=batch.batchId+':category:'+type;
     category.open=openPanels.has(category.dataset.panel)||(groups.size===0&&count<=5);
     groups.set(type,category);
@@ -270,7 +385,12 @@ async function loadHistory(next) {
     problem.className='history-question';
     problem.dataset.panel=batch.batchId+':question:'+item.id;
     problem.open=openPanels.has(problem.dataset.panel);
-    label.textContent=(types.find(([type])=>type===item.type)?.[1]||item.type)+' / '+itemState(item)+' / '+item.question;
+    let drawAdoption=()=>{};
+    const drawLabel=()=>{
+     label.textContent=(types.find(([type])=>type===item.type)?.[1]||item.type)+' / '+itemState(item)+' / '+item.question;
+     drawAdoption();
+    };
+    drawLabel();
     text.textContent=[item.answer,item.translation,item.destination,item.commit].filter(Boolean).join(' / ');
     problem.append(label,text);
     if(!['公開済','取下げ済'].includes(item.status)&&!batch.pending){
@@ -280,6 +400,7 @@ async function loadHistory(next) {
      field(form,'日本語訳・補足',item.translation,value=>edited.translation=value);
      const adoption=document.createElement('label'), checkbox=document.createElement('input');
      checkbox.type='checkbox';checkbox.checked=item.accepted;
+     drawAdoption=()=>{checkbox.checked=item.accepted;};
      adoption.append('採用する',checkbox);form.append(adoption);
      const controls=document.createElement('div');controls.className='actions';
      for(const [operation,title] of [['edit','変更を保存（要確認）'],['approve','保存済みの内容を承認'],['return','要確認に戻す'],['delete','問題を削除']]){
@@ -294,7 +415,7 @@ async function loadHistory(next) {
        for(const control of controls.children)control.disabled=true;
        try{
         await api('question-master/update',{...edited,accepted:checkbox.checked,batchId:batch.batchId,
-         questionId:item.id,operation});
+         questionId:item.id,version:batch.version,operation});
         if(serial===authSerial)await loadHistory(false);
        }catch(error){
         if(serial===authSerial)status.textContent=error.message;
@@ -324,7 +445,7 @@ async function loadHistory(next) {
      });
      problem.append(button);
     }
-    (groups.get(item.type)||details).append(problem);
+    (groups.get(item.type)||details).append(bulk?bulk.item(item,problem,drawLabel):problem);
    }
    if(!batch.items.some(item=>item.withdrawing)&&(batch.pending||batch.items.some(item=>item.status==='承認済'&&item.accepted))){
     const publish=document.createElement('button');

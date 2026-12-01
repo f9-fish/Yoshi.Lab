@@ -11,7 +11,7 @@ const {
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
 
 const {createGenerationQuota}=require('./generation-quota.cjs');
-const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch}=require('./question-master.cjs');
+const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected}=require('./question-master.cjs');
 
 if(!getApps().length)initializeApp({databaseURL:'https://yoshi-lab-db3eb-default-rtdb.firebaseio.com'});
 const geminiKey=defineSecret('STUDIO_GEMINI_API_KEY');
@@ -441,7 +441,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    if((inline&&Object.values(added).flat().length!==item.items.length)||!Object.values(added).some(items=>items.length))throw fail(409,'同じ問題が公開済みです');
    return json(res,200,{...item,sha:plan.operation?plan.expectedSha:existing.sha});
   }
-  if(editing||withdrawing||action==='question-master/review'||action==='question-master/save'||action==='question-master/search'||action==='question-master/update'||action==='question-master/check'){
+  if(editing||withdrawing||action==='question-master/review'||action==='question-master/approve-selected'||action==='question-master/save'||action==='question-master/search'||action==='question-master/update'||action==='question-master/check'){
    if(pilotUid&&pilotUid!==user.uid)throw fail(403,'試験運用の共有履歴は指定教員のみ利用できます');
    const options={
     config:process.env,fetcher:fetch,
@@ -455,6 +455,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
     if(withdrawing[1]==='apply')await enforceQuota(user.uid,'publish');
     return json(res,200,await withdrawManaged(req.body,options,withdrawing[1]==='apply'));
    }
+   if(action==='question-master/approve-selected')return json(res,200,await approveSelected(req.body,options));
    if(action==='question-master/review')return json(res,200,await reviewBatch(req.body,options));
    if(action==='question-master/update')return json(res,200,await updateQuestion(req.body,options));
    const result=action==='question-master/save'?await saveBatch(req.body,user.uid,options):await searchBatches(req.body,options);
