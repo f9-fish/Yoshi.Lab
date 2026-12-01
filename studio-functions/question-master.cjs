@@ -848,7 +848,7 @@ async function managedPublication(body,options,preview,selectQuestions) {
   if(!pending.length&&selectQuestions){
    const selected=selectQuestions(approvedQuestions(approved));
    approved=approved.filter(row=>(selected[row[6]]||[]).some(item=>item.question===row[7]));
-   if(selection&&approved.length!==selection.length)throw fail(409,'公開済みの問題と重複しています');
+   if(selection&&!options.allowPartialAppend&&approved.length!==selection.length)throw fail(409,'公開済みの問題と重複しています');
    if(!approved.length)throw fail(409,'すべて公開済みの問題と重複しています');
   }
   const questions=approvedQuestions(approved);
@@ -856,15 +856,17 @@ async function managedPublication(body,options,preview,selectQuestions) {
    questionIds:Object.fromEntries(TYPES.map(type=>[type,approved.filter(row=>row[6]===type).map(row=>row[2])]))};
   if(pending.length){
    const marker=approved[0][16];
-   const match=/^pending:(\d+):(none|[a-f0-9]{40})$/.exec(marker);
+   const match=/^pending:(\d+):(none|[a-f0-9]{40})(:replace)?$/.exec(marker);
    if(!match||approved.some(row=>row[16]!==marker||row[10]!=='承認済'||row[11]!=='true'))
     throw fail(502,'公開保留データの形式を確認できません');
+   plan.mode=match[3]?'replace':'append';
    plan.expectedSha=match[2]==='none'?null:match[2];
    plan.operation=batchId+':'+match[1];
    plan.startedAt=approved[0][13];
    if(!preview&&expectedSha!==plan.expectedSha)throw fail(409,'保留中の公開先が一致しません');
   }else if(!preview){
-   const marker='pending:'+current+':'+(expectedSha||'none');
+   const marker='pending:'+current+':'+(expectedSha||'none')+(options.publicationMode==='replace'?':replace':'');
+   plan.mode=options.publicationMode||'append';
    const startedAt=new Date().toISOString();
    for(const row of approved){row[16]=marker;row[13]=startedAt;}
    await writeRows(request,batchId,current,rows);

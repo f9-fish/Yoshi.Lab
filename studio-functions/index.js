@@ -1,4 +1,5 @@
 'use strict';
+const {createHash}=require('node:crypto');
 const {onRequest}=require('firebase-functions/v2/https');
 const {defineSecret}=require('firebase-functions/params');
 const {initializeApp,getApps,applicationDefault}=require('firebase-admin/app');
@@ -110,13 +111,46 @@ async function currentContent(ref){
  if(!Array.isArray(parsed))throw fail(502,'公開教材のルート形式が不正です');
  return {sha:result.sha,content:parsed};
 }
+const questionCount=questions=>TYPES.reduce((sum,type)=>sum+(questions?.[type]?.length||0),0);
+function managedOptions(plan,previous,sha){
+ const selectedCount=questionCount(plan.questions),previousCount=questionCount(previous?.questions);
+ const addedCount=questionCount(additions(previous,plan.questions));
+ const uniqueCount=questionCount(additions(null,plan.questions));
+ const replaceBlocked=previous&&(previous.studioPublication||
+  Object.values(previous.questions).flat().some(item=>item?.studioQuestionId));
+ const choices={
+  append:{enabled:addedCount>0,afterCount:previousCount+addedCount},
+  replace:{enabled:Boolean(previous)&&!replaceBlocked&&uniqueCount===selectedCount,afterCount:selectedCount,
+   reason:replaceBlocked?'既存問題にはStudioの公開履歴が紐づいています。履歴を保全するため上書きできません。':
+    !previous?'上書きするStudio教材がありません。':uniqueCount!==selectedCount?'選択した問題に重複があります。':''},
+ };
+ for(const [mode,choice] of Object.entries(choices)){
+  if(choice.enabled)choice.token=createHash('sha256').update(JSON.stringify([
+   plan.batchId,plan.version,plan.questionIds,plan.questions,sha,mode,
+  ])).digest('hex');
+ }
+ return {selectedCount,previousCount,duplicateCount:selectedCount-addedCount,newCount:addedCount,choices};
+}
+
 async function publishManaged(body,options){
  const draft=await managedPublication(body,options,true);
  const existing=await currentContent();
  if(!draft.operation&&existing.sha!==body.expectedSha)
   throw fail(409,'公開データが変更されています。確認からやり直してください');
  const previous=existing.content.find(entry=>normalizedKey(entry)===normalizedKey(draft));
- const plan=await managedPublication(body,options,false,questions=>additions(previous,questions));
+ const mode=draft.mode||body.publicationMode||'append';
+ if(!['append','replace'].includes(mode)||(body.publicationMode!==undefined&&body.publicationMode!==mode))
+  throw fail(400,'公開方法を確認してください');
+ if(!draft.operation&&body.publicationMode!==undefined){
+  const choice=managedOptions(draft,previous,existing.sha).choices[mode];
+  if(!choice.enabled||choice.token!==body.previewToken)
+   throw fail(409,'公開対象を確認し直してください');
+ }
+ if(mode==='replace'&&(!draft.operation&&body.publicationMode!=='replace'||body.allowReplace!==true))
+  throw fail(409,'上書き公開の明示確認が必要です');
+ const publishOptions={...options,publicationMode:mode,allowPartialAppend:body.publicationMode==='append'};
+ const plan=await managedPublication(body,publishOptions,false,
+  questions=>mode==='replace'?questions:additions(previous,questions));
  const message='content: publish approved Studio batch '+plan.operation;
  const history=await gh('GET',undefined,'/commits?sha='+BRANCH+'&path='+FILE+'&per_page=100');
  if(!Array.isArray(history))throw fail(502,'GitHubの公開履歴を確認できません');
@@ -126,7 +160,8 @@ async function publishManaged(body,options){
   if(!/^[a-f0-9]{40}$/.test(commit||''))throw fail(502,'公開コミットを確認できません');
   const written=await currentContent(commit);
   const published=written.content.find(entry=>normalizedKey(entry)===normalizedKey(plan));
-  if(published?.studioPublication!==plan.operation||!containsQuestions(published,plan.questions))
+  if(published?.studioPublication!==plan.operation||!containsQuestions(published,plan.questions)||
+     (mode==='replace'&&questionCount(published.questions)!==questionCount(plan.questions)))
    throw fail(409,'公開履歴の内容が一致しません。管理者に確認してください');
  }else{
   const oldest=Date.parse(history.at(-1)?.commit?.committer?.date);
@@ -138,12 +173,12 @@ async function publishManaged(body,options){
    throw fail(409,'公開先が変化しました。公開保留の履歴を管理者に確認してください');
   const slot=latest.content.find(entry=>normalizedKey(entry)===normalizedKey(plan));
   const append=additions(slot,plan.questions);
-  if(TYPES.some(type=>append[type].length!==plan.questions[type].length))
+  if(mode==='append'&&TYPES.some(type=>append[type].length!==plan.questions[type].length))
    throw fail(409,'公開保留の問題が既存教材と重複しています。管理者に確認してください');
   const attributed=Object.fromEntries(TYPES.map(type=>[type,plan.questions[type].map((item,i)=>({
    ...item,studioQuestionId:plan.questionIds[type][i],
   }))]));
-  const entry={...slot,subject:plan.subject,id:slot?.id??plan.lesson,name:slot?.name??plan.part,questions:mergeQuestions(slot,attributed),
+  const entry={...slot,subject:plan.subject,id:slot?.id??plan.lesson,name:slot?.name??plan.part,questions:mode==='replace'?attributed:mergeQuestions(slot,attributed),
    publishedAt:new Date().toISOString(),studioPublication:plan.operation};
   const next=normalizeContent([...latest.content.filter(x=>normalizedKey(x)!==normalizedKey(plan)),entry]);
   const content=Buffer.from(JSON.stringify(next,null,2)+'\n','utf8').toString('base64');
@@ -485,10 +520,12 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    const existing=await currentContent();
    const previous=existing.content.find(x=>normalizedKey(x)===normalizedKey(plan));
    const added=plan.operation?plan.questions:additions(previous,plan.questions);
+   if(req.body.publicationOptions===true&&!plan.operation)
+    return json(res,200,{sha:existing.sha,slot:describeSlot(plan),...managedOptions(plan,previous,existing.sha)});
    if(options.manualQuestionIds&&Object.values(added).flat().length!==options.manualQuestionIds.length)
     throw fail(409,'公開済みの問題と重複しています');
    return json(res,200,{sha:plan.operation?plan.expectedSha:existing.sha,slot:describeSlot(plan),
-    pending:Boolean(plan.operation),replacing:false,appending: true,
+    pending:Boolean(plan.operation),replacing:plan.mode==='replace',appending:plan.mode!=='replace',
     previousCount:previous?TYPES.reduce((count,type)=>count+(previous.questions[type]?.length||0),0):0,
     newCount:TYPES.reduce((count,type)=>count+added[type].length,0)});
   }

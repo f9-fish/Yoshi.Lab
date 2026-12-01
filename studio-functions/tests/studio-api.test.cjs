@@ -23,7 +23,7 @@ function harness({uid='teacher-test',teacher=true,provider='google.com',verified
    },
   };
  };
- const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},warn(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='google-auth-library')return {OAuth2Client:class{
+ const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},warn(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='node:crypto')return require(name);if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='google-auth-library')return {OAuth2Client:class{
   async verifyIdToken(options){return {getPayload:()=>sheetIdentity?.(options)};}
  }};
  if(name==='firebase-admin/auth')return {getAuth:()=>({getUserByProviderUid:async(provider,sub)=>{
@@ -928,4 +928,79 @@ test('history bulk approval requires an authenticated teacher before reaching Sh
  assert.equal((await h.send(route,{},{auth:false})).code,401);
  assert.equal((await h.send(route,{})).code,403);
  assert.equal(h.calls.length,0);
+});
+
+test('publication options count overlaps, require the exact choice and only publish or replace eligible rows',async()=>{
+ const qm=require('../question-master.cjs');
+ const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'independent-sheet-id-123456789',
+  STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@sample-project.iam.gserviceaccount.com'};
+ const batchId='751fc4af-84a0-48b0-9981-79e998adf540';
+ const makeItem=question=>({question,answer:'答え',translation:'訳'});
+ const selected=Array.from({length:39},(_,i)=>i<25?makeItem('word '+i):makeItem('phrase '+i));
+ const initial=qm.prepareBatch({...input,batchId,questions:{
+  vocabulary:selected.slice(0,25),idiom:selected.slice(25),cloze:[],qa:[],trueFalse:[],discussion:[],
+ }},'teacher',new Date().toISOString());
+ const template=initial.rows.map(row=>{const copy=[...row];copy[10]='承認済';return copy;});
+ const ids=template.map(row=>row[2]);
+ const sha='a'.repeat(40),commit='b'.repeat(40);
+ const legacyOther={subject:'論表',id:input.lesson,name:input.part,questions:questions()};
+ const reply=(value,status=200)=>({ok:status===200,status,json:async()=>structuredClone(value)});
+ for(const scenario of ['append','replace','all-duplicate','no-duplicate','tracked','recover-replace']){
+  const history=[];
+  const original=scenario==='no-duplicate'?[makeItem('unrelated')]:
+   scenario==='all-duplicate'?selected.slice(0,25):[selected[0],makeItem('unrelated')];
+  const slot={subject:input.subject,id:input.lesson,name:input.part,questions:{
+   vocabulary:original,idiom:scenario==='all-duplicate'?selected.slice(25):[],cloze:[],qa:[],trueFalse:[],discussion:[],
+  }};
+  if(scenario==='tracked')slot.questions.vocabulary[0]={...slot.questions.vocabulary[0],studioQuestionId:'prior-source'};
+  let entries=[slot,legacyOther],rows=[qm.HEADER,...structuredClone(template),initial.sourceRow],puts=0,failFinish=scenario==='recover-replace';
+  const h=harness({masterConfig:config,masterResponse(url,opts){
+   if(url.includes('iamcredentials'))return reply({accessToken:'writer'});
+   if(url.includes('?fields='))return reply(sheetMetadata(batchId,'fixture'));
+   if(url.endsWith('/values:batchGetByDataFilter'))return reply(sheetValues(opts,rows));
+   const update=JSON.parse(opts.body).requests.find(request=>request.updateCells);
+   const changed=update.updateCells.rows.map(row=>row.values.map(value=>value.userEnteredValue.stringValue));
+   if(failFinish&&changed.some(row=>row[10]==='公開済')){failFinish=false;return reply({},503);}
+   rows=[rows[0],...changed,rows.at(-1)];return reply({});
+  },githubResponse(url,opts){
+   if(url.includes('/commits?'))return reply(history);
+   if(opts.method==='PUT'){
+    const body=JSON.parse(opts.body);assert.equal(body.sha,sha);puts++;
+    entries=JSON.parse(Buffer.from(body.content,'base64'));
+    history.push({sha:commit,commit:{message:body.message,committer:{date:new Date().toISOString()}}});
+    return reply({commit:{sha:commit}});
+   }
+   return reply({type:'file',encoding:'base64',sha:puts?'c'.repeat(40):sha,
+    content:Buffer.from(JSON.stringify(entries)).toString('base64')});
+  }});
+  const payload={batchId,version:1,questionIds:ids};
+  const preview=await h.send('preview',{...payload,publicationOptions:true});
+  assert.equal(preview.code,200,preview.data.error);
+  assert.equal(preview.data.selectedCount,39);
+  assert.equal(preview.data.duplicateCount,scenario==='no-duplicate'?0:scenario==='all-duplicate'?39:1);
+  assert.equal(preview.data.choices.replace.enabled,scenario!=='tracked');
+  assert.equal(preview.data.choices.append.enabled,scenario!=='all-duplicate');
+  if(['tracked','all-duplicate'].includes(scenario)){
+   const mode=scenario==='tracked'?'replace':'append';
+   assert.equal((await h.send('publish',{...payload,publicationMode:mode,expectedSha:sha,allowReplace:true})).code,409);
+   assert.equal(puts,0);continue;
+  }
+  const mode=['replace','recover-replace'].includes(scenario)?'replace':'append';
+  const submission={...payload,publicationMode:mode,previewToken:preview.data.choices[mode].token,
+   expectedSha:sha,allowReplace:mode==='replace'};
+  assert.equal((await h.send('publish',{...submission,previewToken:'invalid'})).code,409);
+  assert.equal((await h.send('publish',{...submission,expectedSha:'d'.repeat(40)})).code,409);
+  if(mode==='replace')assert.equal((await h.send('publish',{...submission,allowReplace:false})).code,409);
+  const result=await h.send('publish',submission);
+  assert.equal(result.code,scenario==='recover-replace'?502:200,result.data.error);
+  if(scenario==='recover-replace'){
+   const recovered=await h.send('publish',{batchId,version:2,expectedSha:sha,allowReplace:true});
+   assert.equal(recovered.code,200,recovered.data.error);
+  }
+  assert.equal(puts,1);
+  const target=entries.find(entry=>entry.subject===input.subject);
+  assert.equal(Object.values(target.questions).flat().length,preview.data.choices[mode].afterCount);
+  assert.deepEqual(entries.find(entry=>entry.subject==='論表'),legacyOther);
+  assert.equal(rows[1][10],scenario==='append'?'承認済':'公開済');
+ }
 });

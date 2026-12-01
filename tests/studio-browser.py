@@ -88,13 +88,20 @@ with sync_playwright() as p:
      assert bulk_fixture and payload['version']==1 and len(payload['questionIds'])==39
      r.fulfill(json={'version':2,'questionIds':payload['questionIds']})
     elif u.path=='/preview':
-     if bulk_fixture:assert len(r.request.post_data_json['questionIds'])==39
+     if bulk_fixture:
+      assert len(r.request.post_data_json['questionIds'])==39
+      r.fulfill(json={'slot':'英C Lesson 8 Part 2','selectedCount':39,'previousCount':2,'duplicateCount':1,'newCount':38,
+       'choices':{'append':{'enabled':True,'afterCount':40,'token':'append-token'},
+                  'replace':{'enabled':True,'afterCount':39,'token':'replace-token'}},'sha':'mock-sha'})
+      return
      r.fulfill(json={'slot':'英C / Lesson 8 / Part 2' if bulk_fixture else '英C / TEST / 1',
       'newCount':39 if bulk_fixture else 5,'previousCount':0,'replacing':False,'appending':bulk_fixture,'sha':'mock-sha'})
     elif u.path=='/publish':
      assert r.request.post_data_json['expectedSha']=='mock-sha'
      if bulk_fixture:
       assert len(r.request.post_data_json['questionIds'])==39 and r.request.post_data_json['version']==2
+      assert r.request.post_data_json['publicationMode']=='append'
+      assert r.request.post_data_json['previewToken']=='append-token'
       bulk_published=True
      r.fulfill(json={'url':'mock-commit','commit':'mock-commit'})
     else:raise AssertionError(u.path)
@@ -315,11 +322,19 @@ with sync_playwright() as p:
   bulk_page.get_by_role('button',name='一括承認',exact=True).click()
   bulk_page.get_by_text('39問を承認しました。',exact=False).wait_for()
   bulk_page.locator('.history-bulk').screenshot(path=f'/tmp/studio-149-bulk-{width}.png')
+  bulk_page.get_by_role('button',name='公開内容を確認',exact=True).click()
+  options=bulk_page.get_by_role('dialog',name='公開内容を確認')
+  assert '既存 2問 ／ 重複 1問 ／ 新規追加 38問' in options.inner_text()
+  assert options.get_by_role('radio',name='追加公開 ／ 公開後 40問').is_checked()
+  options.screenshot(path=f'/tmp/studio-152-publication-{width}.png')
+  options.get_by_role('radio',name='上書き公開 ／ 公開後 39問').check()
   bulk_page.once('dialog',lambda dialog:dialog.dismiss())
-  bulk_page.get_by_role('button',name='公開内容を確認',exact=True).click()
+  options.get_by_role('button',name='上書き内容を最終確認').click()
+  assert not bulk_published
+  options.get_by_role('button',name='キャンセル').click()
   bulk_page.get_by_text('公開を取り消しました。承認済みの下書きは保存されています。',exact=True).wait_for()
-  bulk_page.once('dialog',lambda dialog:dialog.accept())
   bulk_page.get_by_role('button',name='公開内容を確認',exact=True).click()
+  options.get_by_role('button',name='重複を除いて追加公開').click()
   bulk_page.get_by_text('GitHubに公開しました。コミット mock-commit').wait_for()
   assert bulk_page.locator('.history-state').inner_text()=='公開済 39問'
   assert not errors,errors
