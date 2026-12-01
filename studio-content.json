@@ -25,5 +25,247 @@
     },
     "publishedAt": "2026-12-01T08:23:38.281Z",
     "studioPublication": "617efe94-bbe9-440c-8db9-2b5f019bc285:9"
+  },
+  {
+    "subject": "英C",
+    "id": "8",
+    "name": "2",
+    "questions": {
+      "vocabulary": [
+        {
+          "question": "offer",
+          "answer": "～を提供する、申し出る",
+          "translation": "動詞で「（人に仕事など）を提供する、申し出る」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:1"
+        },
+        {
+          "question": "special effects",
+          "answer": "特殊効果",
+          "translation": "映画などで用いられる視覚的・音響的な「特殊効果（SFX）」のことです。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:2"
+        },
+        {
+          "question": "supervise",
+          "answer": "～を監督する、監修する",
+          "translation": "動詞で「（仕事や作品など）を監督する、監修する」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:3"
+        },
+        {
+          "question": "afterward",
+          "answer": "その後、のちに",
+          "translation": "副詞で「その後、あとで」という意味を表します。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:4"
+        },
+        {
+          "question": "independent",
+          "answer": "フリーランスの、独立した",
+          "translation": "形容詞で「（組織に属さず）フリーランスの、独立した」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:5"
+        },
+        {
+          "question": "finally",
+          "answer": "ついに、とうとう",
+          "translation": "副詞で「ついに、やっとのことで」という意味を表します。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:6"
+        },
+        {
+          "question": "chance",
+          "answer": "機会、チャンス",
+          "translation": "名詞で「機会、好機」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:7"
+        },
+        {
+          "question": "technique",
+          "answer": "技術、技法",
+          "translation": "名詞で「（専門的な）技術、技法」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:8"
+        },
+        {
+          "question": "evaluate",
+          "answer": "～を評価する",
+          "translation": "動詞で「～を評価する」という意味です。本文では受動態（was evaluated）で使われています。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:9"
+        },
+        {
+          "question": "nominate",
+          "answer": "～を指名する、ノミネートする",
+          "translation": "動詞で「（賞などに）～を候補として推薦する、ノミネートする」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:10"
+        },
+        {
+          "question": "industry",
+          "answer": "産業、業界",
+          "translation": "名詞で「産業、業界」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:11"
+        },
+        {
+          "question": "focus on",
+          "answer": "～に焦点を当てる、重点を置く",
+          "translation": "熟語で「～に集中する、重点を置く」という意味を表します。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:12"
+        },
+        {
+          "question": "pursue",
+          "answer": "～を追求する",
+          "translation": "動詞で「（夢や理想など）を追求する、追い求める」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:13"
+        },
+        {
+          "question": "ideal",
+          "answer": "理想",
+          "translation": "名詞で「理想」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:14"
+        },
+        {
+          "question": "achieve",
+          "answer": "～を達成する、成し遂げる",
+          "translation": "動詞で「～を達成する、成し遂げる」という意味です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:vocabulary:15"
+        }
+      ],
+      "cloze": [
+        {
+          "question": "In 1987, Dick visited Tokyo and (met) Kazu.",
+          "answer": "1987年、ディックは東京を訪れ、カズに会いました。",
+          "translation": "過去の出来事を表す動詞 meet の過去形 met が入ります。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:cloze:1"
+        },
+        {
+          "question": "He offered Kazu a job as a special effects (makeup) artist.",
+          "answer": "彼はカズに特殊メイクアップアーティストとしての仕事を提供しました。",
+          "translation": "「メイクアップ」を意味する名詞 makeup が入ります。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:cloze:2"
+        },
+        {
+          "question": "Afterward, Kazu worked at a makeup studio and then (became) an independent special effects makeup artist.",
+          "answer": "その後、カズはメイクスタジオで働き、独立した特殊メイクアップアーティストになりました。",
+          "translation": "「〜になった」を意味する動詞 become の過去形 became が入ります。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:cloze:3"
+        },
+        {
+          "question": "In 1995, Kazu finally got a chance to (work) on a Hollywood movie.",
+          "answer": "1995年、カズはついにハリウッド映画で働く機会を得ました。",
+          "translation": "不定詞（to + 動詞の原形）の直後に入る動詞の原形 work です。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:cloze:4"
+        },
+        {
+          "question": "His makeup technique (was) highly evaluated.",
+          "answer": "彼のメイク技術は高く評価されました。",
+          "translation": "受動態（be動詞 + 過去分詞）を作る過去形の be動詞 was が入ります。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:cloze:5"
+        },
+        {
+          "question": "Kazu wanted to be free to (pursue) his artistic ideals.",
+          "answer": "カズは自身の芸術的な理想を自由に追求したいと望んでいました。",
+          "translation": "「〜を追求する」という意味の動詞 pursue が入ります。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:cloze:6"
+        }
+      ],
+      "qa": [
+        {
+          "question": "Did Dick offer Kazu a job in 1987?",
+          "answer": "Yes, he did.",
+          "translation": "ディックは1987年にカズに仕事をオファーしましたか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:qa:1"
+        },
+        {
+          "question": "Was the job that Dick offered Kazu for a comedy movie?",
+          "answer": "No, it wasn't. It was for a Japanese horror movie.",
+          "translation": "ディックがカズにオファーした仕事はコメディ映画のためのものでしたか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:qa:2"
+        },
+        {
+          "question": "Did Kazu get a chance to work on Men in Black in 1995?",
+          "answer": "Yes, he did.",
+          "translation": "カズは1995年に『メン・イン・ブラック』で働く機会を得ましたか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:qa:3"
+        },
+        {
+          "question": "Was Kazu nominated for an Academy Award in 2006?",
+          "answer": "Yes, he was.",
+          "translation": "カズは2006年にアカデミー賞にノミネートされましたか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:qa:4"
+        },
+        {
+          "question": "Does the movie industry always focus on time and money?",
+          "answer": "Yes, it does.",
+          "translation": "映画産業は常に時間とお金を重視していますか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:qa:5"
+        },
+        {
+          "question": "Did Kazu move to the field of modern art in 2012?",
+          "answer": "Yes, he did.",
+          "translation": "カズは2012年に現代美術の分野へ転向しましたか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:qa:6"
+        }
+      ],
+      "trueFalse": [],
+      "discussion": [
+        {
+          "question": "When did Dick visit Tokyo and meet Kazu?",
+          "answer": "He visited Tokyo and met Kazu in 1987.",
+          "translation": "ディックが東京を訪れてカズに会ったのはいつですか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:discussion:1"
+        },
+        {
+          "question": "What job did Dick offer to Kazu?",
+          "answer": "He offered him a job as a special effects makeup artist for a Japanese horror movie.",
+          "translation": "ディックはカズにどのような仕事を提案しましたか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:discussion:2"
+        },
+        {
+          "question": "When did Kazu finally get a chance to work on a Hollywood movie?",
+          "answer": "He got a chance to work on a Hollywood movie in 1995.",
+          "translation": "カズが遂にハリウッド映画で働く機会を得たのはいつですか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:discussion:3"
+        },
+        {
+          "question": "Which Hollywood movie did Kazu work on in 1995?",
+          "answer": "He worked on Men in Black.",
+          "translation": "1995年にカズが参加したハリウッド映画は何ですか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:discussion:4"
+        },
+        {
+          "question": "Why did Kazu decide to leave Hollywood and move to the field of modern art?",
+          "answer": "Because the movie industry always focuses on time and money, and he wanted to be free to pursue his artistic ideals.",
+          "translation": "なぜカズはハリウッドを離れ、現代アートの分野へ移ることを決意したのですか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:discussion:5"
+        },
+        {
+          "question": "When did Kazu move to the field of modern art?",
+          "answer": "He moved to the field of modern art in 2012.",
+          "translation": "カズが現代アートの分野に移ったのはいつですか。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:discussion:6"
+        }
+      ],
+      "idiom": [
+        {
+          "question": "work at",
+          "answer": "～で働く",
+          "translation": "特定の職場や場所で働くことを意味する表現。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:idiom:2"
+        },
+        {
+          "question": "work on",
+          "answer": "～に取り組む、～の制作に携わる",
+          "translation": "プロジェクトや作品などの制作・作業に従事すること。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:idiom:3"
+        },
+        {
+          "question": "beyond what ...",
+          "answer": "…したこと[もの]を超えて",
+          "translation": "関係代名詞whatを用いて「～した範囲を超えて」を表す表現。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:idiom:5"
+        },
+        {
+          "question": "move to",
+          "answer": "～（の分野・場所）へ移る",
+          "translation": "別の活動分野や場所へ移動・移行すること。",
+          "studioQuestionId": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:idiom:6"
+        }
+      ]
+    },
+    "publishedAt": "2026-12-01T16:06:20.112Z",
+    "studioPublication": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:2"
   }
 ]
