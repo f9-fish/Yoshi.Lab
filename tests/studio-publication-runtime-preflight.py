@@ -198,6 +198,15 @@ class PublicationPreflight(unittest.TestCase):
                     p.main()
                 self.assertEqual(error.exception.code,2)
 
+    def test_sheet_protection_recovery_only_changes_question_master_source(self):
+        p = preflight
+        release = p.SHEET_PROTECTION
+        p.verify_staged_main(release.after,release)
+        files = (*p.question.FILES,*release.common)
+        before = p.runtime.source_at(release.before,files)
+        after = p.runtime.source_at(release.after,files)
+        self.assertEqual(p.plan_update(zip_bytes(before),before,after,release)[1],['question-master.cjs'])
+
     def test_owner_rollout_pins_source_and_requires_auth_only_configuration_before_writes(self):
         p = preflight
         p.verify_staged_main(p.SHEET_OWNER.after,p.SHEET_OWNER)
