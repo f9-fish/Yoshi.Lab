@@ -116,4 +116,57 @@ with sync_playwright() as p:
    try:request.abort()
    except Exception:pass
   page.wait_for_timeout(50);context.close();print('PASS',width,'legacy cloze/vocabulary/Logic navigation with stalled QA catalog')
+ for width in [390,1366]:
+  server({'op':'reset'});contexts=[];pages=[]
+  qa={'question':'Did the train arrive?','answer':'Yes, it did.','translation':'列車は到着しました。'}
+  open_qa={'question':'How would you get to school?','answer':'I would take the train.','translation':'解答例の訳'}
+  published=[{'subject':'論表','id':'9','name':'2','publishedAt':'2026-11-29T00:00:00Z','questions':{'qa':[qa,qa],'discussion':[open_qa]}},
+             {'subject':'論表','id':'9','name':'3','questions':{'qa':[qa]}}]
+  for uid in ['A','B']:
+   context=browser.new_context(viewport={'width':width,'height':950})
+   page=context.new_page()
+   def studio_route(r,base=routes(uid)):
+    if urlparse(r.request.url).path=='/studio-content.json':
+     r.fulfill(json=published)
+    else:base(r)
+   page.route('**/*',studio_route)
+   page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible')
+   contexts.append(context);pages.append(page)
+  A,B=pages
+  A.locator('#stepChoices button').filter(has_text='論表').click()
+  for label,count in [('クローズド',1),('オープン',1),('両方',2)]:
+   button=A.locator('#stepChoices button').filter(has_text=f'公開済みQ&A（{label}）')
+   button.locator('small').get_by_text(f'{count}問',exact=True).wait_for()
+  A.locator('#stepChoices button').filter(has_text='公開済みQ&A（両方）').click()
+  A.locator('#stepChoices button').filter(has_text='Lesson 9').click()
+  assert A.locator('#stepChoices button').filter(has_text='Part 3').count()==0
+  A.locator('#stepChoices button').filter(has_text='Part 2').click()
+  A.locator('#stepChoices button').filter(has_text='無制限').click()
+  A.locator('#waiting').wait_for(state='visible')
+  B.locator('#joinCode').fill(A.locator('#roomCode').inner_text());B.locator('#join').click()
+  A.locator('#rotationOptions button').filter(has_text='1問ずつ交代する').click()
+  A.locator('#briefing').wait_for(state='visible')
+  assert '論表 / Lesson 9 / Part 2' in A.locator('#briefingSummary').inner_text()
+  A.locator('#startPair').click()
+  B.locator('#game').wait_for(state='visible')
+  assert A.locator('#english').inner_text()==qa['question']
+  assert B.locator('#english').inner_text()=='Answer the question'
+  B.locator('#qaHintRequest').click()
+  A.wait_for_function('document.getElementById("pairHintText").textContent.includes("お願い")')
+  A.locator('#pairHintButton').click()
+  B.locator('#english').get_by_text(qa['question'],exact=True).wait_for()
+  assert B.locator('#qaModel').is_hidden()
+  A.locator('#qaAnswerOpen').click()
+  A.locator('#qaModel').get_by_text(qa['answer'],exact=True).wait_for()
+  A.locator('#correct').click()
+  B.locator('#qaModel').get_by_text(qa['answer'],exact=True).wait_for()
+  A.locator('#next').click()
+  B.locator('#english').get_by_text(open_qa['question'],exact=True).wait_for()
+  assert A.locator('#qaModel').is_hidden()
+  B.locator('#qaAnswerOpen').click()
+  B.locator('#qaModel').get_by_text(open_qa['answer'],exact=True).wait_for()
+  for page in pages:assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  B.screenshot(path=f'/tmp/pair-studio-qa-{width}.png',full_page=True)
+  for context in contexts:context.close()
+  print('PASS',width,'Studio filter, unpublished exclusion, both QA types, hint, model answer and role rotation',flush=True)
  browser.close()
