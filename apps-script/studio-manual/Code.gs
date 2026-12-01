@@ -1,7 +1,8 @@
 /** Deploy from an administrator-controlled Editor add-on project. */
 function onOpen() {
   SpreadsheetApp.getUi().createAddonMenu()
-    .addItem('このタブに入力欄を準備', 'prepareStudioManual')
+    .addItem('G〜J列の追記位置を確認', 'prepareStudioInline')
+    .addItem('U〜X入力欄を準備（既存方式）', 'prepareStudioManual')
     .addItem('選択行を下書きに取り込む', 'importStudioManual')
     .addItem('選択行の保存内容を承認', 'approveStudioManual')
     .addItem('選択行の公開内容を確認', 'publishStudioManual')
@@ -41,20 +42,25 @@ function studioManualAction_(operation) {
       ui.alert('同じタブのU2:X101に入力してください。分類は vocabulary、idiom、cloze、qa、discussion または trueFalse です。');
       return;
     }
-    if (!active || active.getNumRows() !== 1 || active.getColumn() < 21 || active.getLastColumn() > 24)
-      throw new Error('U〜X列で操作する問題の行を1つ選んでください');
+    const inline = active && active.getColumn() >= 7 && active.getLastColumn() <= 10;
+    const legacy = active && active.getNumRows() === 1 && active.getColumn() >= 21 && active.getLastColumn() <= 24;
+    if (!inline && !legacy) throw new Error('G〜J列の対象行か、既存のU〜X列の1行を選んでください');
     input.rowNumber = active.getRow();
-    const item = studioManualRequest_('inspect', input);
-    const details = [item.subject, item.lesson, item.part, item.question, item.answer, item.translation, item.status].join('\n');
+    if (inline) input.rowCount = active.getNumRows();
+    const route = inline ? 'inline-' : '';
+    const item = studioManualRequest_(route + 'inspect', input);
+    const questions = inline ? item.items : [item];
+    const details = [item.subject, item.lesson, item.part,
+      ...questions.map(q => [q.question, q.answer, q.translation, q.status].join(' / '))].join('\n');
     input.fingerprint = item.fingerprint;
     if (operation === 'publish') {
-      const preview = studioManualRequest_('preview', input);
+      const preview = studioManualRequest_(route + 'preview', input);
       input.expectedSha = preview.sha;
     }
     const labels = { import: '下書きに取り込む', approve: '承認する', publish: '生徒向け教材へ公開する' };
     if (ui.alert(labels[operation], details, ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
-    const result = studioManualRequest_(operation, input);
-    ui.alert(operation === 'publish' ? '公開しました。コミット ' + result.commit : '処理を完了しました。');
+    const result = studioManualRequest_(route + operation, input);
+    ui.alert(operation === 'publish' ? '公開しました。コミット ' + result.commit : inline && operation === 'import' ? '取り込みました。承認・公開には表に追加された自作問題のG〜J列を選択してください。' : '処理を完了しました。');
   } catch (error) {
     ui.alert(error.message);
   }
@@ -80,6 +86,17 @@ function checkStudioManualOwner() {
     const result = studioManualRequest_('auth-check', {});
     ui.alert(result.authorized && !result.writesEnabled ? '本人の認証に成功しました。書き込みは無効です。' :
       '本人の認証に成功しました。書き込みは有効です。');
+  } catch (error) {
+    ui.alert(error.message);
+  }
+}
+
+function prepareStudioInline() {
+  const ui = SpreadsheetApp.getUi();
+  try {
+    const book = SpreadsheetApp.getActiveSpreadsheet();
+    const result = studioManualRequest_('inline-prepare', {spreadsheetId: book.getId(), sheetId: book.getActiveSheet().getSheetId()});
+    ui.alert('原本と本文を保護しました。シート所有者は G' + result.firstInputRow + ':J' + result.firstInputRow + ' から追記できます。');
   } catch (error) {
     ui.alert(error.message);
   }

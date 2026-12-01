@@ -11,7 +11,7 @@ const {
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
 
 const {createGenerationQuota}=require('./generation-quota.cjs');
-const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion}=require('./question-master.cjs');
+const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions}=require('./question-master.cjs');
 
 if(!getApps().length)initializeApp({databaseURL:'https://yoshi-lab-db3eb-default-rtdb.firebaseio.com'});
 const geminiKey=defineSecret('STUDIO_GEMINI_API_KEY');
@@ -77,7 +77,7 @@ async function authorizedSpreadsheet(req){
  }catch{throw fail(401,'登録済みの教員Googleアカウントで認証してください')}
  if(user.uid!==ownerUid||user.disabled||(await getDatabase().ref('teacherUids/'+user.uid).get()).val()!==true)
   throw fail(403,'教員権限がありません');
- return user;
+ return {...user,spreadsheetIdentityEmail:identity.email};
 }
 function limited(req,action){
  const n=Number(req.headers['content-length']||0);
@@ -396,7 +396,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
  try{
   const action=String(req.path||'').replace(/^\/+|\/+$/g,'');
   limited(req,action);
-  const manual=/^question-master\/manual\/(auth-check|prepare|inspect|import|approve|preview|publish)$/.exec(action);
+  const manual=/^question-master\/manual\/(auth-check|(?:inline-)?(?:prepare|inspect|import|approve|preview|publish))$/.exec(action);
   const user=manual?await authorizedSpreadsheet(req):await authorized(req);
   const pilotUid=process.env.STUDIO_QUESTION_MASTER_PILOT_TEACHER_UID;
   const readOnly=process.env.STUDIO_QUESTION_MASTER_CONNECTION_ONLY==='true';
@@ -420,13 +420,16 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    if(manual[1]==='auth-check')return json(res,200,{authorized:true,writesEnabled:process.env.STUDIO_SHEETS_SCRIPT_WRITE_ENABLED==='true'});
    if(process.env.STUDIO_SHEETS_SCRIPT_WRITE_ENABLED!=='true')throw fail(503,'自作問題の書き込みは無効です');
    if(!shared||pilotUid)throw fail(503,'問題マスターの共有公開設定を確認してください');
-   const operation=manual[1];
+   const inline=manual[1].startsWith('inline-');
+   const operation=inline?manual[1].slice(7):manual[1];
    const options={config:process.env,fetcher:fetch,
     getRuntimeToken:async()=> (await applicationDefault().getAccessToken()).access_token};
-   const item=await manualSheetQuestion(req.body,user.uid,options,operation);
+   if(inline)options.editorEmail=user.spreadsheetIdentityEmail;
+   const item=await (inline?inlineManualQuestions:manualSheetQuestion)(req.body,user.uid,options,operation);
    if(operation!=='preview'&&operation!=='publish')return json(res,200,item);
    const payload={batchId:item.batchId,version:item.version,expectedSha:req.body.expectedSha};
-   options.manualQuestionId=item.questionId;
+   if(inline)options.manualQuestionIds=item.items.map(row=>row.id);
+   else options.manualQuestionId=item.questionId;
    if(operation==='publish'){
     await enforceQuota(user.uid,'publish');
     return json(res,200,await publishManaged(payload,options));
@@ -435,7 +438,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    const existing=await currentContent();
    const previous=existing.content.find(entry=>normalizedKey(entry)===normalizedKey(plan));
    const added=plan.operation?plan.questions:additions(previous,plan.questions);
-   if(!Object.values(added).some(items=>items.length))throw fail(409,'同じ問題が公開済みです');
+   if((inline&&Object.values(added).flat().length!==item.items.length)||!Object.values(added).some(items=>items.length))throw fail(409,'同じ問題が公開済みです');
    return json(res,200,{...item,sha:plan.operation?plan.expectedSha:existing.sha});
   }
   if(editing||withdrawing||action==='question-master/save'||action==='question-master/search'||action==='question-master/update'||action==='question-master/check'){

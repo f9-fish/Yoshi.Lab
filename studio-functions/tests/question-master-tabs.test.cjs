@@ -268,7 +268,8 @@ test('same-tab manual import validates the selected snapshot, appends one draft 
    dataFilters:[filter],valueRange:{values:filter.gridRange.startColumnIndex===20?[cells]:stored},
   }))});
   writes++;
-  const [guard,update]=body.requests;
+  const [guard]=body.requests;
+  const update=body.requests.find(req=>req.updateCells);
   assert.ok(guard.createDeveloperMetadata);
   const rows=update.updateCells.rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue));
   stored=update.updateCells.range?[master.HEADER,...rows]:[master.HEADER,...rows,stored.at(-1)];
@@ -371,4 +372,89 @@ test('manual preparation recognizes Sheets zero starts, resumes partial state, a
   }
   assert.equal(ownerReads,state==='verified-owner'?2:['other-editor','owner-lookup-denied'].includes(state)?1:0);
  }
+});
+
+test('inline bulk import preserves raw rows, formulas are rejected, and approval targets selected manual IDs',async()=>{
+ const batchId=ids[0],sheetId=master.numericId(batchId),writer='writer@example-project.iam.gserviceaccount.com';
+ const owner='owner@example.org';
+ const initial=master.prepareBatch(batch(batchId),'teacher','2026-11-29T00:00:00Z');
+ initial.rows[0][10]='承認済';
+ const prefix=[master.HEADER,...initial.rows,initial.sourceRow];
+ const rawRow=(name,answer)=>['','','','','','','vocabulary',name,answer,'訳'];
+ let rows=[...prefix,rawRow('library','図書館'),rawRow('museum','博物館')];
+ let writes=0,injectConcurrentInput=false,capacity=101;
+ const versionLocks=new Set();
+ const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'mock-private-master-12345',STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:writer};
+ const response=(data,status=200)=>Response.json(data,{status});
+ const protection={protectedRangeId:1,description:'Yoshi.Lab 問題マスター管理領域',
+  range:{sheetId},warningOnly:false,requestingUserCanEdit:true,editors:{users:[writer,owner]},
+  unprotectedRanges:[{sheetId,startRowIndex:1,endRowIndex:101,startColumnIndex:20,endColumnIndex:24}]};
+ const options={config,editorEmail:owner,getRuntimeToken:async()=>'fixture',async fetcher(url,opts){
+  if(url.includes('iamcredentials'))return response({accessToken:'fixture-writer'});
+  if(url.includes('/drive/v3/files/'))return response({id:config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID,
+   mimeType:'application/vnd.google-apps.spreadsheet',owners:[{emailAddress:owner}]});
+  const info={sheetId,title:'英C_Lesson9_Part3',gridProperties:{rowCount:capacity,columnCount:24}};
+  if(url.includes('?fields='))return response({sheets:[{properties:info,protectedRanges:[protection]}]});
+  const body=JSON.parse(opts.body);
+  if(url.endsWith('/values:batchGetByDataFilter'))return response({valueRanges:body.dataFilters.map(filter=>({
+   dataFilters:[filter],valueRange:{values:rows},
+  }))});
+  const lock=body.requests.find(req=>req.createDeveloperMetadata)?.createDeveloperMetadata.developerMetadata.metadataId;
+  if(lock!==undefined&&versionLocks.has(lock))return response({},409);
+  if(lock!==undefined)versionLocks.add(lock);
+  writes++;
+  for(const req of body.requests){
+   if(req.appendDimension)capacity+=req.appendDimension.length;
+   if(req.insertRange){
+    const {startRowIndex,endRowIndex,endColumnIndex}=req.insertRange.range;
+    assert.equal(endColumnIndex,20);
+    if(injectConcurrentInput){rows.push(rawRow('late','後から入力'));injectConcurrentInput=false;}
+    rows.splice(startRowIndex,0,...Array.from({length:endRowIndex-startRowIndex},()=>[]));
+   }
+   if(req.updateCells){
+    const {start,range,data}= {start:req.updateCells.start,range:req.updateCells.range,data:req.updateCells.rows};
+    const index=start?.rowIndex??range.startRowIndex;
+    rows.splice(index,(range?.endRowIndex??index+data.length)-index,
+     ...data.map(row=>row.values.map(cell=>cell.userEnteredValue.stringValue)));
+   }
+  }
+  return response({});
+ }};
+ const target={spreadsheetId:config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID,sheetId};
+ const select={...target,rowNumber:prefix.length+1,rowCount:2};
+ const call=(operation,body=select,opts=options)=>master.inlineManualQuestions(body,'teacher',opts,operation);
+ assert.equal((await call('prepare',target)).firstInputRow,select.rowNumber);
+ await assert.rejects(call('inspect',select,{...options,editorEmail:'other@example.org'}),error=>error.status===403);
+ const initialPreview=await call('inspect');
+ assert.deepEqual(initialPreview.items.map(item=>item.status),['未取込','未取込']);
+ rows[prefix.length][8]='=1+1';
+ await assert.rejects(call('import',{...select,fingerprint:initialPreview.fingerprint}),/全行/);
+ rows[prefix.length][8]='changed';
+ await assert.rejects(call('import',{...select,fingerprint:initialPreview.fingerprint}),/版が変わりました/);
+ rows[prefix.length][8]='図書館';
+ injectConcurrentInput=true;
+ await call('import',{...select,fingerprint:initialPreview.fingerprint});
+ const canonical=master.managedBatch(rows,sheetId);
+ assert.deepEqual(canonical.at(-1),initial.sourceRow);
+ assert.deepEqual(rows.slice(-3).map(row=>row[7]),['library','museum','late']);
+ assert.equal(writes,2); // One capacity extension, one atomic import.
+ const addedRows={...select,rowNumber:prefix.length}; // The source stayed intact and now follows the new items.
+ const review=await call('inspect',addedRows);
+ assert.equal(review.items.length,2);
+ assert.ok(review.items.every(item=>item.status==='要確認'));
+ await call('approve',{...addedRows,fingerprint:review.fingerprint});
+ const approved=await call('inspect',addedRows);
+ const plan=await master.managedPublication(approved,{...options,manualQuestionIds:approved.items.map(item=>item.id)},true);
+ assert.deepEqual(plan.questions.vocabulary.map(item=>item.question),['library','museum']);
+ const shifted={...select,rowNumber:select.rowNumber+2};
+ const retry=await call('inspect',shifted);
+ await call('import',{...shifted,fingerprint:retry.fingerprint});
+ assert.equal(writes,3); // Retrying the draft input did not write another batch.
+ const publication=await master.managedPublication({...approved,expectedSha:'a'.repeat(40)},
+  {...options,manualQuestionIds:approved.items.map(item=>item.id)},false);
+ await publication.finish('b'.repeat(40));
+ const final=master.managedBatch(rows,sheetId);
+ assert.equal(final[0][10],'承認済');
+ assert.equal(final.find(row=>row[7]==='library')[10],'公開済');
+ assert.equal(final.find(row=>row[7]==='museum')[10],'公開済');
 });
