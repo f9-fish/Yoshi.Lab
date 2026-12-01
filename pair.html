@@ -447,21 +447,29 @@ const partLabel=s=>/^part\b/i.test(String(s))?s:'Part '+s;
 const normPart=x=>String(x??'').trim().replace(/^part\s*/i,'').trim();
 const normLesson=x=>String(x??'').trim().replace(/^lesson\s*/i,'').trim();
 const sortNatural=(a,b)=>String(a).localeCompare(String(b),'ja',{numeric:true,sensitivity:'base'});
+const vocabWord=row=>String((Array.isArray(row)?row[0]:row?.word)??'');
+const vocabKey=row=>vocabWord(row).normalize('NFKC').trim().toLowerCase().replace(/[‘’]/g,"'").replace(/\s+/g,' ');
 const catalog=()=>{
   const entries=new Map();
-  for(const [source,list] of [['text',groups],['vocab',vocabulary]])for(const g of list){
+  for(const [source,list] of [['text',groups],['vocab',vocabulary],['studioVocab',studioVocabulary]])for(const g of list){
     const subject=String(g.subject??'').trim(),id=normLesson(g.id),name=normPart(g.name);
     if(!subject||!id||!name)continue;
     const key=JSON.stringify([subject,id,name]);
     if(!entries.has(key))entries.set(key,{subject,id,name,text:[],vocab:[]});
     const entry=entries.get(key);
     if(source==='text')entry.text.push(...(g.cards||[]));
-    else entry.vocab.push(...(g.words||g.cards||[]));
+    else if(source==='studioVocab'){
+      const seen=new Set(entry.vocab.map(vocabKey));
+      for(const word of g.words){
+        const key=vocabKey(word);
+        if(!seen.has(key)){entry.vocab.push(word);seen.add(key);}
+      }
+    }else entry.vocab.push(...(g.words||g.cards||[]));
   }
   return [...entries.values()];
 };
-const vocabCards=entry=>(entry?.vocab||[]).map(w=>Array.isArray(w)?[String(w[0]??''),String(w[1]??'')]:[String(w.word??''),String(w.meaning??'')]).filter(c=>c[0]&&c[1]);
-let tfRows=[],studioTFRows=[],tfState='loading';
+const vocabCards=entry=>(entry?.vocab||[]).map(w=>[vocabWord(w),String((Array.isArray(w)?w[1]:w?.meaning)??'')]).filter(c=>c[0]&&c[1]);
+let tfRows=[],studioTFRows=[],studioVocabulary=[],tfState='loading';
 const tfEntries=()=>YoshiPairReadingTF.entries([...tfRows,...studioTFRows]);
 let selection={subject:'',lesson:'',part:'',mode:'',duration:0},step=0;
 const steps=['科目を選ぼう','学習内容を選ぼう','Lessonを選ぼう','Partを選ぼう','制限時間を選ぼう'];
@@ -543,6 +551,7 @@ async function loadTFCatalog(){
 async function loadStudioQACatalog(){
  try{
   const data=await YoshiPairStudioQA.load();
+  studioVocabulary=YoshiStudioPractice.collect(data).filter(group=>group.words.length);
   studioTFRows=YoshiPairReadingTF.fromStudio(data);
   if(studioQAAvailable())studioQAEntries=Object.fromEntries(Object.keys(YoshiPairStudioQA.modes).map(mode=>[mode,YoshiPairStudioQA.entries(data,mode)]));
   studioQAState='ready';
@@ -554,7 +563,7 @@ async function loadQACatalog(){
  try{const response=await fetch('./pair_text_qa_catalog.json',{cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('catalog');qaCatalog=window.YoshiPairQA.catalog(await response.json());if(!$('lobby').classList.contains('hidden')&&(step===0||step===1))renderStep();}
  catch{qaCatalog=[];}finally{clearTimeout(timer);}
 }
-async function init(){
+async function init(studioReady){
  try{
    const resume=qaResume();await setPersistence(auth,resume?browserSessionPersistence:inMemoryPersistence);
    if(resume&&auth.authStateReady)await auth.authStateReady();
@@ -572,6 +581,7 @@ async function init(){
    else msg('単語データが未登録です。本文のみ利用できます。');
    if(rr.ok){const data=await rr.json();if(Array.isArray(data))groups.push(...data)}
    if(rv.ok){const data=await rv.json();if(Array.isArray(data))vocabulary.push(...data)}
+   await studioReady;
    renderStep();show('lobby',true);msg('接続準備OK。科目を選ぶか、参加コードを入力してね。');
    if(resume&&window.YoshiPairQA.available())try{const v=await window.YoshiPairQA.call(app,{action:'get',code:resume});qaWatch(v);}catch(error){if(['not-found','permission-denied'].some(value=>String(error?.code||'').endsWith(value)))qaRemember('');msg('前の本文Q&Aに戻れませんでした。通信を確認して再読み込みするか、コードを確認してください。');}
  }catch(e){err(e)}
@@ -909,7 +919,7 @@ $('next').onclick=nextQuestion;
 localTimer=setInterval(updateTimer,300);
 $('cancel').onclick=()=>{if(room?.mode==='textQA')qaRemember('');location.href='./pair.html';};
 $('back').onclick=()=>{if(room?.mode==='textQA')qaRemember('');location.href='./index.html?view=subjects';};
-void loadQACatalog();void loadStudioQACatalog();void loadTFCatalog();init();
+void loadQACatalog();void loadTFCatalog();void init(loadStudioQACatalog());
 </script><div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire">🔥</div><div class="streak-count">5 STREAK</div><div class="streak-praise">連続正解！</div></div></div>
 <script id="yoshi-v13-time-background-script">
 /* Device-local time; refresh on visibility/focus and at each minute boundary. */
