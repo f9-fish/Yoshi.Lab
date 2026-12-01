@@ -196,6 +196,7 @@ test('separate save atomically stores all ten generated questions and verifies r
     throw Error('response lost after commit');
    }
    if(url.includes('?fields='))return {ok:true,json:async()=>cells?sheetMetadata(batchId,'任意の改名済みタブ'):{sheets:[]}};
+   if(url.includes('/values:batchGet?'))return {ok:true,json:async()=>({valueRanges:[{values:cells}]})};
    assert.ok(url.endsWith('/values:batchGetByDataFilter'));
    return {ok:true,json:async()=>sheetValues(opts,cells)};
   }});
