@@ -32,6 +32,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9
 .history-choice>input{width:auto;margin:.8rem 0 0;accent-color:#75b5ff}
 .history-choice>.history-question{flex:1;min-width:0;margin:0}
 .history-category-select{margin:9px 0 2px}
+.publish-choice{display:flex;align-items:center;flex-wrap:wrap;padding:8px 0}.publish-choice input{width:auto}.publish-choice small{flex-basis:100%;font-weight:400}
 </style></head>
 <body><main><header><div><strong>Yoshi.Lab / TEACHER</strong><h1>✨ AI教材スタジオ</h1></div><a href="./teacher.html">教員ダッシュボードへ</a></header>
 <div class="studio-intro"><p class="muted">英文から問題を作り、内容を確認してから生徒向けに公開します。</p></div>
@@ -135,6 +136,50 @@ function setStep(step){
   else part.removeAttribute('aria-current');
  }
 }
+function choosePublication(preview,trigger){
+ if(!preview.choices){
+  if(!preview.newCount)return Promise.resolve(null);
+  const description=preview.replacing?'対象の既存Studio教材を置き換えます。':'既存教材に追加します。';
+  return Promise.resolve(confirm('公開先：'+preview.slot+'\n公開する問題：'+preview.newCount+'問\n'+description+'\n公開しますか？')?
+   {expectedSha:preview.sha,allowReplace:Boolean(preview.replacing)}:null);
+ }
+ const dialog=document.createElement('dialog'),title=document.createElement('h3'),summary=document.createElement('p');
+ title.textContent='公開内容を確認';dialog.setAttribute('aria-label',title.textContent);
+ summary.textContent=preview.slot+' ／ 選択 '+preview.selectedCount+'問 ／ 既存 '+preview.previousCount+
+  '問 ／ 重複 '+preview.duplicateCount+'問 ／ 新規追加 '+preview.newCount+'問';
+ const methods=document.createElement('fieldset'),legend=document.createElement('legend');
+ legend.textContent='公開方法';methods.append(legend);
+ let mode='append',approved=null;
+ const actions=document.createElement('div'),cancel=document.createElement('button'),apply=document.createElement('button');
+ actions.className='actions';cancel.type=apply.type='button';cancel.textContent='キャンセル';apply.className='primary';
+ const warning=document.createElement('p');warning.className='help';
+ for(const [key,label] of [['append','追加公開'],['replace','上書き公開']]){
+  const choice=preview.choices[key],row=document.createElement('label'),radio=document.createElement('input');
+  row.className='publish-choice';radio.type='radio';radio.name='studio-publication';radio.checked=key==='append';
+  radio.disabled=key==='replace'&&!choice.enabled;
+  row.append(radio,label+' ／ 公開後 '+choice.afterCount+'問');
+  if(choice.reason){const note=document.createElement('small');note.textContent=choice.reason;row.append(note);}
+  radio.onchange=()=>{mode=key;refresh();};methods.append(row);
+ }
+ function refresh(){
+  const replace=mode==='replace';
+  apply.disabled=!preview.choices[mode].enabled;
+  apply.textContent=replace?'上書き内容を最終確認':'重複を除いて追加公開';
+  warning.textContent=replace?'対象のStudio教材 '+preview.previousCount+'問を選択した '+preview.selectedCount+'問に置き換えます。':
+   preview.newCount?'重複した問題は追加せず、共有下書きに残します。':'追加できる新しい問題がありません。';
+ }
+ cancel.onclick=()=>dialog.close();
+ apply.onclick=()=>{
+  if(!preview.choices[mode].enabled)return;
+  if(mode==='replace'&&!confirm(preview.slot+' の既存Studio教材 '+preview.previousCount+'問を上書きしますか？'))return;
+  approved={expectedSha:preview.sha,publicationMode:mode,previewToken:preview.choices[mode].token,allowReplace:mode==='replace'};
+  dialog.close();
+ };
+ actions.append(cancel,apply);dialog.append(title,summary,methods,warning,actions);document.body.append(dialog);
+ refresh();dialog.showModal();cancel.focus();
+ return new Promise(resolve=>dialog.addEventListener('close',()=>{dialog.remove();trigger?.focus();resolve(approved);},{once:true}));
+}
+
 function historyBulk(batch,serial,repaint,afterPublish){
  const eligible=batch.items.filter(item=>['要確認','承認済'].includes(item.status)&&!item.pending);
  if(batch.pending||!eligible.length)return null;
@@ -196,15 +241,15 @@ function historyBulk(batch,serial,repaint,afterPublish){
   const questionIds=[...selected],payload={batchId:batch.batchId,version:batch.version,questionIds};
   let submitted=false;
   try{
-   const preview=await api('preview',payload);
+   const preview=await api('preview',{...payload,publicationOptions:true});
    if(serial!==authSerial)return;
-   if(preview.newCount!==questionIds.length)throw Error('公開件数が選択と一致しません。履歴を再検索してください');
-   const description=preview.appending?'既存教材に追加します。':preview.replacing?'既存のAI教材を置き換えます。':'新しい教材として公開します。';
-   if(!confirm('公開先：'+preview.slot+'\n公開する問題：'+preview.newCount+'問\n'+description+'\n公開しますか？')){
-    status.textContent='公開を取り消しました。承認済みの下書きは保存されています。';return;
-   }
+   if((preview.selectedCount??preview.newCount)!==questionIds.length)
+    throw Error('公開件数が選択と一致しません。履歴を再検索してください');
+   const confirmation=await choosePublication(preview,publish);
+   if(serial!==authSerial)return;
+   if(!confirmation){status.textContent='公開を取り消しました。承認済みの下書きは保存されています。';return;}
    submitted=true;
-   const result=await api('publish',{...payload,expectedSha:preview.sha,allowReplace:preview.replacing&&!preview.pending});
+   const result=await api('publish',{...payload,...confirmation});
    if(serial===authSerial)await afterPublish(result);
   }catch(error){
    if(serial===authSerial){
@@ -455,13 +500,11 @@ async function loadHistory(next) {
      publish.disabled=true;
      try{
       const payload={batchId:batch.batchId,version:batch.version};
-      const preview=await api('preview',payload);
+      const preview=await api('preview',{...payload,publicationOptions:true});
       if(serial!==authSerial)return;
-      if(!preview.newCount){status.textContent='追加できる新しい問題がありません';return;}
-      const description=preview.pending?'保留中の公開を再確認します。':
-       (preview.appending?'既存教材を保持して新しい問題を追加します。':preview.replacing?'既存のAI教材を置き換えます。':'新規のAI教材を公開します。');
-      if(!confirm(preview.slot+' / 承認・採用済み '+preview.newCount+'問。'+description))return;
-      const result=await api('publish',{...payload,expectedSha:preview.sha,allowReplace:preview.replacing&&!preview.pending});
+      const confirmation=await choosePublication(preview,publish);
+      if(!confirmation||serial!==authSerial)return;
+      const result=await api('publish',{...payload,...confirmation});
       if(serial===authSerial){await loadHistory(false);status.textContent='GitHubに公開しました。コミット '+result.commit;}
      }catch(error){
       if(serial===authSerial){await loadHistory(false);status.textContent=error.message;}
@@ -757,17 +800,17 @@ $('publish').addEventListener('click',async()=>{
    payload={batchId:sharedBatchId,version:review.version,questionIds:approved.questionIds};
   }
   status.textContent='公開内容を照合しています…';
-  const preview=await api('preview',payload);
+  const preview=await api('preview',{...payload,publicationOptions:true});
   if(serial!==authSerial)return;
-  if(!preview.newCount){status.textContent='追加できる新しい問題がありません';return;}
-  const description=preview.appending?'既存教材を保持して新しい問題を追加します。':
-   preview.replacing?'既存のAI教材 '+preview.previousCount+'問を置き換えます。':'新規のAI教材として追加します。';
-  if(!confirm('公開先：'+preview.slot+'\n採用：'+preview.newCount+'問\n'+description+'\n公開しますか？')){
+  if(!preview.newCount&&!preview.choices){status.textContent='追加できる新しい問題がありません';return;}
+  const confirmation=await choosePublication(preview,$('publish'));
+  if(serial!==authSerial)return;
+  if(!confirmation){
    status.textContent=review?'承認済みの下書きを保存しました。公開は取り消しました。':'公開を取り消しました';
    return;
   }
   try{
-   const result=await api('publish',{...payload,expectedSha:preview.sha});
+   const result=await api('publish',{...payload,...confirmation});
    if(serial!==authSerial)return;
    if(review){
     sharedReview=null;
