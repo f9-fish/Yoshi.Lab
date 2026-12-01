@@ -38,14 +38,14 @@ with sync_playwright() as p:
    ctx=browser.new_context(viewport={'width':width,'height':950});page=ctx.new_page();page.route('**/*',routes(uid));page.on('pageerror',lambda e:errors.append(str(e)));page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');contexts.append(ctx);pages.append(page)
   A,B=pages
   A.locator('#stepChoices button').filter(has_text='英C').click();A.wait_for_function("!document.querySelector('[data-kind=tf]').disabled")
-  assert A.locator('#stepChoices button').count()==4
+  assert A.locator('#stepChoices button[data-kind=qa], #stepChoices button[data-kind=tf]').count()==4
   assert 'linear-gradient' in A.locator('[data-kind=tf]').evaluate('el=>getComputedStyle(el).backgroundImage')
   assert A.evaluate('document.documentElement.scrollWidth<=innerWidth');A.screenshot(path=f'/tmp/pair-menu-{width}.png',full_page=True)
   A.locator('[data-kind=tf]').click();A.locator('#stepChoices button').filter(has_text='Lesson 8').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='無制限').click();A.locator('#waiting').wait_for(state='visible');code=A.locator('#roomCode').inner_text();assert re.fullmatch(r'[1-9]\d{5}',code)
   # Guest sees a later empty catalog, yet joins the host's frozen question set.
   resynced=True;B.reload();B.locator('#lobby').wait_for(state='visible');B.locator('#stepChoices button').filter(has_text='英C').click();B.wait_for_function("document.querySelector('[data-kind=tf]').disabled")
   B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible')
-  A.locator('#rotationOptions button').filter(has_text={'half':'半分で交代する','one':'1問ずつ交代する','two':'2問ずつ交代する'}[rotation]).click();A.locator('#briefing').wait_for(state='visible');assert '本文正誤問題' in A.locator('#briefingSummary').inner_text();A.locator('#startPair').click()
+  A.locator('#rotationOptions button').filter(has_text={'half':'半分で交代する','one':'1問ずつ交代する','two':'2問ずつ交代する'}[rotation]).click();A.locator('#briefing').wait_for(state='visible');assert 'True or False' in A.locator('#briefingSummary').inner_text();A.locator('#startPair').click()
   for i,q in enumerate(questions):
    is_a=(i//(1 if rotation=='one' else 2 if rotation=='two' else (len(questions)+1)//2))%2==0
    asker=A if is_a else B;answerer=B if is_a else A
@@ -66,6 +66,6 @@ with sync_playwright() as p:
   def failing(r):
    if urlparse(r.request.url).path=='/extension_questions.json':r.fulfill(body=payload,content_type='application/json');return
    base(r)
-  page.route('**/*',failing);page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');page.locator('#stepChoices button').filter(has_text='英C').click();assert page.locator('[data-kind=cloze]').is_enabled();assert page.locator('[data-kind=vocab]').is_enabled();assert page.locator('[data-kind=tf]').is_disabled();page.locator('#stepBack').click();page.locator('#stepChoices button').filter(has_text='論表').click();assert page.locator('[data-kind=tf]').count()==0;ctx.close()
+  page.route('**/*',failing);page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');page.locator('#stepChoices button').filter(has_text='英C').click();assert page.locator('[data-kind=cloze]').is_enabled();assert page.locator('[data-kind=vocab]').is_enabled();assert page.locator('[data-kind=tf]').is_disabled();page.locator('#stepBack').click();page.locator('#stepChoices button').filter(has_text='論表').click();assert page.locator('[data-kind=tf]').is_disabled();ctx.close()
  print('PASS empty/invalid TF data preserves cloze, vocabulary and Logic navigation',flush=True)
  browser.close()

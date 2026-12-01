@@ -2,7 +2,7 @@
 (function(root){
  'use strict';
  const studio=typeof module==='object'?require('./studio-practice.js'):root.YoshiStudioPractice;
- const modes={open:'本文Q&A（記述）',closed:'本文Q&A（Yes / No）',both:'本文Q&A（ミックス）'};
+ const modes={open:'オープンクエスチョン',closed:'クローズドクエスチョン',both:'両方'};
  const questionKey=question=>question.normalize('NFKC').trim().toLowerCase().replace(/[‘’]/g,"'").replace(/\s+/g,' ');
  function combine(legacy,studioRows){
   const seen=new Set();

@@ -37,8 +37,8 @@ with sync_playwright() as p:
   for uid in ['A','B']:
    context=browser.new_context(viewport={'width':width,'height':950});page=context.new_page();page.route('**/*',routes(uid));page.on('pageerror',lambda e:errors.append(str(e)));page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');contexts.append(context);pages.append(page)
   A,B=pages
-  B.locator('#stepChoices button').filter(has_text='論表').click();assert B.locator('#stepChoices button').filter(has_text='本文Q&A（記述）').is_disabled();B.locator('#stepBack').click()
-  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('本文Q&A（記述）',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='無制限').click();A.locator('#waiting').wait_for(state='visible')
+  B.locator('#stepChoices button').filter(has_text='論表').click();assert B.locator('#stepChoices button').filter(has_text='オープンクエスチョン').is_disabled();B.locator('#stepBack').click()
+  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('オープンクエスチョン',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='無制限').click();A.locator('#waiting').wait_for(state='visible')
   code=A.locator('#roomCode').inner_text();assert re.fullmatch(r'0\d{5}',code)
   B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible');B.locator('#rotationSetup').wait_for(state='visible');assert B.locator('#rotationOptions button').count()==0
   A.locator('#rotationOptions button').filter(has_text={'half':'半分で交代する','one':'1問ずつ交代する','two':'2問ずつ交代する'}[rotation]).click();A.locator('#briefing').wait_for(state='visible');A.locator('#startPair').click();B.locator('#game').wait_for(state='visible')
@@ -70,7 +70,7 @@ with sync_playwright() as p:
    assert page.locator('#back').inner_text()=='Home'
    page.locator('#back').click();page.wait_for_url('**/index.html?view=subjects')
    page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');assert page.locator('#qaExit').is_hidden()
-  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('本文Q&A（記述）',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='10秒' if width==320 else '無制限').click();A.locator('#waiting').wait_for(state='visible')
+  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('オープンクエスチョン',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='10秒' if width==320 else '無制限').click();A.locator('#waiting').wait_for(state='visible')
   code=A.locator('#roomCode').inner_text();B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible');A.locator('#rotationOptions button').filter(has_text='1問ずつ交代する').click();A.locator('#briefing').wait_for(state='visible');A.locator('#startPair').click()
   for page in pages:
    page.locator('#game').wait_for(state='visible');page.locator('#qaExit').wait_for(state='visible')
@@ -105,11 +105,11 @@ with sync_playwright() as p:
    if path=='/pair-qa-config.js':r.fulfill(body='window.YoshiPairQAConfig={enabled:false,backend:"spark"};',content_type='text/javascript');return
    base(r)
   page.route('**/*',stalled);page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible',timeout=3000)
-  page.locator('#stepChoices button').filter(has_text='英C').click();assert page.locator('#stepChoices button').filter(has_text='本文Q&A（記述）').is_disabled();assert page.locator('#qaExit').is_hidden()
+  page.locator('#stepChoices button').filter(has_text='英C').click();assert page.locator('#stepChoices button').filter(has_text='オープンクエスチョン').is_disabled();assert page.locator('#qaExit').is_hidden()
   for label in ['本文穴埋め','単語チェック']:
    page.locator('#stepChoices button').filter(has_text=label).click();page.locator('#stepChoices button').first.click();page.locator('#stepChoices button:enabled').first.click();assert page.locator('#stepTitle').inner_text()=='制限時間を選ぼう'
    for _ in range(3):page.locator('#stepBack').click()
-  page.locator('#stepBack').click();page.locator('#stepChoices button').filter(has_text='論表').click();assert page.locator('#stepChoices button').filter(has_text='本文Q&A').count()==0
+  page.locator('#stepBack').click();page.locator('#stepChoices button').filter(has_text='論表').click();assert page.locator('#stepChoices button').filter(has_text='オープンクエスチョン').is_disabled()
   page.locator('#stepChoices button').filter(has_text='本文穴埋め').click();page.locator('#stepChoices button').first.click();assert page.locator('#stepTitle').inner_text()=='制限時間を選ぼう'
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   for request in held:
@@ -134,10 +134,11 @@ with sync_playwright() as p:
    contexts.append(context);pages.append(page)
   A,B=pages
   A.locator('#stepChoices button').filter(has_text='論表').click()
-  for label in ['記述','Yes / No','ミックス']:
-   A.get_by_text(f'本文Q&A（{label}）',exact=True).wait_for()
+  formats=A.locator('#stepChoices button[data-kind=qa], #stepChoices button[data-kind=tf]')
+  assert formats.locator('.pair-menu-title').all_text_contents()==['オープンクエスチョン','クローズドクエスチョン','両方','True or False']
+  assert formats.locator('small').all_text_contents()==['文章で答える','Yes Noで答える','オープン＋クローズド','正誤を答える']
   assert A.locator('#stepChoices').get_by_text('公開済み',exact=False).count()==0
-  A.get_by_text('本文Q&A（ミックス）',exact=True).click()
+  A.get_by_text('両方',exact=True).click()
   A.locator('#stepChoices button').filter(has_text='Lesson 9').click()
   assert A.locator('#stepChoices button').filter(has_text='Part 3').count()==0
   A.locator('#stepChoices button').filter(has_text='Part 2').click()
@@ -182,7 +183,7 @@ with sync_playwright() as p:
  base_route=routes('A');resynced=False
  page.route('**/*',overlap_route);page.goto('https://local.test/pair.html')
  page.locator('#stepChoices button').filter(has_text='英C').click()
- page.get_by_text('本文Q&A（記述）',exact=True).click()
+ page.get_by_text('オープンクエスチョン',exact=True).click()
  page.get_by_text('Lesson 7',exact=True).click()
  part=page.locator('#stepChoices button').filter(has_text='Part 1')
  assert part.count()==1
