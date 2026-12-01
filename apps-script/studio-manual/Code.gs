@@ -42,9 +42,13 @@ function studioManualAction_(operation) {
       ui.alert('同じタブのU2:X101に入力してください。分類は vocabulary、idiom、cloze、qa、discussion または trueFalse です。');
       return;
     }
-    const inline = active && active.getColumn() >= 7 && active.getLastColumn() <= 10;
+    const selected = book.getActiveRangeList();
+    if (selected && selected.getRanges().length !== 1)
+      throw new Error('連続した行を1つの範囲として選んでください');
+    const wholeRows = active && active.getColumn() === 1 && active.getLastColumn() === sheet.getMaxColumns();
+    const inline = wholeRows || (active && active.getColumn() >= 7 && active.getLastColumn() <= 10);
     const legacy = active && active.getNumRows() === 1 && active.getColumn() >= 21 && active.getLastColumn() <= 24;
-    if (!inline && !legacy) throw new Error('G〜J列の対象行か、既存のU〜X列の1行を選んでください');
+    if (!inline && !legacy) throw new Error('行番号、G〜J列の対象行、または既存のU〜X列の1行を選んでください');
     input.rowNumber = active.getRow();
     if (inline) input.rowCount = active.getNumRows();
     const route = inline ? 'inline-' : '';
@@ -60,7 +64,7 @@ function studioManualAction_(operation) {
     const labels = { import: '下書きに取り込む', approve: '承認する', publish: '生徒向け教材へ公開する' };
     if (ui.alert(labels[operation], details, ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
     const result = studioManualRequest_(route + operation, input);
-    ui.alert(operation === 'publish' ? '公開しました。コミット ' + result.commit : inline && operation === 'import' ? '取り込みました。承認・公開には表に追加された自作問題のG〜J列を選択してください。' : '処理を完了しました。');
+    ui.alert(operation === 'publish' ? '公開しました。コミット ' + result.commit : inline && operation === 'import' ? '取り込みました。承認・公開には表に追加された自作問題の行番号またはG〜J列を選択してください。' : '処理を完了しました。');
   } catch (error) {
     ui.alert(error.message);
   }
