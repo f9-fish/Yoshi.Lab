@@ -102,7 +102,11 @@ SHEET_INLINE = Release(142, SHEET_DRIVE_OWNER.after, '5725573375ea2408a55d8eca62
 SHEET_REVIEW = Release(146, SHEET_INLINE.after, 'c5f7f293611a058c7efacb20c2a39146936b8419',
                        frozenset({'index.js','question-master.cjs'}), ('teacher-studio.html',),
                        common=SHEET_MANUAL.common, model=SHEET_MANUAL.model, label='sheet-review')
-SHEET_ADDON_RELEASES = (SHEET_MANUAL, SHEET_OWNER, SHEET_PROTECTION, SHEET_DRIVE_OWNER, SHEET_INLINE, SHEET_REVIEW)
+SHEET_HISTORY_READONLY = Release(146, SHEET_REVIEW.after, '8c7e4bb02d030462870cfe41d0347a3041b17e37',
+                                 frozenset({'question-master.cjs'}), common=SHEET_MANUAL.common,
+                                 model=SHEET_MANUAL.model, label='sheet-history-readonly')
+SHEET_ADDON_RELEASES = (SHEET_MANUAL, SHEET_OWNER, SHEET_PROTECTION, SHEET_DRIVE_OWNER, SHEET_INLINE, SHEET_REVIEW,
+                        SHEET_HISTORY_READONLY)
 STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136, *SHEET_ADDON_RELEASES)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
@@ -261,6 +265,7 @@ def main():
     release_arg.add_argument('--sheet-drive-owner',action='store_true')
     release_arg.add_argument('--sheet-inline',action='store_true')
     release_arg.add_argument('--sheet-review',action='store_true')
+    release_arg.add_argument('--sheet-history-readonly',action='store_true')
     parser.add_argument('--owner-uid')
     parser.add_argument('--before-merge',action='store_true',help='本人限定更新のマージ前読み取り専用照合')
     parser.add_argument('--allow-script-writes',action='store_true')
@@ -273,7 +278,7 @@ def main():
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = next((candidate for selected,candidate in (
-        (args.sheet_review,SHEET_REVIEW),(args.sheet_inline,SHEET_INLINE),(args.sheet_drive_owner,SHEET_DRIVE_OWNER),(args.sheet_protection,SHEET_PROTECTION),(args.sheet_owner,SHEET_OWNER),(args.sheet_manual,SHEET_MANUAL),(args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
+        (args.sheet_history_readonly,SHEET_HISTORY_READONLY),(args.sheet_review,SHEET_REVIEW),(args.sheet_inline,SHEET_INLINE),(args.sheet_drive_owner,SHEET_DRIVE_OWNER),(args.sheet_protection,SHEET_PROTECTION),(args.sheet_owner,SHEET_OWNER),(args.sheet_manual,SHEET_MANUAL),(args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
     ) if selected),RELEASES[args.pr])
     audience_change = args.enable_script_audience is not None or args.disable_script_audience
     if audience_change and (release not in (SHEET_MANUAL,SHEET_OWNER) or args.phase!='check'):
@@ -285,7 +290,7 @@ def main():
     if args.owner_uid or args.allow_script_writes or (release==SHEET_OWNER and args.enable_script_audience):
         if release!=SHEET_OWNER or not args.enable_script_audience or not re.fullmatch(r'[\w-]{1,128}',args.owner_uid or ''):
             parser.error('本人限定の有効化には --sheet-owner と --owner-uid が必要です')
-    if args.before_merge and (release not in (SHEET_OWNER,SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE) or args.phase!='check' or
+    if args.before_merge and (release not in (SHEET_OWNER,SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_HISTORY_READONLY) or args.phase!='check' or
                               audience_change or args.apply_approved is not None):
         parser.error('--before-merge は本人限定更新の読み取り専用照合に限ります')
     receipt_path = args.receipt or Path(f'studio-{release.target}-before.json')
@@ -295,7 +300,7 @@ def main():
     staged = release in STAGED_RELEASES
     if args.before_merge:
         verify_staged_main(main_commit,{SHEET_OWNER:SHEET_MANUAL,SHEET_PROTECTION:SHEET_OWNER,
-                                       SHEET_DRIVE_OWNER:SHEET_PROTECTION,SHEET_INLINE:SHEET_DRIVE_OWNER}[release])
+                                       SHEET_DRIVE_OWNER:SHEET_PROTECTION,SHEET_INLINE:SHEET_DRIVE_OWNER,SHEET_HISTORY_READONLY:SHEET_REVIEW}[release])
         head = studio.command('git','rev-parse','HEAD').decode().strip()
         verify_staged_main(head,release)
     elif staged:
@@ -347,7 +352,7 @@ def main():
                 expected_environment = projected['function']['environmentVariables']
         elif (changes or args.phase=='rollback') and any(current):
             raise studio.Stop('ソース更新前に手動公開の認証設定を無効にしてください')
-    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW):
+    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY):
         current,_ = owner_settings(before,None,None,False)
         audience_enabled = bool(current[0])
     if args.phase == 'rollback':
@@ -368,7 +373,7 @@ def main():
             'environmentChanges':[key for key in (SHEET_AUDIENCE,SHEET_OWNER_UID,SHEET_WRITES)
                 if expected_environment is not None and expected_environment.get(key)!=before['function'].get('environmentVariables',{}).get(key)]}
             if release in SHEET_ADDON_RELEASES else {}),
-        **({'editorAddonWritesEnabled':current[2]=='true'} if release in (SHEET_OWNER,SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW) else {}),
+        **({'editorAddonWritesEnabled':current[2]=='true'} if release in (SHEET_OWNER,SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY) else {}),
         **({'reviewedSourceCommit':release.after,'reviewedPhase2Commit':PHASE2_MERGE} if staged else {}),
         **({'generationDrainRequired':bool(changes),'runInvokerPublic':info['runInvokerPublic'],
             'invokerIamDisabled':info['invokerIamDisabled']} if release==PR116 else {}),

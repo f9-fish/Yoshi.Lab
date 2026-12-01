@@ -234,6 +234,15 @@ class PublicationPreflight(unittest.TestCase):
         after = p.runtime.source_at(release.after,files)
         self.assertEqual(set(p.plan_update(zip_bytes(before),before,after,release)[1]),{'index.js','question-master.cjs'})
 
+    def test_history_readonly_only_replaces_question_master_on_the_review_runtime(self):
+        p = preflight
+        release = p.SHEET_HISTORY_READONLY
+        p.verify_staged_main(release.after,release)
+        files = (*p.question.FILES,*release.common)
+        before = p.runtime.source_at(release.before,files)
+        after = p.runtime.source_at(release.after,files)
+        self.assertEqual(p.plan_update(zip_bytes(before),before,after,release)[1],['question-master.cjs'])
+
     def test_owner_rollout_pins_source_and_requires_auth_only_configuration_before_writes(self):
         p = preflight
         p.verify_staged_main(p.SHEET_OWNER.after,p.SHEET_OWNER)

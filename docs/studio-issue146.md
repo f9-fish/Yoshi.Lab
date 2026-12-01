@@ -29,3 +29,19 @@ gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.serv
 ```
 
 公開試験は別途承認後に行います。切り戻しは `rollback --sheet-review --receipt "$HOME/studio-sheet-review-before.json"` でまず照合します。既存シートと公開教材は切り戻しで変更されません。
+
+## 追補 403と読み取り専用スコープ
+
+`studioapi-00025-bij` の実測は `values:batchGetByDataFilter` でHTTP 403 / `PERMISSION_DENIED`。接続確認が使うメタデータGETは成功しています。Google Sheets v4の公式Discovery定義では `values.batchGetByDataFilter` と `getByDataFilter` が `spreadsheets.readonly` を許容せず、`values.batchGet` と `values.get` は許容しています。旧履歴が要求したOAuthスコープとメソッドの不一致を確認できました。本番の旧ログにはErrorInfoの内訳がないため、Googleがそのリクエストで返した詳細コードは未採取です。[公式Discovery定義](https://github.com/googleapis/google-api-go-client/blob/main/sheets/v4/sheets-api.json) · [values.batchGet](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/batchGet)
+
+修正後はリストのタブ名をA1として安全に引用し、読み取り専用の `values.batchGet` で取得します。結果を固定シートIDに対応づけ、管理ヘッダーと `numericId(batchId)` を検証します。400/404のみ単独GETで切り分け、403はエラーとして返します。スコープ不足・API無効・IAM拒否など許可リスト内の理由だけをログに追加します。書き込みが必要な経路は既存のID指定APIを維持します。
+
+レビュー用ブランチで、承認前の読み取り専用照合を行えます。
+
+```sh
+python3 scripts/studio-publication-runtime-preflight.py --sheet-history-readonly --before-merge
+```
+
+レビュー済みコミットを履歴に残してマージした後は最新mainを取得し、`--before-merge` を外します。稼働ソースが `pre-sheet-history-readonly`、対象が `question-master.cjs` だけの場合に限り、承認後に改めて取得した照合値を `--apply-approved`、復旧レシートを `--receipt "$HOME/studio-sheet-history-readonly-before.json"` に渡します。IAM・Secret・環境変数は更新しません。切り戻しは同じレシートを使い、`rollback --sheet-history-readonly` で読み取り専用照合してから承認します。
+
+実稼働確認は、履歴検索で対象バッチを取得できること、既存の保護タブとG〜J入力行がある場合にも原本の問題件数が一致することを確認します。上のログ照会の表示項目に `jsonPayload.method,jsonPayload.scopeReason` を追加すると、残る403を分類できます。
