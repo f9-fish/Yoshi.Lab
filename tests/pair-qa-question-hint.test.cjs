@@ -10,6 +10,18 @@ function fixture(rows=shipped.filter(q=>q.part==='1')){
  const start=async()=>{await clients.a.call({action:'create',lesson:'7',part:'1',duration:0,version:server.version(rows)});await call('b','join');await call('a','rotation',{rotation:'one'});await call('a','start');};
  return {call,start,store,reads};
 }
+test('Spark shows only the current asker the model answer before grading, including after a role swap',async()=>{
+ const rows=shipped.filter(q=>q.lesson==='7'&&q.part==='1').slice(0,2),f=fixture(rows);
+ await f.start();
+ assert.equal((await f.call('a','get')).modelAnswer,rows[0].modelAnswer);
+ assert.equal((await f.call('b','get')).modelAnswer,undefined);
+ await f.call('a','answer-open');await f.call('a','grade',{ok:true});
+ assert.equal((await f.call('b','get')).modelAnswer,rows[0].modelAnswer);
+ await f.call('a','next');
+ const second={index:1};
+ assert.equal((await f.call('b','get',second)).modelAnswer,rows[1].modelAnswer);
+ assert.equal((await f.call('a','get',second)).modelAnswer,undefined);
+});
 test('QA question hint: request alone hides question; asker reveals only question, without spreadsheet hints',async()=>{
  const f=fixture();await f.start();let v=await f.call('b','get');assert.equal(v.question,undefined);await f.call('b','hint-request');v=await f.call('b','get');assert.equal(v.question,undefined);assert.equal(v.hintRequested,true);await assert.rejects(f.call('b','hint-next'));await f.call('a','hint-next');v=await f.call('b','get');assert.equal(v.question,shipped[0].question);assert.equal(v.hints.length,0);assert.equal(v.hasNextHint,false);for(const key of ['modelAnswer','acceptedAnswers','explanation'])assert.equal(v[key],undefined);assert.equal(f.reads.some(r=>r.uid==='b'&&r.path.includes('/questions/')),false);await assert.rejects(f.call('a','hint-next'));assert.equal(Object.keys(f.store.pairQaSpark.hints['012345']['0']).length,1);
  await f.call('a','answer-open');await f.call('a','grade',{ok:true});await f.call('a','next');v=await f.call('a','get');assert.equal(v.question,undefined);assert.equal(v.hints.length,0);assert.equal(v.asker,'B');
