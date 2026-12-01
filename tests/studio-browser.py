@@ -10,7 +10,7 @@ with sync_playwright() as p:
  for width in [390,1366]:
   context=browser.new_context(viewport={'width':width,'height':900});page=context.new_page();calls=[];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   shared=False; publication_fixture=False; saved=[]; retry_ids=[]
-  recovery_payloads=None; failures=[]; review_fixture=False
+  recovery_payloads=None; failures=[]; review_fixture=False; mixed_fixture=False
   def route(r):
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
@@ -50,6 +50,15 @@ with sync_playwright() as p:
      assert not payload['items'][1]['accepted']
      r.fulfill(json={'version':2,'questionIds':[item['id'] for item in payload['items'] if item['accepted']]})
     elif u.path=='/question-master/search':
+     if mixed_fixture:
+      items=[{'id':f'q-{i}','type':'vocabulary' if i<20 else 'qa',
+       'question':f'Fixture question {i}', 'answer':'Example answer', 'translation':'訳',
+       'status':['要確認','承認済','公開済'][i%3],'accepted':True,
+       'pending':i in (1,2),'withdrawing':i==2,'version':1} for i in range(39)]
+      r.fulfill(json={'batches':[{'batchId':'mixed','subject':'英C','lesson':'Lesson 8','part':'2',
+       'createdAt':'2026-11-30T16:10:00Z','items':items,'pending':True,'version':1}],
+       'unavailableTabs':1,'nextCursor':'id:10'})
+      return
      batch=saved[0]
      r.fulfill(json={'batches':[{'batchId':batch['batchId'],'subject':'英C','lesson':'TEST','part':'1',
        'createdAt':'2026-11-26T15:00:00Z','version':1,'items':[{'id':'mock-id','type':'vocabulary','status':'公開済' if publication_fixture else '要確認',
@@ -94,6 +103,7 @@ with sync_playwright() as p:
   assert page.locator('#editor').is_hidden()
   page.evaluate('window.YoshiAccount.login()');page.locator('#editor').wait_for(state='visible')
   assert page.locator('#countTotal').inner_text()=='合計 10 問'
+  page.screenshot(path=f'/tmp/studio-149-start-{width}.png',full_page=False)
   page.locator('#categoryCounts input').first.fill('0')
   assert page.locator('#countTotal').inner_text()=='合計 8 問'
   for category in page.locator('#categoryCounts input').all():category.fill('20')
@@ -101,6 +111,7 @@ with sync_playwright() as p:
   page.locator('#resetCounts').click()
   assert page.locator('#countTotal').inner_text()=='合計 10 問'
   page.wait_for_function("document.getElementById('generationQuota').textContent.includes('成功枠 10 / 10')")
+  page.get_by_text('接続の確認',exact=True).click()
   page.locator('#checkMaster').click()
   page.wait_for_function("document.getElementById('masterCheckStatus').textContent.includes('10列')")
   assert calls==['/textbook-master/check']
@@ -119,7 +130,7 @@ with sync_playwright() as p:
   assert calls==['/textbook-master','/textbook-master']
   page.evaluate("document.getElementById('generate').click();document.getElementById('generate').click()")
   page.locator('.question').first.wait_for();assert calls==['/textbook-master','/textbook-master','/generate'];assert page.locator('.category').count()==5
-  page.locator('.question textarea').first.fill('Edited ocean');page.locator('#save').click();page.reload();page.wait_for_function('!!window.YoshiAccount');page.evaluate('window.YoshiAccount.login()');page.locator('#restore').click()
+  page.locator('.question textarea').first.fill('Edited ocean');page.get_by_text('この端末の下書き',exact=True).click();page.locator('#save').click();page.reload();page.wait_for_function('!!window.YoshiAccount');page.evaluate('window.YoshiAccount.login()');page.get_by_text('この端末の下書き',exact=True).click();page.locator('#restore').click()
   page.locator('.question').first.wait_for();assert page.locator('.question textarea').first.input_value()=='Edited ocean'
   def cancel(dialog):dialog.dismiss()
   page.on('dialog',cancel);page.locator('#publish').click();page.wait_for_function("document.getElementById('publishStatus').textContent==='公開を取り消しました'");assert calls==['/textbook-master','/textbook-master','/generate','/preview']
@@ -152,6 +163,7 @@ with sync_playwright() as p:
    tab.locator('#editor').wait_for(state='visible')
    return ctx,tab
   source_context,source_page=teacher_context()
+  source_page.get_by_text('問題マスターの接続確認',exact=True).click()
   source_page.locator('#checkQuestionMaster').click()
   source_page.wait_for_function("document.getElementById('questionMasterConnection').textContent.includes('確認しました')")
   source_page.locator('#lesson').fill('TEST');source_page.locator('#source').fill('We protect the ocean.')
@@ -169,6 +181,7 @@ with sync_playwright() as p:
   history_page.get_by_text('単語 / 要確認 / ocean').click()
   assert history_page.get_by_role('button',name='保存済みの内容を承認').is_visible()
   assert not errors,errors
+  history_page.get_by_text('詳細操作｜シートで編集して取り込む',exact=True).click()
   history_page.get_by_role('button',name='シート編集タブを準備').click()
   assert history_page.get_by_role('link',name='Google Sheetsで編集タブを開く').get_attribute('href').endswith('#gid=123')
   history_page.get_by_role('button',name='シート編集の取込を確認').click()
@@ -182,8 +195,9 @@ with sync_playwright() as p:
   history_page.get_by_text('シート編集を取り込みました。変更した問題は要確認です').wait_for()
   publication_fixture=True
   history_page.get_by_role('button',name='履歴を検索').click()
-  history_page.locator('#historyResults > details > summary').click()
-  history_page.get_by_text('単語 / 公開済 / ocean').click()
+  history_page.wait_for_function("document.querySelector('.history-question summary')?.textContent.includes('公開済')")
+  published_summary=history_page.get_by_text('単語 / 公開済 / ocean')
+  if not published_summary.locator('..').evaluate('(el)=>el.open'):published_summary.click()
   history_page.once('dialog',lambda confirm:confirm.dismiss())
   history_page.get_by_role('button',name='取り下げ内容を確認').click()
   history_page.wait_for_function("!Array.from(document.querySelectorAll('button')).find(x=>x.textContent==='取り下げ内容を確認').disabled")
@@ -247,11 +261,29 @@ with sync_playwright() as p:
    confirmations.append(dialog.message)
    dialog.accept()
   review_page.on('dialog',confirm_review)
+  assert review_page.locator('#workflow [aria-current="step"]').get_attribute('data-step')=='2'
+  review_page.locator('#review').screenshot(path=f'/tmp/studio-149-review-{width}.png')
   review_page.locator('#publish').click()
   review_page.get_by_text('GitHubに公開しました。コミット mock-commit').wait_for()
   assert calls[before_review:]==['/generate','/question-master/save','/question-master/review','/preview','/publish']
   assert len(confirmations)==2
   assert not errors,errors
   review_context.close()
+  mixed_fixture=True
+  mixed_context,mixed_page=teacher_context()
+  mixed_page.get_by_role('button',name='履歴を検索').click()
+  mixed_page.get_by_text('英C Lesson 8 Part 2',exact=True).click()
+  assert '取得 39問' in mixed_page.locator('.history-meta').inner_text()
+  assert '12/1' in mixed_page.locator('.history-meta').inner_text()
+  assert mixed_page.locator('.history-state').count()==5
+  assert mixed_page.locator('.history-category').count()==2
+  assert mixed_page.locator('.history-question').count()==39
+  assert '取得できなかったタブ 1件' in mixed_page.locator('#historyStatus').inner_text()
+  assert mixed_page.locator('#historyNext').is_visible()
+  assert not mixed_page.get_by_role('button',name='保存済みの内容を承認').count()
+  assert mixed_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  mixed_page.locator('#history').screenshot(path=f'/tmp/studio-149-history-{width}.png')
+  assert not errors,errors
+  mixed_context.close()
   print('PASS',width,'teacher auth, generation, edit, draft, publish cancel/confirm (mock), logout; student five types, subjects, filters, no XP writes',flush=True)
  browser.close()
