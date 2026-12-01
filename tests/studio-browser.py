@@ -10,8 +10,9 @@ with sync_playwright() as p:
  for width in [390,1366]:
   context=browser.new_context(viewport={'width':width,'height':900});page=context.new_page();calls=[];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   shared=False; publication_fixture=False; saved=[]; retry_ids=[]
-  recovery_payloads=None; failures=[]; review_fixture=False; mixed_fixture=False
+  recovery_payloads=None; failures=[]; review_fixture=False; mixed_fixture=False; bulk_fixture=False; bulk_published=False
   def route(r):
+   global bulk_published
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
     if u.path=='/generate/quota':
@@ -50,13 +51,13 @@ with sync_playwright() as p:
      assert not payload['items'][1]['accepted']
      r.fulfill(json={'version':2,'questionIds':[item['id'] for item in payload['items'] if item['accepted']]})
     elif u.path=='/question-master/search':
-     if mixed_fixture:
+     if mixed_fixture or bulk_fixture:
       items=[{'id':f'q-{i}','type':'vocabulary' if i<20 else 'qa',
        'question':f'Fixture question {i}', 'answer':'Example answer', 'translation':'訳',
-       'status':['要確認','承認済','公開済'][i%3],'accepted':True,
-       'pending':i in (1,2),'withdrawing':i==2,'version':1} for i in range(39)]
+       'status':('公開済' if bulk_published else '要確認') if bulk_fixture else ['要確認','承認済','公開済'][i%3],'accepted':True,
+       'pending':not bulk_fixture and i in (1,2),'withdrawing':not bulk_fixture and i==2,'version':1} for i in range(39)]
       r.fulfill(json={'batches':[{'batchId':'mixed','subject':'英C','lesson':'Lesson 8','part':'2',
-       'createdAt':'2026-11-30T16:10:00Z','items':items,'pending':True,'version':1}],
+       'createdAt':'2026-11-30T16:10:00Z','items':items,'pending':not bulk_fixture,'version':3 if bulk_published else 1}],
        'unavailableTabs':1,'nextCursor':'id:10'})
       return
      batch=saved[0]
@@ -82,9 +83,19 @@ with sync_playwright() as p:
     elif u.path=='/textbook-master':
      assert r.request.post_data_json=={'subject':'英C','lesson':'TEST','part':'1'}
      r.fulfill(json={'source':'We protect the ocean.\nWe collect rubbish.','sentenceCount':2})
-    elif u.path=='/preview':r.fulfill(json={'slot':'英C / TEST / 1','newCount':5,'previousCount':0,'replacing':False,'sha':'mock-sha'})
+    elif u.path=='/question-master/approve-selected':
+     payload=r.request.post_data_json
+     assert bulk_fixture and payload['version']==1 and len(payload['questionIds'])==39
+     r.fulfill(json={'version':2,'questionIds':payload['questionIds']})
+    elif u.path=='/preview':
+     if bulk_fixture:assert len(r.request.post_data_json['questionIds'])==39
+     r.fulfill(json={'slot':'英C / Lesson 8 / Part 2' if bulk_fixture else '英C / TEST / 1',
+      'newCount':39 if bulk_fixture else 5,'previousCount':0,'replacing':False,'appending':bulk_fixture,'sha':'mock-sha'})
     elif u.path=='/publish':
      assert r.request.post_data_json['expectedSha']=='mock-sha'
+     if bulk_fixture:
+      assert len(r.request.post_data_json['questionIds'])==39 and r.request.post_data_json['version']==2
+      bulk_published=True
      r.fulfill(json={'url':'mock-commit','commit':'mock-commit'})
     else:raise AssertionError(u.path)
     return
@@ -285,5 +296,33 @@ with sync_playwright() as p:
   mixed_page.locator('#history').screenshot(path=f'/tmp/studio-149-history-{width}.png')
   assert not errors,errors
   mixed_context.close()
+  mixed_fixture=False;bulk_fixture=True
+  bulk_context,bulk_page=teacher_context()
+  bulk_page.get_by_role('button',name='履歴を検索').click()
+  bulk_page.get_by_text('英C Lesson 8 Part 2',exact=True).click()
+  bulk_page.get_by_text('単語（20問）',exact=True).click()
+  bulk_page.get_by_role('button',name='単語をすべて選択',exact=True).click()
+  bulk_page.get_by_role('button',name='単語の選択を解除',exact=True).click()
+  bulk_page.get_by_text('選択中 0問 / 選択可能 39問',exact=True).wait_for()
+  bulk_page.get_by_role('button',name='単語をすべて選択',exact=True).click()
+  bulk_page.get_by_text('選択中 20問 / 選択可能 39問',exact=True).wait_for()
+  bulk_page.get_by_role('checkbox',name='選択：Fixture question 0',exact=True).uncheck()
+  bulk_page.get_by_text('選択中 19問 / 選択可能 39問',exact=True).wait_for()
+  bulk_page.get_by_role('button',name='選択解除',exact=True).click()
+  bulk_page.get_by_text('選択中 0問 / 選択可能 39問',exact=True).wait_for()
+  bulk_page.get_by_role('button',name='すべて選択',exact=True).click()
+  bulk_page.get_by_text('選択中 39問 / 選択可能 39問',exact=True).wait_for()
+  bulk_page.get_by_role('button',name='一括承認',exact=True).click()
+  bulk_page.get_by_text('39問を承認しました。',exact=False).wait_for()
+  bulk_page.locator('.history-bulk').screenshot(path=f'/tmp/studio-149-bulk-{width}.png')
+  bulk_page.once('dialog',lambda dialog:dialog.dismiss())
+  bulk_page.get_by_role('button',name='公開内容を確認',exact=True).click()
+  bulk_page.get_by_text('公開を取り消しました。承認済みの下書きは保存されています。',exact=True).wait_for()
+  bulk_page.once('dialog',lambda dialog:dialog.accept())
+  bulk_page.get_by_role('button',name='公開内容を確認',exact=True).click()
+  bulk_page.get_by_text('GitHubに公開しました。コミット mock-commit').wait_for()
+  assert bulk_page.locator('.history-state').inner_text()=='公開済 39問'
+  assert not errors,errors
+  bulk_context.close()
   print('PASS',width,'teacher auth, generation, edit, draft, publish cancel/confirm (mock), logout; student five types, subjects, filters, no XP writes',flush=True)
  browser.close()
