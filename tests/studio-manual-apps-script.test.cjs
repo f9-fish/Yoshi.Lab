@@ -30,3 +30,23 @@ test('sheet menu publishes only after confirmation, using the same selected row 
   ]);
  }
 });
+
+test('a multi-row G:J selection goes through inline preview and one confirmed publication',()=>{
+ const calls=[];
+ const ui={ButtonSet:{OK_CANCEL:0},Button:{OK:1},alert:()=>1};
+ const sheet={getSheetId:()=>42,getActiveRange:()=>({getNumRows:()=>2,getColumn:()=>7,getLastColumn:()=>10,getRow:()=>12})};
+ const context=vm.createContext({
+  SpreadsheetApp:{getUi:()=>ui,getActiveSpreadsheet:()=>({getId:()=> 'fixture-sheet',getActiveSheet:()=>sheet})},
+  ScriptApp:{getIdentityToken:()=> 'fixture-token'},
+  UrlFetchApp:{fetch(url,options){
+   calls.push([url.split('/').at(-1),JSON.parse(options.payload)]);
+   return {getResponseCode:()=>200,getContentText:()=>JSON.stringify({
+    fingerprint:'fixture',sha:'fixture-sha',items:[{question:'one'},{question:'two'}],commit:'mock',
+   })};
+  }},
+ });
+ vm.runInContext(source+'\npublishStudioManual();',context);
+ assert.deepEqual(calls.map(([action])=>action),['inline-inspect','inline-preview','inline-publish']);
+ assert.ok(calls.every(([,body])=>body.rowCount===2&&body.rowNumber===12));
+ assert.equal(calls[2][1].expectedSha,'fixture-sha');
+});
