@@ -57,6 +57,8 @@ with sync_playwright() as p:
    for side,page in zip(['A','B'],pages):
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');
     if index==0:page.screenshot(path=f'/tmp/spark-{side}-{width}.png',full_page=True)
+   asker.evaluate('window.scrollTo(0, 0)')
+   assert asker.locator('#next').evaluate("el => { const rect=el.getBoundingClientRect(); return getComputedStyle(el).position==='fixed' && rect.top>=0 && rect.bottom<=innerHeight; }")
    asker.locator('#next').click()
    if index<4:
     for page in pages:page.wait_for_function(f'document.getElementById("counter").textContent.startsWith("{index+2} /")')

@@ -36,6 +36,12 @@ def route(request):
         return
     request.fulfill(body=path.read_bytes(),content_type=mimetypes.guess_type(str(path))[0] or 'application/octet-stream')
 
+def assert_next_in_viewport(page, selector):
+    button=page.locator(selector)
+    page.evaluate('window.scrollTo(0, 0)')
+    assert button.evaluate("el => { const rect=el.getBoundingClientRect(); return getComputedStyle(el).position==='fixed' && rect.top>=0 && rect.bottom<=innerHeight; }")
+    button.click()
+
 def verify_current_public_data(browser,width):
     public = json.loads((root/'studio-content.json').read_text())
     slot = next(entry for entry in public if (entry['subject'],str(entry['id']),str(entry['name']))==('英C','8','1'))
@@ -58,6 +64,12 @@ def verify_current_public_data(browser,width):
     page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
     page.locator('#partList button').get_by_text('Part 1',exact=True).click()
     assert page.evaluate('selectedVocabulary.words')==original['words']
+    page.locator('#vocabStart').click()
+    assert page.locator('#vocabNext').is_hidden()
+    page.locator('#vocabInput').fill('incorrect')
+    page.locator('#vocabSubmit').click()
+    assert_next_in_viewport(page,'#vocabNext')
+    assert page.locator('#vocabNext').is_hidden()
     page.close()
 
 with sync_playwright() as playwright:
@@ -78,7 +90,7 @@ with sync_playwright() as playwright:
         page.locator('#answer').fill('Yes, it was.')
         page.locator('#submitAnswer').click()
         assert page.locator('#judgment').inner_text()=='正解！'
-        page.locator('#next').click()
+        assert_next_in_viewport(page,'#next')
         assert page.locator('#prompt').inner_text()=='How do you feel?'
         page.locator('#answer').fill('I feel warm.')
         page.locator('#submitAnswer').click()

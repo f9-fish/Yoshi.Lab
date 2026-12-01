@@ -1,0 +1,16 @@
+/* Keep the existing advance control reachable without changing its grading or visibility rules. */
+.practice-next:not(.hidden, [hidden], :disabled) {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  width: min(100% - 32px, 26rem) !important;
+  min-height: 48px;
+  margin: 0 auto !important;
+  box-shadow: 0 6px 24px rgba(3, 12, 32, .65);
+}
+
+/* Leave room to scroll the final lines of feedback clear of the button. */
+body:has(:is(#practice, #vocabPractice, #game, #quizScreen #feedback):not(.hidden, [hidden]) .practice-next:not(.hidden, [hidden], :disabled)) {
+  padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+}
