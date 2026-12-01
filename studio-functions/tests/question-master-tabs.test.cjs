@@ -296,3 +296,62 @@ test('same-tab manual import validates the selected snapshot, appends one draft 
  assert.deepEqual(plan.questionIds.vocabulary,[approved.questionId]);
  assert.equal(plan.questions.vocabulary[0].question,'library');
 });
+
+test('manual preparation recognizes Sheets zero starts, resumes partial state, and preserves unknown data or protection',async()=>{
+ const batchId=ids[0],sheetId=master.numericId(batchId),writer='writer@example-project.iam.gserviceaccount.com';
+ const initial=master.prepareBatch(batch(batchId),'teacher','2026-11-29T00:00:00Z');
+ const raw=[master.HEADER,...initial.rows,initial.sourceRow];
+ const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'mock-private-master-12345',STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:writer};
+ const range={sheetId,startRowIndex:1,endRowIndex:101,startColumnIndex:20,endColumnIndex:24};
+ const header=['自作：分類','自作：問題文','自作：正解','自作：日本語訳・解説'];
+ const response=(data,status=200)=>Response.json(data,{status});
+ for(const state of ['fresh','committed','partial','occupied','bounded','missing-editors','wrong-exception']){
+  const info={sheetId,title:'英C_Lesson9_Part3',gridProperties:{rowCount:101,columnCount:24}};
+  const lock={protectedRangeId:1,description:'Yoshi.Lab 問題マスター管理領域',requestingUserCanEdit:true,
+   range:{sheetId,startRowIndex:0,startColumnIndex:0},editors:{users:[writer.toUpperCase()]}};
+  if(state==='bounded')lock.range.endColumnIndex=24;
+  if(state==='missing-editors')delete lock.editors;
+  if(state==='wrong-exception')lock.unprotectedRanges=[{...range,startColumnIndex:19}];
+  if(state==='committed'||state==='partial')lock.unprotectedRanges=[range];
+  let values=state==='committed'?[header]:state==='partial'?[[],['vocabulary','kept','保全','説明']]:
+   state==='occupied'?[['existing heading']]:[];
+  const marker={metadataKey:'studio-manual-area',metadataValue:batchId,location:{sheetId}};
+  let recorded=['committed','partial'].includes(state);
+  let writes=0;
+  const options={config,getRuntimeToken:async()=>'fixture',async fetcher(url,opts){
+   if(url.includes('iamcredentials'))return response({accessToken:'fixture-writer'});
+   if(url.includes('/developerMetadata/'))return recorded?response(marker):response({},404);
+   if(url.includes('protectedRanges('))return response({sheets:[{properties:info,protectedRanges:[lock]}]});
+   if(url.includes('?fields='))return response({sheets:[{properties:info}]});
+   const body=JSON.parse(opts.body);
+   if(url.endsWith('/values:batchGetByDataFilter'))return response({valueRanges:body.dataFilters.map(filter=>({
+    dataFilters:[filter],valueRange:{values:filter.gridRange.startColumnIndex===20?values:raw},
+   }))});
+   writes++;
+   assert.ok(!body.requests.some(req=>req.deleteProtectedRange));
+   for(const req of body.requests){
+    if(req.createDeveloperMetadata){assert.equal(recorded,false);recorded=true;}
+    if(req.updateProtectedRange){
+     assert.equal(req.updateProtectedRange.fields,'unprotectedRanges');
+     lock.unprotectedRanges=req.updateProtectedRange.protectedRange.unprotectedRanges;
+    }
+    if(req.updateCells){
+     assert.equal(req.updateCells.start.columnIndex,20);
+     values=[req.updateCells.rows[0].values.map(cell=>cell.userEnteredValue.stringValue),...values.slice(1)];
+    }
+   }
+   return response({});
+  }};
+  const prepare=()=>master.manualSheetQuestion({spreadsheetId:config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID,sheetId},
+   'teacher',options,'prepare');
+  if(['occupied','bounded','missing-editors','wrong-exception'].includes(state)){
+   await assert.rejects(prepare(),/既存/);
+   assert.equal(writes,0);
+  }else{
+   assert.deepEqual(await prepare(),{prepared:true});
+   assert.deepEqual(await prepare(),{prepared:true});
+   assert.equal(writes,state==='committed'?0:1);
+   if(state==='partial')assert.equal(values[1][1],'kept');
+  }
+ }
+});

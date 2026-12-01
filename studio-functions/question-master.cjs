@@ -330,20 +330,32 @@ const DIGEST=/^[a-f0-9]{64}$/;
 const snapshot=batch=>hash(JSON.stringify([batch.rows,batch.source]));
 const stageKey=(batchId,version,uid)=>numericId('stage:'+JSON.stringify([batchId,version,uid]));
 
+function fullSheetRange(range,sheetId){
+ // The API may explicitly return the zero starts of an otherwise unbounded GridRange.
+ return range?.sheetId===sheetId&&Object.entries(range).every(([key,value])=>
+  key==='sheetId'||((key==='startRowIndex'||key==='startColumnIndex')&&value===0));
+}
+
+function manualException(protection,sheetId){
+ const ranges=protection.unprotectedRanges;
+ if(!Array.isArray(ranges)||ranges.length!==1)return false;
+ const expected=manualRange(sheetId),actual=ranges[0];
+ return Object.keys(expected).length===Object.keys(actual||{}).length&&
+  Object.entries(expected).every(([key,value])=>actual[key]===value);
+}
+
 async function checkProtection(request,sheetId,writer,create=false,manual=false){
- const response=await request('?fields=sheets(properties(sheetId),protectedRanges(protectedRangeId,description,range,warningOnly,editors,unprotectedRanges))');
+ const response=await request('?fields=sheets(properties(sheetId),protectedRanges(protectedRangeId,description,range,warningOnly,requestingUserCanEdit,editors,unprotectedRanges))');
  if(!response.ok)throw fail(502,'管理領域の保護を確認できません');
  const {sheets}=await response.json();
  const sheet=sheets?.find(item=>item.properties?.sheetId===sheetId);
  if(!sheet)throw fail(404,'対象タブが見つかりません');
  const protections=sheet.protectedRanges||[];
- const locked=protections.find(p=>p.description===PROTECTION&&!p.warningOnly&&
-  Object.keys(p.range||{}).length===1&&p.range.sheetId===sheetId&&
-  (!p.unprotectedRanges?.length||(p.unprotectedRanges.length===1&&
-   Object.entries(manualRange(sheetId)).every(([key,value])=>p.unprotectedRanges[0][key]===value)))&&
+ const locked=protections.find(p=>p.description===PROTECTION&&p.warningOnly!==true&&p.requestingUserCanEdit!==false&&
+  fullSheetRange(p.range,sheetId)&&(!p.unprotectedRanges?.length||manualException(p,sheetId))&&
   !p.editors?.domainUsersCanEdit&&!p.editors?.groups?.length&&
-  p.editors?.users?.length===1&&p.editors.users[0]===writer);
- if(locked&&(!manual||locked.unprotectedRanges?.length))return locked;
+  p.editors?.users?.length===1&&p.editors.users[0]?.toLowerCase()===writer.toLowerCase());
+ if(locked&&(!manual||manualException(locked,sheetId)))return locked;
  if(manual&&create){
   if(!locked&&protections.length)throw fail(409,'既存の保護設定を確認してください');
   if(locked&&!Number.isInteger(locked.protectedRangeId))throw fail(409,'既存の保護IDを確認してください');
@@ -461,6 +473,17 @@ async function sheetEditing(body,uid,options,operation){
  return {version:version+1};
 }
 
+async function manualCells(request,sheetId,height,width){
+ const filter={gridRange:{sheetId,startRowIndex:0,endRowIndex:height,startColumnIndex:20,endColumnIndex:width}};
+ const result=await request('/values:batchGetByDataFilter',{valueRenderOption:'FORMULA',dataFilters:[filter]});
+ if(!result.ok)throw fail(502,'自作欄の既存データを確認できません');
+ const {valueRanges}=await result.json();
+ if(valueRanges?.length!==1||valueRanges[0].dataFilters?.length!==1||
+    valueRanges[0].dataFilters[0].gridRange?.sheetId!==sheetId)
+  throw fail(502,'自作欄の範囲を確認できません');
+ return valueRanges[0].valueRange?.values||[];
+}
+
 async function manualSheetQuestion(body,uid,options,operation){
  const {sheetId,rowNumber,spreadsheetId,fingerprint}=body;
  if(spreadsheetId!==storageConfig(options.config)?.sheet||!Number.isSafeInteger(sheetId)||sheetId<1||
@@ -475,14 +498,31 @@ async function manualSheetQuestion(body,uid,options,operation){
  const range=manualRange(sheetId);
  if(operation==='prepare'){
   const existing=await checkProtection(request,sheetId,storageConfig(options.config).writer,true,true);
-  if(existing?.unprotectedRanges?.length)return {prepared:true};
   const dimensions=sheet.gridProperties;
   if(!Number.isInteger(dimensions?.rowCount)||!Number.isInteger(dimensions?.columnCount))
    throw fail(502,'タブの大きさを確認できません');
-  if(dimensions.columnCount!==20)
-   throw fail(409,'列U〜Xが既存の処理で使われていないか確認してください');
-  const requests=[{createDeveloperMetadata:{developerMetadata:{
-   metadataId:numericId('manual-area:'+batchId),metadataKey:'studio-manual-area',metadataValue:batchId,
+  const configured=existing&&manualException(existing,sheetId);
+  const metadataId=numericId('manual-area:'+batchId);
+  const metadata=await request('/developerMetadata/'+metadataId);
+  if(!metadata.ok&&metadata.status!==404)throw fail(502,'入力欄の準備記録を読み取れません');
+  if(metadata.ok){
+   const saved=await metadata.json();
+   if(saved.metadataKey!=='studio-manual-area'||saved.metadataValue!==batchId||saved.location?.sheetId!==sheetId)
+    throw fail(409,'入力欄の準備記録が別の処理と競合しています');
+  }
+  let headerReady=false;
+  if(dimensions.columnCount>20){
+   if(!existing)throw fail(409,'列U〜Xが既存の処理で使われていないか確認してください');
+   const [header=[],...inputs]=await manualCells(request,sheetId,
+    Math.min(101,dimensions.rowCount),Math.min(24,dimensions.columnCount));
+   headerReady=JSON.stringify(header)===JSON.stringify(MANUAL_HEADER);
+   if(!headerReady&&header.some(value=>value!==''))throw fail(409,'自作欄の見出しに既存データがあります');
+   if(!metadata.ok&&!configured&&inputs.some(row=>row.some(value=>value!=='')))
+    throw fail(409,'列U〜Xに既存データがあります');
+  }
+  if(configured&&headerReady&&metadata.ok)return {prepared:true};
+  const requests=metadata.ok?[]:[{createDeveloperMetadata:{developerMetadata:{
+   metadataId,metadataKey:'studio-manual-area',metadataValue:batchId,
    visibility:'DOCUMENT',location:{sheetId},
   }}}];
   for(const [dimension,target,actual] of [['ROWS',101,dimensions.rowCount],['COLUMNS',24,dimensions.columnCount]]){
@@ -490,10 +530,10 @@ async function manualSheetQuestion(body,uid,options,operation){
   }
   const protection={description:PROTECTION,range:{sheetId},editors:{users:[storageConfig(options.config).writer]},
    warningOnly:false,unprotectedRanges:[range]};
-  if(existing)requests.push({updateProtectedRange:{protectedRange:{protectedRangeId:existing.protectedRangeId,...protection},
+  if(existing&&!configured)requests.push({updateProtectedRange:{protectedRange:{protectedRangeId:existing.protectedRangeId,...protection},
    fields:'unprotectedRanges'}});
-  else requests.push({addProtectedRange:{protectedRange:protection}});
-  requests.push({updateCells:{start:{sheetId,rowIndex:0,columnIndex:20},rows:rowData([MANUAL_HEADER]),fields:'userEnteredValue'}});
+  else if(!existing)requests.push({addProtectedRange:{protectedRange:protection}});
+  if(!headerReady)requests.push({updateCells:{start:{sheetId,rowIndex:0,columnIndex:20},rows:rowData([MANUAL_HEADER]),fields:'userEnteredValue'}});
   requests.push({repeatCell:{range,cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}});
   const result=await request(':batchUpdate',{requests});
   if(!result.ok)throw fail(409,'自作欄を準備できません。保護設定を確認してください');
