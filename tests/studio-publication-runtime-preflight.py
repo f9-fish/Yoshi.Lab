@@ -188,6 +188,16 @@ class PublicationPreflight(unittest.TestCase):
         self.assertEqual(set(changes),{'index.js','question-master.cjs','package.json','package-lock.json'})
         self.assertEqual(p.runtime.zip_contents(planned),reviewed)
 
+    def test_before_merge_cannot_write(self):
+        p = preflight
+        for extra in (['--apply-approved','a'*64],['--disable-script-audience'],['rollback']):
+            with patch('sys.argv',['guard','--sheet-owner','--before-merge',*extra]), \
+                 patch.object(p,'fetch_main',side_effect=AssertionError('must stop before fetch')), \
+                 patch('sys.stderr',new=io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    p.main()
+                self.assertEqual(error.exception.code,2)
+
     def test_owner_rollout_pins_source_and_requires_auth_only_configuration_before_writes(self):
         p = preflight
         p.verify_staged_main(p.SHEET_OWNER.after,p.SHEET_OWNER)

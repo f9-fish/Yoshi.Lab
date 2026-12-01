@@ -245,6 +245,7 @@ def main():
     release_arg.add_argument('--sheet-manual',action='store_true')
     release_arg.add_argument('--sheet-owner',action='store_true')
     parser.add_argument('--owner-uid')
+    parser.add_argument('--before-merge',action='store_true',help='本人限定更新のマージ前読み取り専用照合')
     parser.add_argument('--allow-script-writes',action='store_true')
     audience_arg=parser.add_mutually_exclusive_group()
     audience_arg.add_argument('--enable-script-audience')
@@ -267,17 +268,24 @@ def main():
     if args.owner_uid or args.allow_script_writes or (release==SHEET_OWNER and args.enable_script_audience):
         if release!=SHEET_OWNER or not args.enable_script_audience or not re.fullmatch(r'[\w-]{1,128}',args.owner_uid or ''):
             parser.error('本人限定の有効化には --sheet-owner と --owner-uid が必要です')
+    if args.before_merge and (release!=SHEET_OWNER or args.phase!='check' or
+                              audience_change or args.apply_approved is not None):
+        parser.error('--before-merge は本人限定更新の読み取り専用照合に限ります')
     receipt_path = args.receipt or Path(f'studio-{release.target}-before.json')
     if args.apply_approved is not None and not re.fullmatch(r'[a-f0-9]{64}',args.apply_approved):
         raise studio.Stop('読み取り専用の事前確認で得た照合値を指定してください')
     main_commit = fetch_main()
     staged = release in STAGED_RELEASES
-    if staged:
+    if args.before_merge:
+        verify_staged_main(main_commit,SHEET_MANUAL)
+        head = studio.command('git','rev-parse','HEAD').decode().strip()
+        verify_staged_main(head,SHEET_OWNER)
+    elif staged:
         verify_staged_main(main_commit,release)
     previous = runtime.source_at(release.before,(*question.FILES,*release.common))
     source_files = (*question.FILES,*release.common,*release.added)
     reviewed = runtime.source_at(release.after,source_files)
-    merged = staged
+    merged = staged and not args.before_merge
     if not staged:
         latest = runtime.source_at(main_commit,source_files)
         merged = latest == reviewed

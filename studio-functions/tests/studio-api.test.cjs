@@ -906,3 +906,17 @@ test('sheet manual auth-check and writes are restricted to the configured owner'
  assert.equal((await missing.send('question-master/manual/auth-check',{})).code,503);
  assert.equal(owner.calls.length+other.calls.length+missing.calls.length,0);
 });
+
+test('an owner-only setting keeps another teacher on the existing Studio generation and publication routes',async()=>{
+ const h=harness({uid:'another-teacher',masterConfig:{
+  STUDIO_SHEETS_SCRIPT_AUDIENCE:'fixture.apps.googleusercontent.com',
+  STUDIO_SHEETS_SCRIPT_OWNER_UID:'owner-only',
+ }});
+ const generated=await h.send('generate',input);
+ assert.equal(generated.code,200);
+ const preview=await h.send('preview',{...input,questions:generated.data.questions});
+ assert.equal(preview.code,200);
+ const publish=await h.send('publish',{...input,questions:generated.data.questions,expectedSha:preview.data.sha});
+ assert.equal(publish.code,200);
+ assert.equal(h.calls.filter(call=>call.opts.method==='PUT').length,1);
+});
