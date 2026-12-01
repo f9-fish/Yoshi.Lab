@@ -27,7 +27,7 @@
     const q=(await api.get(path('questions',room.code,'/'+i))).val();
     if(!q)fail('failed-precondition','問題スナップショットがありません');
     value.question=q.question;
-    if(room.reveal||value.answerOpen){value.modelAnswer=q.modelAnswer;value.acceptedAnswers=q.acceptedAnswers||[];}
+    value.modelAnswer=q.modelAnswer;value.acceptedAnswers=q.acceptedAnswers||[];
     if(room.reveal)value.explanation=q.explanation;
    }
    value.hints=[];
