@@ -19,3 +19,31 @@ python3 scripts/studio-publication-runtime-preflight.py --sheet-protection --bef
 適用後にソース、設定、公開JSONの事後照合が成功したら、対象タブで一度だけ「このタブに入力欄を準備」を実行します。再度失敗した場合はAPIの保護応答を、書き込み用サービスアカウントと同じ主体で読み取れる承認済み経路で確認します。確認項目は警告のみか、範囲の開始・終了、例外範囲、実行主体の編集可否、編集者欄の有無です。メール一覧やAuthトークンは共有しません。
 
 ソースを戻す場合は `rollback --sheet-protection --receipt "$HOME/studio-sheet-protection-before.json"` でまず読み取り専用照合を行います。
+
+## 所有者と書き込み専用サービスアカウントが両方表示される場合
+
+以前の判定は編集者欄がサービスアカウント1件であることを要求したため、両アカウントがAPIの編集者リストに含まれる場合は拒否します。GUIで見える編集者と実APIの返却値の違いを確認するには、対象スプレッドシートIDと対象タブURLの `gid`、既存の承認済みOAuth経路で得た短命トークンを使います。Sheetsの読取りとDriveメタデータの読取りが必要です。できれば書き込み用サービスアカウントと同じ主体を使います。別主体の結果で `editors` が省略された場合は本番APIの結果を代用できません。
+
+```bash
+(
+  set +x
+  read -rp '問題マスターのシートID: ' studio_sheet &&
+  read -rp '対象タブのgid: ' studio_gid &&
+  read -rsp '読取り用の短命OAuthトークン: ' studio_token &&
+  printf '\n' >&2 &&
+  printf '%s' "$studio_token" |
+    node scripts/studio-sheet-protection-audit.cjs "$studio_sheet" "$studio_gid" \
+      yoshilab-question-writer@yoshi-lab-db3eb.iam.gserviceaccount.com
+)
+```
+
+2件ともGETです。トークンとメールアドレスは出力しません。 `ownerListed: true`、`writerListed: true`、`userCount: 2`、`otherUserCount: 0` なら、所有者が編集者リストに含まれています。以前に確認したように代理権限がない場合は、権限を変更せず、既存の承認済み経路が使える管理者に任せてください。
+
+修正版では、書き込みSA以外に1人だけ含まれる場合、既存の短命トークン発行経路を使ってDriveメタデータ読み取り専用トークンを取得し、対象ファイルの単独所有者と照合します。Drive APIが利用できない、所有者が不明、共有ドライブ、別ユーザー・グループ・ドメイン許可の場合は停止します。書き込みSAだけの保護ではDrive APIを呼びません。Drive APIの状態は次の読み取り専用コマンドで確認できます。無効な場合は自動で有効化しません。
+
+```sh
+gcloud services list --enabled --project=yoshi-lab-db3eb \
+  --filter='config.name=drive.googleapis.com' --format='value(config.name)'
+```
+
+今回の反映前の読み取り専用照合は、レビュー用ブランチで `python3 scripts/studio-publication-runtime-preflight.py --sheet-drive-owner --before-merge` です。マージ後は最新mainで `--before-merge` を外します。承認後、今回の照合値と `--receipt "$HOME/studio-sheet-drive-owner-before.json"` を指定します。更新対象は `question-master.cjs` のみです。切り戻しは `rollback --sheet-drive-owner` と同じレシートでまず照合します。
