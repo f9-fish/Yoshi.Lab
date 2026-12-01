@@ -1258,7 +1258,6 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <button class="mode-choice" id="pickTyping"><span class="mode-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M28 5H9v38h29V22M28 5v12h10L28 5Z"/><path d="M15 15h6M15 23h9M15 30h9M15 36h6m12-13v14m-4-14h8m-8 14h8"/></svg></span><span class="mode-card-name">本文穴埋め<span class="mode-typing-line">（タイピング）</span></span><span class="mode-card-desc">Type the missing words</span><span class="mode-card-xp">1問クリア +10 XP</span></button>
 <button class="mode-choice" id="pickVocab"><span class="mode-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="38" height="38" rx="5"/><circle cx="13" cy="15" r="2"/><circle cx="13" cy="25" r="2"/><path d="M21 15h14M21 25h14m-24 9 3 3 5-6m4 3h12"/></svg></span><span class="mode-card-name">単語チェック<span class="mode-typing-line">（4択）</span></span><span class="mode-card-desc">Choose the correct word</span><span class="mode-card-xp">1問クリア +1 XP</span></button>
 <button class="mode-choice" id="pickVocabTyping"><span class="mode-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="42" height="29" rx="5"/><path d="M10 17h2m6 0h2m6 0h2m6 0h3M10 24h2m6 0h2m6 0h2m6 0h3M12 32h24"/></svg></span><span class="mode-card-name">単語チェック<span class="mode-typing-line">（タイピング）</span></span><span class="mode-card-desc">Type the correct word</span><span class="mode-card-xp">1問クリア +7 XP</span></button>
-<button class="mode-choice hidden" type="button" id="pickStudioGrammar">公開済みの追加文法（XPなし）</button>
 </div><aside class="repeat-xp-notice" aria-label="XP獲得ルール"><div class="practice-attempt-count" aria-live="polite"><span>今回の挑戦</span><b>確認中…</b></div><strong>⚡ XP獲得ルール</strong><p>同じ問題セットの<strong style="display:inline;color:inherit;font-size:inherit">1〜4回目</strong>はこれまでどおりXP獲得。</p><p class="repeat-xp-emphasis">5回目以降は、全問題を最後まで解答するとXP獲得！</p><small>途中終了でも学習記録は残りますが、XPは加算されません。※デイリーチャレンジは対象外</small></aside><p class="xp-mode-foot">✨ 難しいモードほどXPアップ！ 正解数×各モードの倍率で獲得。</p><p class="notice" id="modeNotice"></p></section>
 <section class="panel hidden" id="vocabPractice"><button class="outline back" id="vocabBack">← 学習モードに戻る</button><h2 id="vocabHeading">英単語チャレンジ</h2><aside class="repeat-xp-notice" aria-label="XP獲得ルール"><div class="practice-attempt-count" aria-live="polite"><span>今回の挑戦</span><b>確認中…</b></div><strong>⚡ XP獲得ルール</strong><p>同じ問題セットの<strong style="display:inline;color:inherit;font-size:inherit">1〜4回目</strong>はこれまでどおりXP獲得。</p><p class="repeat-xp-emphasis">5回目以降は、全問題を最後まで解答するとXP獲得！</p><small>途中終了でも学習記録は残りますが、XPは加算されません。※デイリーチャレンジは対象外</small></aside><div class="controls"><select id="vocabType" class="hidden" aria-label="問題形式"><option value="choice">意味を選ぶ（4択）</option><option value="typing">英単語を入力する</option></select><button class="primary" id="vocabStart">▶ ゲームスタート！</button></div><div id="vocabGame" class="hidden"><div style="margin-top:15px;text-align:right"><span class="streak-chip" id="vocabStreakChip">🔥 0 STREAK</span></div><div class="statrow" style="margin-top:18px"><div class="stat"><strong id="vocabProgress">0 / 0</strong><span>進行状況</span></div><div class="stat"><strong id="vocabScore">0</strong><span>正解数</span></div><div class="stat"><strong id="vocabStreak">0</strong><span>連続正解</span></div><div class="stat"><strong id="vocabPoints">0</strong><span>ポイント</span></div></div><div class="card" style="margin-top:16px;min-height:180px"><div class="hint" id="vocabPrompt">英単語の意味は？</div><div class="question-hint-row"><div class="vocab-word-wrap"><button type="button" id="vocabReadingToggle" class="vocab-reading-toggle hidden">🔊 読み方表示</button><div id="vocabReadingText" class="vocab-reading-text hidden" aria-live="polite"></div><div class="vocab-word" id="vocabWord"></div></div><div class="hint-button-stack"><button type="button" class="question-hint-button" id="vocabInitialHint">💡 ヒント</button><small class="hint-button-caption" id="vocabHintCaption">選択肢を2つにする</small></div></div><div id="vocabInitialText" class="question-hint-output" aria-live="polite"></div></div><div class="space"></div><div id="vocabOptions" class="vocab-options"></div><div id="vocabInputArea" class="hidden"><input id="vocabInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英単語を入力" style="width:100%"><button id="vocabSubmit" class="primary" style="width:100%;margin-top:10px">回答する</button></div><div class="vocab-feedback" id="vocabFeedback" aria-live="polite"></div><div id="vocabPronunciation" class="hidden" style="margin:12px 0;padding:12px;background:#253E6D;border:1px solid #45659B;border-radius:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong id="vocabPronunciationWord" style="font-size:21px;color:#FFE066;overflow-wrap:anywhere;flex:1"></strong><button type="button" id="vocabSpeak" class="primary" aria-label="英単語の発音を聞き直す">🔊 もう一度聞く</button><button type="button" id="vocabSpeechSpeed" aria-label="発音速度を切り替える">通常速度</button></div><p class="muted" id="vocabHint"></p><button class="primary hidden" id="vocabNext" style="width:100%">次の問題へ →</button></div></section>
 <section class="panel hidden" id="lessonNav"><button class="outline back" id="toUnits">← Part選択に戻る</button><h2 id="selectedLesson"></h2></section>
@@ -1743,9 +1742,6 @@ let selectedStudyMode='';
 let studioPractice=false,studioGroups=[];
 const practiceGroups=mode=>studioPractice?studioGroups.filter(group=>mode.startsWith('vocab')?group.words.length:group.cards.length):
  (mode.startsWith('vocab')?vocabularyGroups:groups);
-function showStudioModes(){
- show('pickStudioGrammar',studioGroups.some(group=>group.subject===subject&&group.cards.length));
-}
 // 本文と英単語で「2」「Part 2」などの表記が違っても同じPartとして扱う。
 function normalizedPart(value){
  return String(value??'').trim().replace(/^part\s*/i,'').trim();
@@ -1755,7 +1751,7 @@ function naturalCompare(a,b){
 }
 function chooseSubject(s){
  document.body.classList.remove('yoshi-game-started');
- subject=s;unit=null;selectedLessonId='';selectedStudyMode='';studioPractice=false;showStudioModes();
+ subject=s;unit=null;selectedLessonId='';selectedStudyMode='';studioPractice=false;
  show('modePicker',true);show('vocabPractice',false);show('subjects',false);show('units',false);show('parts',false);show('lessonNav',false);show('practice',false);
  $('modeHeading').textContent=s+'｜学習内容を選ぼう';
  const vocabLabel=s==='論表'?'単語・熟語チェック':'単語チェック';
@@ -1874,7 +1870,6 @@ function chooseMode(name){
 $('modeBack').onclick=()=>$('toSubjects').click();
 $('pickText').onclick=()=>chooseStudyMode('text',false);$('pickTyping').onclick=()=>chooseStudyMode('textTyping',false);
 $('pickVocab').onclick=()=>chooseStudyMode('vocab',false);$('pickVocabTyping').onclick=()=>chooseStudyMode('vocabTyping',false);
-$('pickStudioGrammar').onclick=()=>chooseStudyMode('textTyping',true);
 $('vocabBack').onclick=()=>{if(vocabSessionRunning)finishVocabularySession();chooseStudyMode(selectedStudyMode)};
 let vocabSpeechRate=1;
 const vocabSpeechAvailable=('speechSynthesis' in window)&&('SpeechSynthesisUtterance' in window);
@@ -2103,7 +2098,7 @@ async function fetchRonpyo(){
   $('loadStatus').textContent='問題データ読み込み完了';
  }catch(e){console.warn('論表データ:',e);$('loadStatus').textContent+=' / 論表: '+e.message;}
 }
-const studioReady=(window.YoshiStudioPractice?.load()??Promise.resolve([])).then(data=>{studioGroups=data;showStudioModes();});
+const studioReady=(window.YoshiStudioPractice?.load()??Promise.resolve([])).then(data=>{studioGroups=data;});
 const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabulary()]).then(fetchRonpyo),studioReady]);
 // v28: browser Back/Forward only. No reload restoration or interception of app buttons.
 (function setupBrowserBack(){
@@ -2117,7 +2112,7 @@ const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabu
  // Always use window.history: this app already has a separate `history` array for answers.
  window.history.replaceState({...window.history.state,yoshiScreen:reloadRoute||route()},'');
  const navigators=['modeBack','toSubjects','toLessons','toUnits','vocabBack'];
- const isNavClick=el=>Boolean(el.closest('[data-subject],#pickText,#pickTyping,#pickVocab,#pickVocabTyping,#pickStudioGrammar,#unitList button,#partList button,'+navigators.map(id=>'#'+id).join(',')+ ',#backToLessons'));
+ const isNavClick=el=>Boolean(el.closest('[data-subject],#pickText,#pickTyping,#pickVocab,#pickVocabTyping,#unitList button,#partList button,'+navigators.map(id=>'#'+id).join(',')+ ',#backToLessons'));
  document.addEventListener('click',event=>{
   if(restoring||!event.target.closest||!isNavClick(event.target))return;
   // Run after the existing button onclick; do not replace or block it.

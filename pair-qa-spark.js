@@ -20,6 +20,7 @@
   async function read(code){const r=(await api.get(path('rooms',code))).val();if(!r)fail('not-found','部屋がありません');if(!member(r))fail('permission-denied','参加者ではありません');return r;}
   async function display(raw){
    const room=inflate(raw),value=core.view(room,uid,now()),i=room.state.index;
+   if(root.YoshiPairStudioQA)Object.assign(value,root.YoshiPairStudioQA.decodeLesson(raw.lesson));
    if(value.ended)return value;
    // Only the current asker, or both participants after grading, may read this snapshot row.
    if(room.state.started&&i<room.count&&(value.side===value.asker||room.reveal)){
@@ -102,6 +103,13 @@
    const auth=a.getAuth(app),uid=auth.currentUser?.uid;if(!uid||!auth.currentUser.isAnonymous)fail('unauthenticated','匿名ログインが必要です');
    const db=api.getDatabase(app);let offset=0;api.onValue(api.ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0;});
    return factory({db,uid,api,core:root.YoshiPairQASparkCore,now:()=>Date.now()+offset,loadQuestions:async data=>{
+    const studio=root.YoshiPairStudioQA;
+    if(studio?.decodeLesson(data.lesson).studio){
+     if(!Object.hasOwn(studio.modes,data.studioMode)||![0,10,30,60].includes(data.duration))throw Error('出題形式と時間を確認してください');
+     const entry=studio.entries(await studio.load(),data.studioMode).find(g=>g.wireLesson===data.lesson&&g.name===data.part);
+     if(!entry||await studio.version(entry.rows)!==data.version)fail('failed-precondition','公開教材が更新されました。ページを再読み込みして選び直してください');
+     return entry.rows;
+    }
     const response=await fetch('./pair_text_qa.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('問題を読み込めません');
     const all=await response.json();if(!Array.isArray(all))throw Error('教材形式が不正です');
     const rows=all.filter(q=>q.status==='公開'&&q.subject==='英C'&&q.lesson===data.lesson&&q.part===data.part).sort((a,b)=>a.number-b.number||a.id.localeCompare(b.id));

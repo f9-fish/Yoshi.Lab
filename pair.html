@@ -344,7 +344,7 @@ html body:not(.unused-yoshilab-selector) {
   <p id="briefingWaiting" class="muted hidden">生徒Aが「スタート」を押すまで待ってね。</p>
 </section><section id="game" class="hidden"><section class="panel"><div class="stat"><span id="role" class="tag"></span><span id="counter" class="tag"></span></div><div class="stat"><span>連続正解</span><span class="streak-chip" id="pairStreakChip">🔥 0 STREAK</span></div><div class="stat"><span>残り時間</span><strong id="timer">00:30</strong></div><div class="stat"><span>ペアの正解数</span><strong id="score">0 / 0</strong></div><div class="card"><div class="sub" id="instruction"></div><div id="english" class="english"></div><div id="pairHintArea" class="hidden" style="margin:12px 0"><button type="button" id="pairHintButton" class="outline" style="width:100%">💡 ヒントを出す</button><p id="pairHintText" class="muted" style="margin:8px 0 0"></p><p id="pairHintRequest" class="hidden pair-hint-request" style="margin:8px 0 0">💡 ヒントが欲しい → ペアにお願い → 表示！</p></div><button id="qaAnswerOpen" type="button" class="primary hidden" style="margin:12px 0">解答を見る</button><div id="qaModel" class="japanese hidden"></div><button id="qaHintRequest" type="button" class="outline hidden" style="margin:12px 0">💡 Ask for a hint</button><div id="qaExplanation" class="japanese hidden"></div><div id="pairChoices" class="hidden" style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0"></div><div id="pairTypingArea" class="hidden" style="margin:12px 0"><input id="pairTypingInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="穴埋めの英語を入力" style="width:100%;padding:13px"><button id="pairTypingSubmit" class="primary" style="width:100%;margin-top:8px">回答する</button><p id="pairTypingHint" class="muted"></p></div><div id="answerKey" class="answer-key hidden">黄色い文字が解答箇所</div><div id="japanese" class="japanese"></div><div id="qaExitActions"><button id="qaExit" type="button" class="hidden" aria-label="2人のペアワークを終了" title="2台とも終了します">終了</button></div></div><p id="roleHint" class="muted"></p><div id="grading" class="split hidden"><button id="correct" class="green">○ 正解</button><button id="wrong" class="red">× 不正解</button></div><div id="feedback" class="panel hidden"><div id="feedbackTitle" class="judgment" role="status">正答確認</div><div id="feedbackWordCard" class="hidden"><div class="feedback-word-label">正しい英単語</div><div id="feedbackWord" class="feedback-word"></div><div id="feedbackMeaning" class="feedback-meaning"></div></div><p id="feedbackAnswer" class="english"></p><button id="next" class="primary" style="width:100%">次の問題へ →</button><p id="nextHint" class="muted"></p></div></section><section id="change" class="panel hidden"><h2>🔄 役割交代！</h2><p><span id="changeExplanation">出題者と回答者が入れ替わるよ。</span></p></section></section>
 <div id="pairRoleOverlay" class="pair-role-overlay hidden" role="status" aria-live="polite"><div class="pair-role-overlay-card"><div class="pair-role-overlay-title">🔄 役割チェンジ！</div><div id="pairRoleOverlaySub" class="pair-role-overlay-sub"></div></div></div><section id="done" class="panel hidden"><h2>🎉 おつかれさま！</h2><p class="big" id="result"></p><p class="muted" id="detail"></p><button id="back" class="primary">Home</button></section></div>
-<script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./pair-reading-tf.js?v=1"></script><script src="./answer-variants.js?v=1"></script><script src="./pair-qa-config.js?v=1"></script><script src="./pair-qa-spark-core.js?v=3"></script><script src="./pair-qa-spark.js?v=4"></script><script src="./pair-qa-client.js?v=3"></script><script type="module">
+<script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./pair-reading-tf.js?v=1"></script><script src="./answer-variants.js?v=1"></script><script src="./pair-qa-config.js?v=1"></script><script src="./pair-qa-spark-core.js?v=3"></script><script src="./studio-practice.js"></script><script src="./pair-studio-qa.js?v=1"></script><script src="./pair-qa-spark.js?v=5"></script><script src="./pair-qa-client.js?v=3"></script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
 import {getAuth,signInAnonymously,onAuthStateChanged,inMemoryPersistence,browserSessionPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
 import {getDatabase,ref,onValue,runTransaction,set} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-database.js';
@@ -355,6 +355,8 @@ const firebaseConfig={apiKey:'AIzaSyDhm9zeUsgvF6_lbwcRj57VWXzYPA3LEzM',authDomai
  // 既定アプリのGoogleログイン状態を匿名ログインで上書きしない。
 const app=initializeApp(firebaseConfig,'yoshi-pair-session'),auth=getAuth(app),db=getDatabase(app),$=id=>document.getElementById(id);
 let qaCatalog=[],qaView=null;
+let studioQAState='loading',studioQAEntries={};
+const studioQAAvailable=()=>window.YoshiPairQA.available()&&window.YoshiPairQAConfig.backend==='spark';
 const qaResumeKey='yoshi-pair-qa-room'+(window.YoshiPairQAConfig?.backend==='spark'?'-spark':'');
 function qaResume(){try{return sessionStorage.getItem(qaResumeKey)||'';}catch{return '';}}
 function qaRemember(value){try{if(value)sessionStorage.setItem(qaResumeKey,value);else sessionStorage.removeItem(qaResumeKey);}catch{}}
@@ -470,23 +472,23 @@ function choice(label,action,{detail='',disabled=false,featured=false,kind=''}={
  if(detail){const small=document.createElement('small');small.textContent=detail;copy.append(small);}b.append(copy);const arrow=document.createElement('span');arrow.className='pair-menu-arrow';arrow.setAttribute('aria-hidden','true');arrow.textContent='→';b.append(arrow);b.onclick=action;$('stepChoices').append(b);
 }
 function currentEntry(){return (selection.mode==='textTF'?tfEntries():catalog()).find(g=>g.subject===selection.subject&&g.id===selection.lesson&&g.name===selection.part)}
-function goStep(n){step=(selection.subject==='論表'&&n===3)?4:n;renderStep()}
+function goStep(n){step=(selection.subject==='論表'&&!selection.studioMode&&n===3)?4:n;renderStep()}
 function renderStep(){
-  const isRonpyo=selection.subject==='論表';
+  const isRonpyo=selection.subject==='論表'&&!selection.studioMode;
   $('stepLabel').textContent='STEP '+(step+(isRonpyo&&step===4?0:1))+' / '+(isRonpyo?4:5);$('stepTitle').textContent=steps[step];
   show('stepBack',step>0);$('stepBack').onclick=()=>goStep(isRonpyo&&step===4?2:step-1);
   $('stepChoices').replaceChildren();$('stepChoices').classList.toggle('study-mode-choices',step===1);$('stepMessage').textContent='';
   const all=step!==0&&selection.mode==='textTF'?tfEntries():selection.mode==='textQA'&&step!==0?qaEntries():catalog();
   if(step===0){
     for(const s of ['英C','論表',...new Set(all.map(g=>g.subject))].filter((v,i,a)=>a.indexOf(v)===i)){
-      const count=new Set([...all.filter(g=>g.subject===s).map(g=>JSON.stringify([g.id,g.name])),...(s==='英C'?[...qaCatalog.map(g=>JSON.stringify([g.lesson,g.part])),...tfEntries().map(g=>JSON.stringify([g.id,g.name]))]:[])]).size;
-      choice(s,()=>{selection.subject=s;selection.mode='';goStep(1)},{detail:count+' Part',disabled:!count});
+      const count=new Set([...all.concat(studioQAEntries.both||[]).filter(g=>g.subject===s).map(g=>JSON.stringify([g.id,g.name])),...(s==='英C'?[...qaCatalog.map(g=>JSON.stringify([g.lesson,g.part])),...tfEntries().map(g=>JSON.stringify([g.id,g.name]))]:[])]).size;
+      choice(s,()=>{selection.subject=s;selection.mode='';selection.studioMode='';goStep(1)},{detail:count+' Part',disabled:!count});
     }
   }else if(step===2){
     const ids=[...new Set(all.filter(g=>g.subject===selection.subject&&(hasModeCards(g))).map(g=>g.id))].sort(sortNatural);
     for(const id of ids)choice(lessonLabel(id),()=>{
       selection.lesson=id;
-      if(selection.subject==='論表'){
+      if(isRonpyo){
         const matching=all.filter(g=>g.subject==='論表'&&g.id===id&&(hasModeCards(g))).sort((a,b)=>sortNatural(a.name,b.name));
         if(!matching.length){$('stepMessage').textContent='この単元には問題がありません';return;}
         selection.part=matching[0].name;
@@ -500,10 +502,17 @@ function renderStep(){
     const entries=all.filter(g=>g.subject===selection.subject);
     const cloze=entries.flatMap(g=>(g.text||[]).filter(c=>Array.isArray(c)&&blank(String(c[0]??''))));
     const words=entries.flatMap(g=>vocabCards(g));
-    choice('本文穴埋め',()=>{selection.mode='cloze';goStep(2)},{detail:cloze.length?cloze.length+'問':'穴埋め問題は未登録',disabled:!cloze.length,kind:'cloze'});
-    choice(selection.subject==='論表'?'単語・熟語チェック':'単語チェック',()=>{selection.mode='vocabChoice';goStep(2)},{detail:words.length?words.length+'語':'単語は未登録',disabled:!words.length,kind:'vocab'});
-    if(selection.subject==='英C')choice('本文Q&A',()=>{selection.mode='textQA';goStep(2)},{detail:qaCatalog.length?(window.YoshiPairQA.available()?'英語の質問に口頭で答える':'本文Q&Aは準備中です'):'問題未登録',disabled:!qaCatalog.length||!window.YoshiPairQA.available(),kind:'qa'});
-    if(selection.subject==='英C')choice('本文正誤問題',()=>{selection.mode='textTF';goStep(2)},{detail:tfRows.length?'TRUE / FALSE · '+tfRows.length+'問':tfState==='loading'?'教材を読み込み中…':tfState==='error'?'教材を読み込めませんでした':'公開中の問題がありません',disabled:!tfRows.length,kind:'tf'});
+    choice('本文穴埋め',()=>{selection.mode='cloze';selection.studioMode='';goStep(2)},{detail:cloze.length?cloze.length+'問':'穴埋め問題は未登録',disabled:!cloze.length,kind:'cloze'});
+    choice(selection.subject==='論表'?'単語・熟語チェック':'単語チェック',()=>{selection.mode='vocabChoice';selection.studioMode='';goStep(2)},{detail:words.length?words.length+'語':'単語は未登録',disabled:!words.length,kind:'vocab'});
+    if(selection.subject==='英C')choice('本文Q&A',()=>{selection.mode='textQA';selection.studioMode='';goStep(2)},{detail:qaCatalog.length?(window.YoshiPairQA.available()?'英語の質問に口頭で答える':'本文Q&Aは準備中です'):'問題未登録',disabled:!qaCatalog.length||!window.YoshiPairQA.available(),kind:'qa'});
+    if(studioQAAvailable()){
+      for(const [mode,label] of Object.entries(YoshiPairStudioQA.modes)){
+        const count=(studioQAEntries[mode]||[]).filter(g=>g.subject===selection.subject).reduce((sum,g)=>sum+g.count,0);
+        const detail=count?count+'問':studioQAState==='loading'?'教材を読み込み中…':studioQAState==='error'?'教材を読み込めません。ページを再読み込みしてください。':'公開中の問題がありません';
+        choice('公開済みQ&A（'+label+'）',()=>{selection.mode='textQA';selection.studioMode=mode;goStep(2)},{detail,disabled:!count,kind:'qa'});
+      }
+    }
+    if(selection.subject==='英C')choice('本文正誤問題',()=>{selection.mode='textTF';selection.studioMode='';goStep(2)},{detail:tfRows.length?'TRUE / FALSE · '+tfRows.length+'問':tfState==='loading'?'教材を読み込み中…':tfState==='error'?'教材を読み込めませんでした':'公開中の問題がありません',disabled:!tfRows.length,kind:'tf'});
   }else{
     $('stepMessage').textContent='無制限がおすすめ！自分のペースで回答できるよ。';
     choice('∞ 無制限',()=>createRoom(0),{detail:'おすすめ・時間を気にせず練習',featured:true});
@@ -512,13 +521,23 @@ function renderStep(){
       const b=document.createElement('button');b.className='step-choice';b.textContent=label;b.onclick=()=>createRoom(seconds);row.append(b);
     }
     const summary=document.createElement('div');summary.className='step-summary';
-    summary.textContent=selection.subject+' / '+lessonLabel(selection.lesson)+(selection.subject==='論表'?'':' / '+partLabel(selection.part))+' / '+(selection.mode==='textTF'?'本文正誤問題':selection.mode==='textQA'?'本文Q&A':selection.mode==='vocabChoice'?'単語チェック':selection.mode==='vocabTyping'?'単語チェック（タイピング）':selection.mode==='clozeTyping'?'本文穴埋め（タイピング）':'本文穴埋め');
+    summary.textContent=selection.subject+' / '+lessonLabel(selection.lesson)+(isRonpyo?'':' / '+partLabel(selection.part))+' / '+(selection.mode==='textTF'?'本文正誤問題':selection.mode==='textQA'?'本文Q&A':selection.mode==='vocabChoice'?'単語チェック':selection.mode==='vocabTyping'?'単語チェック（タイピング）':selection.mode==='clozeTyping'?'本文穴埋め（タイピング）':'本文穴埋め');
+    if(selection.studioMode)summary.textContent+='（'+YoshiPairStudioQA.modes[selection.studioMode]+'）';
     $('stepChoices').append(summary);
   }
 }
 async function loadTFCatalog(){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
  try{const response=await fetch('./extension_questions.json',{cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('Reading Plus');tfRows=YoshiPairReadingTF.parse(await response.json());tfState='ready';}catch{tfRows=[];tfState='error';}finally{clearTimeout(timer);if(!$('lobby').classList.contains('hidden')&&(step===0||step===1))renderStep();}
+}
+async function loadStudioQACatalog(){
+ if(!studioQAAvailable())return;
+ try{
+  const data=await YoshiPairStudioQA.load();
+  studioQAEntries=Object.fromEntries(Object.keys(YoshiPairStudioQA.modes).map(mode=>[mode,YoshiPairStudioQA.entries(data,mode)]));
+  studioQAState='ready';
+ }catch{studioQAState='error';}
+ if(!$('lobby').classList.contains('hidden')&&(step===0||step===1))renderStep();
 }
 async function loadQACatalog(){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),5000);
@@ -543,7 +562,6 @@ async function init(){
    else msg('単語データが未登録です。本文のみ利用できます。');
    if(rr.ok){const data=await rr.json();if(Array.isArray(data))groups.push(...data)}
    if(rv.ok){const data=await rv.json();if(Array.isArray(data))vocabulary.push(...data)}
-   if(!catalog().length)throw Error('公開問題がありません');
    renderStep();show('lobby',true);msg('接続準備OK。科目を選ぶか、参加コードを入力してね。');
    if(resume&&window.YoshiPairQA.available())try{const v=await window.YoshiPairQA.call(app,{action:'get',code:resume});qaWatch(v);}catch(error){if(['not-found','permission-denied'].some(value=>String(error?.code||'').endsWith(value)))qaRemember('');msg('前の本文Q&Aに戻れませんでした。通信を確認して再読み込みするか、コードを確認してください。');}
  }catch(e){err(e)}
@@ -554,7 +572,15 @@ function watch(c){if(unsubscribe)unsubscribe();qaView=null;qaRemember('');code=c
 async function createRoom(duration){
  if(busy)return;busy=true;
  try{
-  if(selection.mode==='textQA'){const entry=qaEntries().find(g=>g.id===selection.lesson&&g.name===selection.part);if(!entry?.count)throw Error('このPartには公開問題がありません');await setPersistence(auth,browserSessionPersistence);const v=await window.YoshiPairQA.call(app,{action:'create',lesson:entry.id,part:entry.name,duration,version:entry.version});qaWatch(v);return;}
+  if(selection.mode==='textQA'){
+   const entry=qaEntries().find(g=>g.subject===selection.subject&&g.id===selection.lesson&&g.name===selection.part);
+   if(!entry?.count)throw Error('このPartには公開問題がありません');
+   const studioMode=selection.studioMode;
+   const version=studioMode?await YoshiPairStudioQA.version(entry.rows):entry.version;
+   await setPersistence(auth,browserSessionPersistence);
+   const v=await window.YoshiPairQA.call(app,{action:'create',lesson:entry.wireLesson||entry.id,part:entry.name,duration,version,...(studioMode?{studioMode}:{})});
+   qaWatch(v);return;
+  }
   const g=currentEntry();if(!g)throw Error('Partを選び直してください');
   const cards=selection.mode==='textTF'?YoshiPairReadingTF.cards(g.questions):selection.mode.startsWith('vocab')?vocabCards(g):(g.text||[]).filter(c=>blank(String(c[0]??'')));
   if(!cards.length)throw Error('このPartには該当する問題がありません');
@@ -620,8 +646,9 @@ function checkClozeInlineInputs(root){
  return inputs.every(x=>normalize(x.value)===normalize(x.dataset.expected));
 }
 
-// Q&A uses server-filtered views; never load its public full question JSON here.
+// Legacy Q&A keeps its metadata-only lobby catalog; Studio uses the published practice feed.
 function qaEntries(){
+ if(selection.studioMode)return studioQAEntries[selection.studioMode]||[];
  const entries=new Map();
  for(const g of catalog().filter(g=>g.subject==='英C'))entries.set(JSON.stringify([g.id,g.name]),{...g,count:0,version:''});
  for(const g of qaCatalog)entries.set(JSON.stringify([g.lesson,g.part]),{subject:'英C',id:g.lesson,name:g.part,text:[],vocab:[],count:g.count,version:g.version});
@@ -656,7 +683,7 @@ function showPairQAFavorite(view){
  const context=view?.question?JSON.stringify([view.code,view.state.index,view.question,view.modelAnswer]):'';
  if(context===favoriteQAContext)return;
  favoriteQAContext=context;F.show($('english'),null);
- if(!context)return;
+ if(!context||view.studio)return;
  favoriteQACatalog??=Q.fetchSource('qa').then(rows=>{
   if(!Array.isArray(rows))throw Error('本文Q&Aの教材形式が不正です');
   return rows;
@@ -754,7 +781,7 @@ function renderBriefing(){
  :'<b>① 画面の英文と正解を確認する</b><br>② 生徒Bに空欄の答えを言ってもらう<br>③ 回答を聞いて「○ 正解」「× 不正解」で判定する<br>④ 正解を確認して「次の問題へ」を押す')
  : (vocab?'<b>① 画面の日本語を確認する</b><br>② 表示されている日本語を英語で答える<br>③ 判定結果と正しい英語を確認する<br>④ 生徒Aが次の問題に進めるまで待つ'
  :'<b>① 画面の英文の空欄を確認する</b><br>② 空欄に入る英語を声に出して答える<br>③ 生徒Aの○×判定を待つ<br>④ 正解を確認して次の問題を待つ');
- if(room.mode==='textQA'){$('briefingSummary').textContent='英C / Lesson '+room.lesson+' / Part '+room.part+' ・ 本文Q&A';$('briefingTasks').textContent=isA?'① 英語の質問を相手に読み上げる　② 解答を見るで答えを確認　③ 口頭回答を○×で判定　④ 次の問題へ進む':'① 相手の英語の質問を聞く　② 英語で口頭回答する　③ 必要ならヒントをお願い　④ 判定後に質問と解答を確認する';}
+ if(room.mode==='textQA'){$('briefingSummary').textContent=room.subject+' / '+lessonLabel(room.lesson)+' / '+partLabel(room.part)+' ・ 本文Q&A';$('briefingTasks').textContent=isA?'① 英語の質問を相手に読み上げる　② 解答を見るで答えを確認　③ 口頭回答を○×で判定　④ 次の問題へ進む':'① 相手の英語の質問を聞く　② 英語で口頭回答する　③ 必要ならヒントをお願い　④ 判定後に質問と解答を確認する';}
  if(room.mode==='textTF'){$('briefingSummary').textContent='英C / Lesson '+room.lesson+' / Part '+room.part+' ・ 本文正誤問題';$('briefingTasks').textContent=isA?'① 英文と正解を確認する　② 相手にTrue / Falseで口頭回答してもらう　③ ○×で判定する　④ 解説を確認して次へ進む':'① 英文を読む・聞く　② True / Falseで口頭回答する　③ 出題者の判定を待つ　④ 正解と解説を確認する';}
  show('startPair',isA);show('briefingWaiting',!isA);
 }
@@ -851,7 +878,7 @@ $('next').onclick=nextQuestion;
 localTimer=setInterval(updateTimer,300);
 $('cancel').onclick=()=>{if(room?.mode==='textQA')qaRemember('');location.href='./pair.html';};
 $('back').onclick=()=>{if(room?.mode==='textQA')qaRemember('');location.href='./index.html?view=subjects';};
-void loadQACatalog();void loadTFCatalog();init();
+void loadQACatalog();void loadStudioQACatalog();void loadTFCatalog();init();
 </script><div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire">🔥</div><div class="streak-count">5 STREAK</div><div class="streak-praise">連続正解！</div></div></div>
 <script id="yoshi-v13-time-background-script">
 /* Device-local time; refresh on visibility/focus and at each minute boundary. */
