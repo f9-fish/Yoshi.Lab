@@ -10,7 +10,7 @@ with sync_playwright() as p:
  for width in [390,1366]:
   context=browser.new_context(viewport={'width':width,'height':900});page=context.new_page();calls=[];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   shared=False; publication_fixture=False; saved=[]; retry_ids=[]
-  recovery_payloads=None; failures=[]
+  recovery_payloads=None; failures=[]; review_fixture=False
   def route(r):
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
@@ -42,7 +42,13 @@ with sync_playwright() as p:
      if len(retry_ids)==1:r.fulfill(status=502,json={'error':'mock timeout'})
      else:
       saved.append(batch)
-      r.fulfill(json={'batchId':batch['batchId'],'savedCount':sum(map(len,batch['questions'].values())),'status':'要確認'})
+      review={'reviewVersion':1,'reviewIds':{kind:[f'{kind}-{i}' for i in range(len(rows))] for kind,rows in batch['questions'].items()}} if review_fixture else {}
+      r.fulfill(json={'batchId':batch['batchId'],'savedCount':sum(map(len,batch['questions'].values())),'status':'要確認',**review})
+    elif u.path=='/question-master/review':
+     payload=r.request.post_data_json
+     assert payload['items'][0]['question']=='Edited review question'
+     assert not payload['items'][1]['accepted']
+     r.fulfill(json={'version':2,'questionIds':[item['id'] for item in payload['items'] if item['accepted']]})
     elif u.path=='/question-master/search':
      batch=saved[0]
      r.fulfill(json={'batches':[{'batchId':batch['batchId'],'subject':'英C','lesson':'TEST','part':'1',
@@ -70,7 +76,7 @@ with sync_playwright() as p:
     elif u.path=='/preview':r.fulfill(json={'slot':'英C / TEST / 1','newCount':5,'previousCount':0,'replacing':False,'sha':'mock-sha'})
     elif u.path=='/publish':
      assert r.request.post_data_json['expectedSha']=='mock-sha'
-     r.fulfill(json={'url':'mock-commit'})
+     r.fulfill(json={'url':'mock-commit','commit':'mock-commit'})
     else:raise AssertionError(u.path)
     return
    if u.hostname=='www.gstatic.com':
@@ -228,5 +234,24 @@ with sync_playwright() as p:
   assert len(recovery_payloads)==4 and all(item==recovery_payloads[0] for item in recovery_payloads)
   assert not errors,errors
   recovery_context.close()
+  shared=True; review_fixture=True; recovery_payloads=None
+  review_context,review_page=teacher_context()
+  review_page.locator('#lesson').fill('REVIEW');review_page.locator('#source').fill('Original passage.')
+  before_review=len(calls)
+  review_page.locator('#generate').click()
+  review_page.locator('#publish').wait_for(state='visible')
+  review_page.locator('.question textarea').first.fill('Edited review question')
+  review_page.locator('.question input[type=checkbox]').nth(1).uncheck()
+  confirmations=[]
+  def confirm_review(dialog):
+   confirmations.append(dialog.message)
+   dialog.accept()
+  review_page.on('dialog',confirm_review)
+  review_page.locator('#publish').click()
+  review_page.get_by_text('GitHubに公開しました。コミット mock-commit').wait_for()
+  assert calls[before_review:]==['/generate','/question-master/save','/question-master/review','/preview','/publish']
+  assert len(confirmations)==2
+  assert not errors,errors
+  review_context.close()
   print('PASS',width,'teacher auth, generation, edit, draft, publish cancel/confirm (mock), logout; student five types, subjects, filters, no XP writes',flush=True)
  browser.close()
