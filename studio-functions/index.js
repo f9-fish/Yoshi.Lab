@@ -62,7 +62,8 @@ async function authorized(req){
 }
 async function authorizedSpreadsheet(req){
  const audience=process.env.STUDIO_SHEETS_SCRIPT_AUDIENCE;
- if(!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(audience||''))
+ const ownerUid=process.env.STUDIO_SHEETS_SCRIPT_OWNER_UID;
+ if(!ownerUid||!/^[\w.-]+\.apps\.googleusercontent\.com$/.test(audience||''))
   throw fail(503,'シートからの公開機能は未設定です');
  const match=/^Bearer ([A-Za-z0-9._-]+)$/.exec(String(req.headers.authorization||''));
  if(!match)throw fail(401,'Google認証が必要です');
@@ -74,7 +75,7 @@ async function authorizedSpreadsheet(req){
   if(!identity?.sub||identity.email_verified!==true)throw Error();
   user=await getAuth().getUserByProviderUid('google.com',identity.sub);
  }catch{throw fail(401,'登録済みの教員Googleアカウントで認証してください')}
- if(user.disabled||(await getDatabase().ref('teacherUids/'+user.uid).get()).val()!==true)
+ if(user.uid!==ownerUid||user.disabled||(await getDatabase().ref('teacherUids/'+user.uid).get()).val()!==true)
   throw fail(403,'教員権限がありません');
  return user;
 }
@@ -395,7 +396,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
  try{
   const action=String(req.path||'').replace(/^\/+|\/+$/g,'');
   limited(req,action);
-  const manual=/^question-master\/manual\/(prepare|inspect|import|approve|preview|publish)$/.exec(action);
+  const manual=/^question-master\/manual\/(auth-check|prepare|inspect|import|approve|preview|publish)$/.exec(action);
   const user=manual?await authorizedSpreadsheet(req):await authorized(req);
   const pilotUid=process.env.STUDIO_QUESTION_MASTER_PILOT_TEACHER_UID;
   const readOnly=process.env.STUDIO_QUESTION_MASTER_CONNECTION_ONLY==='true';
@@ -416,6 +417,8 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
   const editing=/^question-master\/sheet\/(open|preview|import)$/.exec(action);
   const withdrawing=/^question-master\/withdraw\/(preview|apply)$/.exec(action);
   if(manual){
+   if(manual[1]==='auth-check')return json(res,200,{authorized:true,writesEnabled:process.env.STUDIO_SHEETS_SCRIPT_WRITE_ENABLED==='true'});
+   if(process.env.STUDIO_SHEETS_SCRIPT_WRITE_ENABLED!=='true')throw fail(503,'自作問題の書き込みは無効です');
    if(!shared||pilotUid)throw fail(503,'問題マスターの共有公開設定を確認してください');
    const operation=manual[1];
    const options={config:process.env,fetcher:fetch,
