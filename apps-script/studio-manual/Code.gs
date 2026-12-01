@@ -6,6 +6,7 @@ function onOpen() {
     .addItem('選択行の保存内容を承認', 'approveStudioManual')
     .addItem('選択行の公開内容を確認', 'publishStudioManual')
     .addItem('接続用クライアントIDを確認', 'showStudioManualAudience')
+    .addItem('本人の認証を確認', 'checkStudioManualOwner')
     .addToUi();
 }
 
@@ -70,4 +71,16 @@ function showStudioManualAudience() {
   if (!token) throw new Error('Google認証を確認してください');
   const payload = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(token.split('.')[1])).getDataAsString());
   SpreadsheetApp.getUi().alert(String(payload.aud));
+}
+
+
+function checkStudioManualOwner() {
+  const ui = SpreadsheetApp.getUi();
+  try {
+    const result = studioManualRequest_('auth-check', {});
+    ui.alert(result.authorized && !result.writesEnabled ? '本人の認証に成功しました。書き込みは無効です。' :
+      '本人の認証に成功しました。書き込みは有効です。');
+  } catch (error) {
+    ui.alert(error.message);
+  }
 }

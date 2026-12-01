@@ -875,7 +875,7 @@ test('sheet manual routes fail closed unless Google audience and existing teache
  const audience='fixture.apps.googleusercontent.com';
  const body={spreadsheetId:'other',sheetId:42,rowNumber:2};
  const identity=opts=>({sub:'google-sub',email_verified:opts.audience===audience});
- const config={STUDIO_SHEETS_SCRIPT_AUDIENCE:audience};
+ const config={STUDIO_SHEETS_SCRIPT_AUDIENCE:audience,STUDIO_SHEETS_SCRIPT_OWNER_UID:'teacher-test'};
  for(const [options,auth,expected] of [
   [{},true,503],
   [{masterConfig:config,sheetIdentity:identity},false,401],
@@ -888,4 +888,21 @@ test('sheet manual routes fail closed unless Google audience and existing teache
   assert.equal(h.calls.length,0);
   assert.deepEqual(h.quotaState.transactions,[]);
  }
+});
+
+test('sheet manual auth-check and writes are restricted to the configured owner',async()=>{
+ const audience='fixture.apps.googleusercontent.com';
+ const masterConfig={STUDIO_SHEETS_SCRIPT_AUDIENCE:audience,STUDIO_SHEETS_SCRIPT_OWNER_UID:'teacher-test'};
+ const sheetIdentity=()=>({sub:'google-sub',email_verified:true});
+ const owner=harness({masterConfig,sheetIdentity});
+ const check=await owner.send('question-master/manual/auth-check',{});
+ assert.equal(check.code,200);
+ assert.equal(check.data.writesEnabled,false);
+ assert.equal((await owner.send('question-master/manual/publish',{})).code,503);
+ const other=harness({masterConfig,sheetIdentity,uid:'another-teacher'});
+ assert.equal((await other.send('question-master/manual/auth-check',{})).code,403);
+ assert.equal(other.reads.length,0);
+ const missing=harness({masterConfig:{STUDIO_SHEETS_SCRIPT_AUDIENCE:audience},sheetIdentity});
+ assert.equal((await missing.send('question-master/manual/auth-check',{})).code,503);
+ assert.equal(owner.calls.length+other.calls.length+missing.calls.length,0);
 });
