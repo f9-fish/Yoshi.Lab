@@ -21,7 +21,7 @@ def route(request):
     elif url.path=='/studio-content.json':
         request.fulfill(json=[group,{**group,"name":"3","publishedAt":None}])
     elif url.path=='/account.js':
-        request.fulfill(body='window.saved=[];window.YoshiAccount={save:x=>saved.push(x)};',content_type='text/javascript')
+        request.fulfill(body='window.saved=[];window.YoshiAccount={user:{uid:"mock"},records:async()=>[],save:async(x,o)=>saved.push({x,o}),leaderboard:async()=>({}),syncXP:async()=>({totalXP:10})};',content_type='text/javascript')
     elif (root/url.path.lstrip('/')).is_file():
         path=root/url.path.lstrip('/')
         request.fulfill(body=path.read_bytes(),content_type=mimetypes.guess_type(path)[0] or 'application/octet-stream')
@@ -36,13 +36,17 @@ with sync_playwright() as p:
         page.evaluate("document.getElementById('welcomeCover')?.remove()")
         page.locator('#subjects [data-subject="論表"]').click()
         expect(page.locator('#pickVocab')).to_be_enabled()
-        page.locator('#pickRonpyo').click()
-        page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
-        expect(page.locator('#partList button').get_by_text('Part 3',exact=True)).to_have_count(0)
-        page.locator('#partList button').get_by_text('Part 2',exact=True).click()
+        labels={'wordForm':'語形変化','cloze':'穴埋め','reorder':'並べ替え','composition':'英作文'}
         def start(kind):
-            label={'wordForm':'語形変化','cloze':'穴埋め','reorder':'並べ替え','composition':'英作文'}[kind]
-            page.locator('#ronpyoTypes').get_by_role('button',name=label,exact=False).click()
+            if page.locator('#ronpyoPractice').is_visible():
+                page.locator('#ronpyoBack').click()
+                page.evaluate("window.YoshiAccount.syncXP=async()=>null")
+                page.evaluate("document.getElementById('xpCelebrationOverlay').classList.remove('open')")
+                page.locator('#selectionSubjectBack').click()
+            page.locator(f'#ronpyoModes [data-logic-type={kind}]').click()
+            page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
+            expect(page.locator('#partList button').get_by_text('Part 3',exact=True)).to_have_count(0)
+            page.locator('#partList button').get_by_text('Part 2',exact=True).click()
         start('wordForm')
         page.get_by_label('空欄 1').fill('exciting')
         page.get_by_label('空欄 2').fill('disappointed')
@@ -66,8 +70,13 @@ with sync_playwright() as p:
         page.get_by_role('button',name='解答例で確認する').click()
         expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-        assert page.evaluate('window.saved.length===0')
         page.locator('#ronpyoBack').click()
+        page.wait_for_function('window.saved.length===4')
+        records=page.evaluate('window.saved')
+        assert [r['x']['right'] for r in records]==[1,1,1,1]
+        assert [r['x']['total'] for r in records]==[1,1,1,2]
+        assert all(r['x']['xpMode']=='textTyping' and r['x']['completedSet'] for r in records)
+        assert len({r['o']['sessionId'] for r in records})==4
         expect(page.locator('#parts')).to_be_visible()
         expect(page.locator('#ronpyoPractice')).to_be_hidden()
         print(f'PASS {width} Logic word form, cloze, reorder, partial and full composition',flush=True)
@@ -84,15 +93,27 @@ with sync_playwright() as p:
         page.evaluate("document.getElementById('welcomeCover')?.remove()")
         page.locator('#subjects [data-subject="論表"]').click()
         if state=='live':
-            page.locator('#pickRonpyo').click()
+            page.locator('#ronpyoModes [data-logic-type=wordForm]').click()
             page.locator('#unitList button').get_by_text('Lesson 17',exact=True).click()
             page.locator('#partList button').get_by_text('Part 1',exact=True).click()
-            expect(page.locator('#ronpyoTypes button')).to_have_text(['語形変化（9問）','穴埋め（0問）','並べ替え（5問）','英作文（4問）'])
-            expect(page.get_by_role('button',name='穴埋め（0問）')).to_be_disabled()
+            expect(page.locator('#ronpyoProgress')).to_have_text('1 / 9 問')
+            page.locator('#ronpyoReveal').click()
+            page.locator('#ronpyoBack').click()
+            assert page.evaluate('window.saved.length===0')
         else:
-            expect(page.locator('#modeNotice')).to_contain_text('公開中の追加問題はありません' if state=='empty' else '追加問題を読み込めませんでした')
-            expect(page.locator('#pickRonpyo')).to_be_disabled()
+            if state=='error':expect(page.locator('#modeNotice')).to_contain_text('公開教材を読み込めませんでした')
+            expect(page.locator('#ronpyoModes [data-logic-type=wordForm]')).to_be_disabled()
             expect(page.locator('#pickVocab')).to_be_enabled()
+            page.locator('#ronpyoModes [data-logic-type=cloze]').click()
+            page.locator('#unitList button').get_by_text('Lesson 12 不定詞(1)',exact=True).click()
+            page.locator('#partList button').get_by_text('Part 1',exact=True).click()
+            page.get_by_label('空欄 1').fill('hope to study abroad')
+            page.get_by_role('button',name='答え合わせ').click()
+            expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
+            page.locator('#ronpyoBack').click()
+            page.wait_for_function('window.saved.length===1')
+            assert page.evaluate('window.saved[0].x.lesson')=='12 不定詞(1)'
+            assert page.evaluate('window.saved[0].x.completedSet') is False
         page.close()
     print('PASS empty/error fallback and actual published Lesson 17 Part 1')
     browser.close()

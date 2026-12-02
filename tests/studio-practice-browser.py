@@ -112,7 +112,7 @@ with sync_playwright() as playwright:
         page.evaluate("document.getElementById('welcomeCover')?.remove()")
         page.locator('#subjects [data-subject="英C"]').click()
         assert page.locator('#pickStudioGrammar').count()==0
-        assert page.locator('#modePicker .mode-choice').count()==4
+        assert page.locator('#modePicker .mode-choice:visible').count()==4
         page.goto('https://local.test/writing.html')
         page.locator('[data-writing-subject="英C"]').click()
         page.locator('#lessonList button').get_by_text('Lesson 8',exact=True).click()

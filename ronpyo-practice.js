@@ -30,6 +30,50 @@
   }
   return [...slots.values()];
  }
+ // Legacy cards contain English answers in parentheses and Japanese prompts.
+ // Collapse adjacent blanks so alternate phrasings can have different word counts.
+ function integrate(published,legacy){
+  const slots=new Map(),aliases=new Map(),unclassified=[];
+  for(const group of legacy){
+   if(group.subject!=='論表')continue;
+   const number=/^(\d+)(?:\s|$)/.exec(group.id)?.[1];
+   if(number){const ids=aliases.get(number)||new Set();ids.add(group.id);aliases.set(number,ids);}
+   const name=String(group.name).replace(/^part\s*/i,'').trim();
+   const key=JSON.stringify([group.id,name]);
+   const slot=slots.get(key)||{subject:'論表',id:group.id,name,questions:{}};
+   slots.set(key,slot);
+   for(const [english,japanese] of group.cards||[]){
+    const variants=english.replace(/[\u200B\uFEFF]/g,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    const instruction=japanese.replace(/[()（）\u200B\uFEFF]/g,'').trim();
+    const targets=/\([^()]+\)(?:\s+\([^()]+\))*/g;
+    const templates=variants.map(x=>x.replace(targets,'( )'));
+    const hasBlanks=templates.map(x=>format.blankCount(x)>0);
+    const uniform=templates.every(x=>format.normalize(x)===format.normalize(templates[0]));
+    if(!variants.length||!instruction||hasBlanks.some(Boolean)&&(!uniform||!hasBlanks.every(Boolean))){
+     unclassified.push(group.id);continue;
+    }
+    const type=hasBlanks[0]?'cloze':'composition';
+    const answer=type==='cloze'?variants.map(line=>[...line.matchAll(targets)].map(match=>
+      [...match[0].matchAll(/\(([^()]+)\)/g)].map(m=>m[1]).join(' ')).join(' / ')).join('\n'):variants.join('\n');
+    const question=type==='cloze'?templates[0]+'\n'+instruction:instruction;
+    const rows=slot.questions[type]??=[];
+    rows.push({question,answer,translation:instruction});
+   }
+  }
+  for(const group of published){
+   const ids=aliases.get(group.id);
+   const id=ids?.size===1?[...ids][0]:group.id;
+   const key=JSON.stringify([id,group.name]),slot=slots.get(key)||{...group,id,questions:{}};
+   for(const [type,items] of Object.entries(group.questions)){
+    const rows=slot.questions[type]??=[];
+    const key=q=>format.normalize(q.question).replace(/\(\s*\)/g,'( )');
+    const seen=new Set(rows.map(key));
+    for(const q of items)if(!seen.has(key(q))){seen.add(key(q));rows.push(q);}
+   }
+   slots.set(JSON.stringify([id,group.name]),slot);
+  }
+  return {groups:[...slots.values()].filter(g=>Object.values(g.questions).some(rows=>rows.length)),unclassified};
+ }
  function prompt(q,type){
   return type==='cloze'&&!format.blankCount(q.question)?q.question.replace(/\([^()]+\)/g,'（　　）'):q.question;
  }
@@ -75,9 +119,9 @@ function showInputs(q,type,{root,feedback,isShown,reveal}){
   feedback.textContent=match?'正解！':selfCheck?'解答例と比べて自己確認しよう。別の表現でも正解の場合があります。':'解答と解説を確認しよう。';
   feedback.className='feedback '+(match?'good':selfCheck?'':'error');
   for(const field of root.querySelectorAll('input,textarea,button'))field.disabled=true;
-  reveal();
+  reveal({correct:match});
  };
  root.append(submit);
 }
- root.YoshiRonpyoPractice={groups,labels,valid,prompt,model,showInputs};
+ root.YoshiRonpyoPractice={groups,integrate,labels,valid,prompt,model,showInputs};
 })(window);
