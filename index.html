@@ -1259,7 +1259,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <button class="mode-choice" id="pickVocab"><span class="mode-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="38" height="38" rx="5"/><circle cx="13" cy="15" r="2"/><circle cx="13" cy="25" r="2"/><path d="M21 15h14M21 25h14m-24 9 3 3 5-6m4 3h12"/></svg></span><span class="mode-card-name">単語チェック<span class="mode-typing-line">（4択）</span></span><span class="mode-card-desc">Choose the correct word</span><span class="mode-card-xp">1問クリア +1 XP</span></button>
 <button class="mode-choice" id="pickVocabTyping"><span class="mode-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="42" height="29" rx="5"/><path d="M10 17h2m6 0h2m6 0h2m6 0h3M10 24h2m6 0h2m6 0h2m6 0h3M12 32h24"/></svg></span><span class="mode-card-name">単語チェック<span class="mode-typing-line">（タイピング）</span></span><span class="mode-card-desc">Type the correct word</span><span class="mode-card-xp">1問クリア +7 XP</span></button>
 </div><aside class="repeat-xp-notice" aria-label="XP獲得ルール"><div class="practice-attempt-count" aria-live="polite"><span>今回の挑戦</span><b>確認中…</b></div><strong>⚡ XP獲得ルール</strong><p>同じ問題セットの<strong style="display:inline;color:inherit;font-size:inherit">1〜4回目</strong>はこれまでどおりXP獲得。</p><p class="repeat-xp-emphasis">5回目以降は、全問題を最後まで解答するとXP獲得！</p><small>途中終了でも学習記録は残りますが、XPは加算されません。※デイリーチャレンジは対象外</small></aside><p class="xp-mode-foot">✨ 難しいモードほどXPアップ！ 正解数×各モードの倍率で獲得。</p><p class="notice" id="modeNotice"></p></section>
-<section class="panel hidden" id="vocabPractice"><button class="outline back" id="vocabBack">← 学習モードに戻る</button><h2 id="vocabHeading">英単語チャレンジ</h2><aside class="repeat-xp-notice" aria-label="XP獲得ルール"><div class="practice-attempt-count" aria-live="polite"><span>今回の挑戦</span><b>確認中…</b></div><strong>⚡ XP獲得ルール</strong><p>同じ問題セットの<strong style="display:inline;color:inherit;font-size:inherit">1〜4回目</strong>はこれまでどおりXP獲得。</p><p class="repeat-xp-emphasis">5回目以降は、全問題を最後まで解答するとXP獲得！</p><small>途中終了でも学習記録は残りますが、XPは加算されません。※デイリーチャレンジは対象外</small></aside><div class="controls"><select id="vocabType" class="hidden" aria-label="問題形式"><option value="choice">意味を選ぶ（4択）</option><option value="typing">英単語を入力する</option></select><button class="primary" id="vocabStart">▶ ゲームスタート！</button></div><div id="vocabGame" class="hidden"><div style="margin-top:15px;text-align:right"><span class="streak-chip" id="vocabStreakChip">🔥 0 STREAK</span></div><div class="statrow" style="margin-top:18px"><div class="stat"><strong id="vocabProgress">0 / 0</strong><span>進行状況</span></div><div class="stat"><strong id="vocabScore">0</strong><span>正解数</span></div><div class="stat"><strong id="vocabStreak">0</strong><span>連続正解</span></div><div class="stat"><strong id="vocabPoints">0</strong><span>ポイント</span></div></div><div class="card" style="margin-top:16px;min-height:180px"><div class="hint" id="vocabPrompt">英単語の意味は？</div><div class="question-hint-row"><div class="vocab-word-wrap"><button type="button" id="vocabReadingToggle" class="vocab-reading-toggle hidden">🔊 読み方表示</button><div id="vocabReadingText" class="vocab-reading-text hidden" aria-live="polite"></div><div class="vocab-word" id="vocabWord"></div></div><div class="hint-button-stack"><button type="button" class="question-hint-button" id="vocabInitialHint">💡 ヒント</button><small class="hint-button-caption" id="vocabHintCaption">選択肢を2つにする</small></div></div><div id="vocabInitialText" class="question-hint-output" aria-live="polite"></div></div><div class="space"></div><div id="vocabOptions" class="vocab-options"></div><div id="vocabInputArea" class="hidden"><input id="vocabInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英単語を入力" style="width:100%"><button id="vocabSubmit" class="primary" style="width:100%;margin-top:10px">回答する</button></div><div class="vocab-feedback" id="vocabFeedback" aria-live="polite"></div><div id="vocabPronunciation" class="hidden" style="margin:12px 0;padding:12px;background:#253E6D;border:1px solid #45659B;border-radius:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong id="vocabPronunciationWord" style="font-size:21px;color:#FFE066;overflow-wrap:anywhere;flex:1"></strong><button type="button" id="vocabSpeak" class="primary" aria-label="英単語の発音を聞き直す">🔊 もう一度聞く</button><button type="button" id="vocabSpeechSpeed" aria-label="発音速度を切り替える">通常速度</button></div><p class="muted" id="vocabHint"></p><button class="practice-next primary hidden" id="vocabNext" style="width:100%">次の問題へ →</button></div></section>
+<section class="panel hidden" id="vocabPractice"><button class="outline back" id="vocabBack">← 学習モードに戻る</button><h2 id="vocabHeading">英単語チャレンジ</h2><aside class="repeat-xp-notice" aria-label="XP獲得ルール"><div class="practice-attempt-count" aria-live="polite"><span>今回の挑戦</span><b>確認中…</b></div><strong>⚡ XP獲得ルール</strong><p>同じ問題セットの<strong style="display:inline;color:inherit;font-size:inherit">1〜4回目</strong>はこれまでどおりXP獲得。</p><p class="repeat-xp-emphasis">5回目以降は、全問題を最後まで解答するとXP獲得！</p><small>途中終了でも学習記録は残りますが、XPは加算されません。※デイリーチャレンジは対象外</small></aside><div class="controls"><label id="vocabSourceField" class="hidden">問題セット <select id="vocabSource"><option value="regular">教科書の問題</option><option value="studio">追加問題（XPなし）</option></select></label><select id="vocabType" class="hidden" aria-label="問題形式"><option value="choice">意味を選ぶ（4択）</option><option value="typing">英単語を入力する</option></select><button class="primary" id="vocabStart">▶ ゲームスタート！</button></div><div id="vocabGame" class="hidden"><div style="margin-top:15px;text-align:right"><span class="streak-chip" id="vocabStreakChip">🔥 0 STREAK</span></div><div class="statrow" style="margin-top:18px"><div class="stat"><strong id="vocabProgress">0 / 0</strong><span>進行状況</span></div><div class="stat"><strong id="vocabScore">0</strong><span>正解数</span></div><div class="stat"><strong id="vocabStreak">0</strong><span>連続正解</span></div><div class="stat"><strong id="vocabPoints">0</strong><span>ポイント</span></div></div><div class="card" style="margin-top:16px;min-height:180px"><div class="hint" id="vocabPrompt">英単語の意味は？</div><div class="question-hint-row"><div class="vocab-word-wrap"><button type="button" id="vocabReadingToggle" class="vocab-reading-toggle hidden">🔊 読み方表示</button><div id="vocabReadingText" class="vocab-reading-text hidden" aria-live="polite"></div><div class="vocab-word" id="vocabWord"></div></div><div class="hint-button-stack"><button type="button" class="question-hint-button" id="vocabInitialHint">💡 ヒント</button><small class="hint-button-caption" id="vocabHintCaption">選択肢を2つにする</small></div></div><div id="vocabInitialText" class="question-hint-output" aria-live="polite"></div></div><div class="space"></div><div id="vocabOptions" class="vocab-options"></div><div id="vocabInputArea" class="hidden"><input id="vocabInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英単語を入力" style="width:100%"><button id="vocabSubmit" class="primary" style="width:100%;margin-top:10px">回答する</button></div><div class="vocab-feedback" id="vocabFeedback" aria-live="polite"></div><div id="vocabPronunciation" class="hidden" style="margin:12px 0;padding:12px;background:#253E6D;border:1px solid #45659B;border-radius:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong id="vocabPronunciationWord" style="font-size:21px;color:#FFE066;overflow-wrap:anywhere;flex:1"></strong><button type="button" id="vocabSpeak" class="primary" aria-label="英単語の発音を聞き直す">🔊 もう一度聞く</button><button type="button" id="vocabSpeechSpeed" aria-label="発音速度を切り替える">通常速度</button></div><p class="muted" id="vocabHint"></p><button class="practice-next primary hidden" id="vocabNext" style="width:100%">次の問題へ →</button></div></section>
 <section class="panel hidden" id="lessonNav"><button class="outline back" id="toUnits">← Part選択に戻る</button><h2 id="selectedLesson"></h2></section>
 <div id="practice" class="hidden">
 <section class="panel" id="soloSessionSettings"><h2>⚙️ セッション設定</h2><aside class="repeat-xp-notice" aria-label="XP獲得ルール"><div class="practice-attempt-count" aria-live="polite"><span>今回の挑戦</span><b>確認中…</b></div><strong>⚡ XP獲得ルール</strong><p>同じ問題セットの<strong style="display:inline;color:inherit;font-size:inherit">1〜4回目</strong>はこれまでどおりXP獲得。</p><p class="repeat-xp-emphasis">5回目以降は、全問題を最後まで解答するとXP獲得！</p><small>途中終了でも学習記録は残りますが、XPは加算されません。※デイリーチャレンジは対象外</small></aside><div class="settings"><div class="field"><label for="mode">学習モード</label><select id="mode"><option value="cloze">穴埋めモード</option><option value="normal">英→日モード</option></select></div><div class="field" id="directionField"><label for="direction">出題方向</label><select id="direction"><option value="en">英語 → 日本語</option><option value="ja">日本語 → 英語</option><option value="mix">毎問ランダム</option></select></div><div class="field"><label for="duration">制限時間</label><select id="duration"><option value="10">10秒</option><option value="30">30秒</option><option value="60">1分</option><option value="0" selected>無制限</option></select></div><div class="field"><label for="order">出題順序</label><select id="order"><option value="ordered" selected>順番通り</option><option value="random">ランダム</option></select></div></div><div class="space"></div><div class="controls"><button class="primary" id="start">▶ スタート</button><button id="pause" disabled>一時停止</button><button class="outline" id="reset">リセット</button><button id="finishSession" class="green" disabled>終了して記録</button></div></section>
@@ -1739,9 +1739,12 @@ function lessonLabel(id){const v=String(id??'').trim();return /^lesson\b/i.test(
 function partLabel(name){const v=String(name??'').trim();return /^part\b/i.test(v)?v:'Part '+v}
 let selectedLessonId='';
 let selectedStudyMode='';
-let studioPractice=false,studioGroups=[];
+let studioPractice=false,studioGroups=[],regularVocabulary=null,additionalVocabulary=null;
+const studioWordGroups=()=>studioGroups.filter(group=>group.words.length);
+const studioVocabularySelected=()=>$('vocabSource').value==='studio';
+
 const practiceGroups=mode=>studioPractice?studioGroups.filter(group=>mode.startsWith('vocab')?group.words.length:group.cards.length):
- (mode.startsWith('vocab')?vocabularyGroups:groups);
+ (mode.startsWith('vocab')?[...vocabularyGroups,...studioWordGroups()]:groups);
 // 本文と英単語で「2」「Part 2」などの表記が違っても同じPartとして扱う。
 function normalizedPart(value){
  return String(value??'').trim().replace(/^part\s*/i,'').trim();
@@ -1759,7 +1762,7 @@ function chooseSubject(s){
  $('pickVocab').querySelector('.mode-card-name').innerHTML=vocabLabel+'<span class="mode-typing-line">（4択）</span>';
  $('pickVocabTyping').querySelector('.mode-card-name').innerHTML=vocabLabel+'<span class="mode-typing-line">（タイピング）</span>';
  $('pickText').disabled=![...groups].some(g=>g.subject===s&&(g.cards||[]).length);$('pickTyping').disabled=$('pickText').disabled;
- $('pickVocab').disabled=![...vocabularyGroups].some(g=>g.subject===s&&(g.words||[]).length);$('pickVocabTyping').disabled=$('pickVocab').disabled;
+ $('pickVocab').disabled=!practiceGroups('vocab').some(g=>g.subject===s&&g.words?.length);$('pickVocabTyping').disabled=$('pickVocab').disabled;
  $('modeBack').textContent='← 科目選択に戻る';$('modeNotice').textContent='';
  $('pageTitle').textContent='何を練習する？';$('pageSub').textContent='学習内容を選んでね';
  return;
@@ -1807,7 +1810,7 @@ function chooseLesson(id){
 }
 let attemptCounterRequest=0;
 async function refreshPracticeAttemptCount(){
- if(studioPractice)return;
+ if(studioPractice||(selectedStudyMode.startsWith('vocab')&&studioVocabularySelected()))return;
  const request=++attemptCounterRequest;
  const boxes=[...document.querySelectorAll('#vocabPractice .practice-attempt-count b,#soloSessionSettings .practice-attempt-count b,#textTypingXpNotice .practice-attempt-count b')];
  const a=window.YoshiAccount;
@@ -1857,16 +1860,31 @@ function chooseMode(name){
   if(unit?.cards?.length)chooseUnit(unit);
   else {alert('この単元には本文問題がありません');chooseStudyMode(selectedStudyMode);}
  }else{
-  if(!selectedVocabulary?.words?.length){alert('この単元には単語問題がありません');chooseStudyMode('vocab');return;}
+  regularVocabulary=studioPractice?null:selectedVocabulary;
+  const additional=studioWordGroups().filter(match).flatMap(g=>g.words);
+  additionalVocabulary=additional.length?{subject,id:selectedLessonId,name:allParts?'全部':name,words:additional}:null;
+  if(!regularVocabulary?.words?.length)regularVocabulary=null;
+  if(!regularVocabulary&&!additionalVocabulary){alert('この単元には単語問題がありません');chooseStudyMode(selectedStudyMode);return;}
   show('vocabPractice',true);show('practice',false);show('lessonNav',false);
-  $('pageTitle').textContent='英単語チャレンジ 🔤';$('pageSub').textContent=studioPractice?'公開済みの追加問題（XPなし）':'ゲームスタートを押してね！';
-  $('vocabPractice').querySelector('.repeat-xp-notice')?.classList.toggle('hidden',studioPractice);$('vocabType').value=selectedStudyMode==='vocabTyping'?'typing':'choice';$('vocabHintCaption').textContent=$('vocabType').value==='choice'?'選択肢を2つにする':'英単語の頭文字を見る';
-  $('vocabHeading').textContent=subject+' / '+lessonLabel(selectedLessonId)+(subject==='論表'?'':' / '+partLabel(selectedVocabulary.name));
-  show('vocabGame',false);
-  void refreshPracticeAttemptCount();
+  $('pageTitle').textContent='英単語チャレンジ 🔤';
+  $('vocabType').value=selectedStudyMode==='vocabTyping'?'typing':'choice';
+  $('vocabHintCaption').textContent=$('vocabType').value==='choice'?'選択肢を2つにする':'英単語の頭文字を見る';
+  $('vocabSource').value=regularVocabulary?'regular':'studio';
+  show('vocabSourceField',!!regularVocabulary&&!!additionalVocabulary);
+  selectVocabularySource();
  }
 
 }
+function selectVocabularySource(){
+ const additional=studioVocabularySelected();
+ selectedVocabulary=additional?additionalVocabulary:regularVocabulary;
+ $('pageSub').textContent=additional?'追加問題（XPなし）':'ゲームスタートを押してね！';
+ $('vocabPractice').querySelector('.repeat-xp-notice')?.classList.toggle('hidden',additional);
+ $('vocabHeading').textContent=subject+' / '+lessonLabel(selectedLessonId)+(subject==='論表'?'':' / '+partLabel(selectedVocabulary.name));
+ show('vocabGame',false);
+ if(!additional)void refreshPracticeAttemptCount();
+}
+$('vocabSource').onchange=selectVocabularySource;
 $('modeBack').onclick=()=>$('toSubjects').click();
 $('pickText').onclick=()=>chooseStudyMode('text',false);$('pickTyping').onclick=()=>chooseStudyMode('textTyping',false);
 $('pickVocab').onclick=()=>chooseStudyMode('vocab',false);$('pickVocabTyping').onclick=()=>chooseStudyMode('vocabTyping',false);
@@ -1919,10 +1937,10 @@ function finishVocabularySession(){
  vocabSessionRunning=false;document.body.classList.remove('yoshi-game-started');
  const elapsed=activeTimer.stop();
  const answered=vocabIndex+(vocabAnswered?1:0);
- if(answered>0)saveSoloRecord('vocab',vocabCorrect,answered,vocabBestStreak,elapsed,answered===vocabDeck.length,!studioPractice);
+ if(answered>0)saveSoloRecord('vocab',vocabCorrect,answered,vocabBestStreak,elapsed,answered===vocabDeck.length,!studioVocabularySelected());
  $('vocabStart').textContent='▶ ゲームスタート！';
  $('vocabStart').classList.remove('green');
- $('vocabType').disabled=false;
+ $('vocabType').disabled=false;$('vocabSource').disabled=false;
  $('vocabPrompt').textContent='終了！';$('vocabWord').textContent='おつかれさま！';$('vocabReadingToggle').classList.add('hidden');$('vocabReadingText').classList.add('hidden');
  $('vocabOptions').replaceChildren();show('vocabInputArea',false);
  $('vocabFeedback').textContent=vocabCorrect+' / '+answered+' 問正解！';
@@ -1958,7 +1976,7 @@ function vocabQuestion(){
   finishVocabularySession();return;
  }
  const w=vocabDeck[vocabIndex],typing=$('vocabType').value==='typing';
- window.YoshiFavorites?.show($('vocabWord'),studioPractice?null:window.YoshiFavoriteQuestions.word(subject,typing?'vocabTyping':'vocab',w.word,w.meaning));
+ window.YoshiFavorites?.show($('vocabWord'),studioVocabularySelected()?null:window.YoshiFavoriteQuestions.word(subject,typing?'vocabTyping':'vocab',w.word,w.meaning));
  $('vocabProgress').textContent=(vocabIndex+1)+' / '+vocabDeck.length;
  $('vocabScore').textContent=vocabCorrect;$('vocabStreak').textContent=vocabStreak;$('vocabPoints').textContent=vocabPoints;$('vocabStreakChip').textContent='🔥 '+vocabStreak+' STREAK';
  $('vocabPrompt').textContent=typing?'日本語に合う英単語を入力':'英単語の意味を選ぼう';
@@ -2016,7 +2034,7 @@ $('vocabStart').onclick=()=>{
  if(vocabSessionRunning){finishVocabularySession();return;}
  vocabDeck=selectedVocabulary.words.filter(w=>w.word&&w.meaning).map(w=>({...w})).sort(()=>Math.random()-.5);
  vocabIndex=0;vocabCorrect=0;vocabStreak=0;vocabBestStreak=0;vocabPoints=0;clearStreakCelebration();activeTimer.start();vocabSessionRunning=true;document.body.classList.add('yoshi-game-started');
- $('vocabStart').textContent='■ 終了して記録';$('vocabStart').classList.add('green');$('vocabType').disabled=true;
+ $('vocabStart').textContent='■ 終了して記録';$('vocabStart').classList.add('green');$('vocabType').disabled=true;$('vocabSource').disabled=true;
  show('vocabGame',true);vocabQuestion();
 };
 $('vocabSubmit').onclick=()=>{
@@ -2098,7 +2116,12 @@ async function fetchRonpyo(){
   $('loadStatus').textContent='問題データ読み込み完了';
  }catch(e){console.warn('論表データ:',e);$('loadStatus').textContent+=' / 論表: '+e.message;}
 }
-const studioReady=(window.YoshiStudioPractice?.load()??Promise.resolve([])).then(data=>{studioGroups=data;});
+const studioReady=(window.YoshiStudioPractice?.load()??Promise.resolve([])).then(data=>{
+ studioGroups=data;
+ if(subject&&!$('modePicker').classList.contains('hidden'))chooseSubject(subject);
+ else if(selectedStudyMode.startsWith('vocab')&&!$('units').classList.contains('hidden'))chooseStudyMode(selectedStudyMode);
+ else if(selectedStudyMode.startsWith('vocab')&&!$('parts').classList.contains('hidden'))chooseLesson(selectedLessonId);
+});
 const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabulary()]).then(fetchRonpyo),studioReady]);
 // v28: browser Back/Forward only. No reload restoration or interception of app buttons.
 (function setupBrowserBack(){
