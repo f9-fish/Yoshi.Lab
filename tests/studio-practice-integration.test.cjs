@@ -69,3 +69,23 @@ test('Logic questions round-trip through the existing G:J draft fields and rejec
  assert.throws(()=>prepareBatch({...body,subject:'英C'},'teacher','now'),/論表専用/);
  assert.throws(()=>prepareBatch({...body,questions:{...body.questions,cloze:[{...logic.cloze[0],answer:'exciting'}]}},'teacher','now'),/空欄の数/);
 });
+
+test('the existing Logic text catalog keeps IDs, and alternate blank groupings survive conversion',()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ const ctx={YoshiRonpyoFormat:require('../studio-functions/ronpyo-format.js')};ctx.window=ctx;
+ vm.runInNewContext(fs.readFileSync(require.resolve('../ronpyo-practice.js'),'utf8'),ctx);
+ const api=ctx.YoshiRonpyoPractice,legacy=require('../ronpyo_text.json');
+ const converted=api.integrate([],legacy);
+ assert.equal(converted.unclassified.length,0);
+ for(const group of legacy){
+  const slot=converted.groups.find(g=>g.id===group.id&&g.name===group.name);
+  assert.equal(Object.values(slot.questions).flat().length,group.cards.length);
+ }
+ const alternate=converted.groups.flatMap(g=>g.questions.cloze||[]).find(q=>q.question.includes('Tom ( ) the window'));
+ assert.match(alternate.answer,/denied having broken\ndenied breaking/);
+ const known=converted.groups.find(g=>g.id.startsWith('12 '));
+ const sameSlot={...published,subject:'論表',id:'12',questions:{composition:[known.questions.composition[0]]}};
+ const merged=api.integrate(api.groups([sameSlot,{...sameSlot,name:'2',publishedAt:null}]),legacy);
+ assert.equal(merged.groups.find(g=>g.id===known.id).questions.composition.length,known.questions.composition.length);
+ assert.equal(merged.groups.some(g=>g.id==='12'||g.name==='2'),false);
+});

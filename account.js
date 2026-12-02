@@ -36,7 +36,20 @@ function watchSeasonClock(){
 }
 
 
-const api={get user(){return current},get authReady(){return authReady},subscribe(fn){listeners.add(fn);if(authReady)fn(current);return()=>listeners.delete(fn)},async login(){await setPersistence(auth,browserLocalPersistence);try{return await signInWithPopup(auth,provider)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))return signInWithRedirect(auth,provider);throw e}},async logout(){return signOut(auth)},async save(entry){if(!current)throw Error('Googleログインが必要です');const u=current;const token=await u.getIdTokenResult();if(token.signInProvider!=='google.com'||!u.emailVerified)throw Error('確認済みのGoogleアカウントでログインしてください');const row={...entry,createdAt:Date.now(),source:'solo'};await set(push(ref(db,'learningRecords/'+u.uid)),row);return row},async startDailyAttempt({dailyDate,dailySubject,attemptNumber}){
+const api={get user(){return current},get authReady(){return authReady},subscribe(fn){listeners.add(fn);if(authReady)fn(current);return()=>listeners.delete(fn)},async login(){await setPersistence(auth,browserLocalPersistence);try{return await signInWithPopup(auth,provider)}catch(e){if(['auth/popup-blocked','auth/operation-not-supported-in-this-environment'].includes(e.code))return signInWithRedirect(auth,provider);throw e}},async logout(){return signOut(auth)},async save(entry,{sessionId}={}){
+ if(!current)throw Error('Googleログインが必要です');
+ const u=current,token=await u.getIdTokenResult();
+ if(token.signInProvider!=='google.com'||!u.emailVerified)throw Error('確認済みのGoogleアカウントでログインしてください');
+ const row={...entry,createdAt:Date.now(),source:'solo'};
+ if(sessionId===undefined){await set(push(ref(db,'learningRecords/'+u.uid)),row);return row;}
+ if(current?.uid!==u.uid||typeof sessionId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(sessionId)||row.subject!=='論表'||row.mode!=='text'||row.xpMode!=='textTyping'||
+    !Number.isInteger(row.total)||row.total<1||!Number.isInteger(row.right)||row.right<0||row.right>row.total)
+  throw Error('論表の保存内容を確認してください');
+ const result=await runTransaction(ref(db,'learningRecords/'+u.uid+'/ronpyo_'+sessionId),old=>old===null?row:undefined,{applyLocally:false});
+ const saved=result.snapshot.val();
+ if(!saved||Object.keys(entry).some(key=>entry[key]!==saved[key]))throw Error('同じセットIDに異なる記録があります');
+ return saved;
+},async startDailyAttempt({dailyDate,dailySubject,attemptNumber}){
  if(!current)throw Error('ログインしてください');
  if(!/^\d{4}-\d{2}-\d{2}$/.test(dailyDate)||!['ec','rp'].includes(dailySubject)||![1,2].includes(attemptNumber))throw Error('挑戦情報が不正です');
  const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());

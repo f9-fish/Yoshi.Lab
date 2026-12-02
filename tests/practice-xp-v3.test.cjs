@@ -39,3 +39,16 @@ test('MY PAGE recognizes wordbook history without switching back to normal vocab
  choose();assert.equal($('textMode').disabled,true);assert.equal($('vocabMode').textContent,'単語帳練習');assert.equal($('vocabMode').classList.active,true);
  $('subject').value='英C';choose();assert.equal($('textMode').disabled,false);assert.equal($('vocabMode').textContent,'単語チェック');assert.equal($('vocabMode').classList.active,true);
 });
+
+test('standard Logic practice reuses textTyping history and counts each session once',async()=>{
+ const base={subject:'論表',lesson:'12 不定詞(1)',part:'1',mode:'text',xpMode:'textTyping',
+  right:1,total:1,xpPolicyV2:true,repeatPolicyV1:true,completedSet:false,bestStreak:1,durationSeconds:20};
+ const h=accountHarness({records:Object.fromEntries(Array.from({length:4},(_,i)=>['old'+i,{...base,createdAt:NOW-10000+i}]))});
+ await Promise.all([h.api.save(base,{sessionId:id}),h.api.save(base,{sessionId:id})]);
+ await assert.rejects(h.api.save({...base,right:0},{sessionId:id}),/異なる記録/);
+ const done={...base,completedSet:true};
+ await h.api.save(done,{sessionId:id.slice(0,-1)+'c'});
+ const rows=await h.api.records();
+ assert.equal(rows.length,6);
+ await compare(rows,50);
+});
