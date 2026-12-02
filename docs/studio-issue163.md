@@ -31,3 +31,40 @@ python3 scripts/studio-publication-runtime-preflight.py --issue-163
 承認後のみ、同じコマンドに `--apply-approved <preflightSha256>` と `--receipt "$HOME/studio-issue163-before.json"` を追加します。出力で `sourceMatches: true`、空の `unexpectedSettingsDiff`、`publishedFileUnchanged: true` を確認します。
 
 新形式のデータを保存・公開する前なら、同じツールに `rollback --issue-163 --receipt "$HOME/studio-issue163-before.json"` を指定して復旧の照合値を取得できます。復旧にも別途承認と照合値が必要です。新形式のデータを作成した後は、旧版で管理できるデータ形式か確認してから復旧を判断してください。
+
+## Issue #152が未適用の場合
+
+Issue #165対応版では、mainがレビュー済みの#163まで進んでいても、#152の固定コミットから対象ファイル2件だけを組み立てます。未確認の実行ファイルやEditor add-onの差分がある場合は停止します。
+
+```bash
+studio_work=$(mktemp -d)
+git clone --quiet https://github.com/f9-fish/Yoshi.Lab.git "$studio_work/Yoshi.Lab"
+cd "$studio_work/Yoshi.Lab"
+python3 scripts/studio-publication-runtime-preflight.py --sheet-publish-options
+```
+
+- `runtimeSource: pre-sheet-publish-options` なら、承認後に次の#152適用を実行します。差分は `index.js` と `question-master.cjs` です。
+- `runtimeSource: sheet-publish-options` なら、#163の読み取り専用確認へ進みます。
+- 後続モジュールが見つかって停止した場合は、#163用コマンドで照合します。`runtimeSource: issue163` なら適用済みです。その他のソース不一致は調査するまで停止します。
+
+```bash
+read -r -p '#152の承認済みpreflightSha256: ' studio_approval_152
+python3 scripts/studio-publication-runtime-preflight.py --sheet-publish-options \
+  --apply-approved "$studio_approval_152" --receipt "$HOME/studio-issue152-before.json"
+```
+
+#152の適用結果が `sourceMatches: true`、`unexpectedSettingsDiff: []`、`publishedFileUnchanged: true` であることを確認してから、#163を確認します。
+
+```bash
+python3 scripts/studio-publication-runtime-preflight.py --issue-163
+```
+
+`runtimeSource: pre-issue163` の場合、#163について別途承認を得て適用します。
+
+```bash
+read -r -p '#163の承認済みpreflightSha256: ' studio_approval_163
+python3 scripts/studio-publication-runtime-preflight.py --issue-163 \
+  --apply-approved "$studio_approval_163" --receipt "$HOME/studio-issue163-before.json"
+```
+
+両段階を復旧する場合は#163、#152の逆順です。#152の復旧は `rollback --sheet-publish-options --receipt "$HOME/studio-issue152-before.json"` で事前確認し、新しい照合値で個別に承認します。

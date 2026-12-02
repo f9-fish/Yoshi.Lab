@@ -117,6 +117,7 @@ ISSUE163 = Release(163, SHEET_PUBLISH_OPTIONS.after, '15fdbc533672d3d290e09ba955
                    frozenset({'index.js','question-master.cjs','studio-core.cjs','ronpyo-format.js'}),
                    ('teacher-studio.html','studio-study.html'), added=('ronpyo-format.js',),
                    common=('generation-quota.cjs',), model='gemini-3.6-flash', issue=True)
+SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163)
 STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136, *SHEET_ADDON_RELEASES, ISSUE163)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
@@ -127,6 +128,12 @@ def runtime_tree(ref):
             for entry in entries if entry and not (entry.startswith(b'040000 tree ') and entry.endswith(b'\ttests'))}
 
 
+def verify_addon_tree(main_commit, reviewed):
+    addon = ':apps-script/studio-manual'
+    if studio.command('git','rev-parse',main_commit+addon) != studio.command('git','rev-parse',reviewed+addon):
+        raise studio.Stop('Editor add-onがレビュー済みの版と一致しません')
+
+
 def verify_staged_main(main_commit, release=ISSUE124):
     latest = runtime_tree(main_commit)
     if release == ISSUE163:
@@ -134,6 +141,7 @@ def verify_staged_main(main_commit, release=ISSUE124):
         studio.command('git','merge-base','--is-ancestor',release.after,main_commit)
         if latest != runtime_tree(release.after):
             raise studio.Stop('最新mainの実行ファイルがIssue #163のレビュー対象と一致しません')
+        verify_addon_tree(main_commit,SHEET_PUBLISH_OPTIONS.after)
         return
     includes_128 = latest == runtime_tree(ISSUE128_MERGE)
     merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release in (ISSUE128, ISSUE134, ISSUE136, *SHEET_ADDON_RELEASES) else STAGED_MERGES
@@ -151,9 +159,12 @@ def verify_staged_main(main_commit, release=ISSUE124):
                 studio.command('git','merge-base','--is-ancestor',ref,main_commit)
             except studio.Stop:
                 raise studio.Stop('手動公開のレビュー済みソースがmainの履歴にありません') from None
-        addon = ':apps-script/studio-manual'
-        if latest != runtime_tree(release.after) or studio.command('git','rev-parse',main_commit+addon) != studio.command('git','rev-parse',release.after+addon):
-            raise studio.Stop('最新mainがレビュー済みのAPI・Editor add-onと一致しません')
+        if latest != runtime_tree(release.after):
+            # Deploy only the pinned #152 archive, even when main already contains #163.
+            if release != SHEET_PUBLISH_OPTIONS or latest != runtime_tree(ISSUE163.after):
+                raise studio.Stop('最新mainがレビュー済みのAPI・Editor add-onと一致しません')
+            studio.command('git','merge-base','--is-ancestor',ISSUE163.after,main_commit)
+        verify_addon_tree(main_commit,release.after)
         return
     if release in (ISSUE134, ISSUE136):
         prerequisites = (ISSUE134, ISSUE136) if release == ISSUE136 else (ISSUE134,)
@@ -177,6 +188,8 @@ def fetch_main():
 
 
 def plan_update(archive, previous, reviewed, release=PR108):
+    if release == SHEET_PUBLISH_OPTIONS and any(name in runtime.zip_contents(archive) for name in ISSUE163.added):
+        raise studio.Stop('稼働ソースに後続のIssue #163用モジュールがあります。#152の適用は停止します')
     if {name for name in reviewed if reviewed[name] != previous.get(name)} != release.files:
         raise studio.Stop(f'PR #{release.number} の実行ソース差分が想定と一致しません')
     return question.source_plan(archive,{release.baseline:previous,release.target:reviewed},reviewed,
@@ -371,7 +384,7 @@ def main():
                 expected_environment = projected['function']['environmentVariables']
         elif (changes or args.phase=='rollback') and any(current):
             raise studio.Stop('ソース更新前に手動公開の認証設定を無効にしてください')
-    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS):
+    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163):
         current,_ = owner_settings(before,None,None,False)
         audience_enabled = bool(current[0])
     if args.phase == 'rollback':
@@ -391,8 +404,8 @@ def main():
         **({'editorAddonEnabled':audience_enabled,
             'environmentChanges':[key for key in (SHEET_AUDIENCE,SHEET_OWNER_UID,SHEET_WRITES)
                 if expected_environment is not None and expected_environment.get(key)!=before['function'].get('environmentVariables',{}).get(key)]}
-            if release in SHEET_ADDON_RELEASES else {}),
-        **({'editorAddonWritesEnabled':current[2]=='true'} if release in (SHEET_OWNER,SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS) else {}),
+            if release in SHEET_COMPATIBLE_RELEASES else {}),
+        **({'editorAddonWritesEnabled':current[2]=='true'} if release in (SHEET_OWNER,SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163) else {}),
         **({'reviewedSourceCommit':release.after,'reviewedPhase2Commit':PHASE2_MERGE} if staged else {}),
         **({'generationDrainRequired':bool(changes),'runInvokerPublic':info['runInvokerPublic'],
             'invokerIamDisabled':info['invokerIamDisabled']} if release==PR116 else {}),
