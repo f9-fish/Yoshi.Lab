@@ -70,7 +70,37 @@ def verify_current_public_data(browser,width):
     page.locator('#vocabSubmit').click()
     assert_next_in_viewport(page,'#vocabNext')
     assert page.locator('#vocabNext').is_hidden()
+    assert page.locator('#vocabSource').input_value()=='regular'
+    assert page.locator('#vocabSource').is_visible()
+    assert page.locator('#vocabSource').is_disabled()
+    page.locator('#vocabStart').click()
+    page.wait_for_function('window.savedPractice.length===1')
+    assert page.evaluate('window.savedPractice[0].xpMode')=='vocabTyping'
+    page.locator('#vocabSource').select_option('studio')
+    assert page.evaluate('selectedVocabulary.words.length')==len(slot['questions']['vocabulary'])+len(slot['questions']['idiom'])
     page.close()
+    for mode in ['#pickVocab','#pickVocabTyping']:
+        page=browser.new_page(viewport={'width':width,'height':900})
+        page.route('**/*',real_content)
+        page.goto('https://local.test/index.html?view=subjects')
+        page.evaluate("document.getElementById('welcomeCover')?.remove()")
+        page.locator('#subjects [data-subject="英C"]').click()
+        page.locator(mode).click()
+        page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
+        page.locator('#partList button').get_by_text('Part 2',exact=True).click()
+        assert page.locator('#vocabSource').input_value()=='studio'
+        assert page.locator('#vocabSource').is_hidden()
+        assert 'XPなし' in page.locator('#pageSub').inner_text()
+        assert page.evaluate('selectedVocabulary.words.length')==19
+        page.locator('#vocabStart').click()
+        if mode=='#pickVocab':
+            page.locator('#vocabOptions button').first.click()
+        else:
+            page.locator('#vocabInput').fill(page.evaluate('vocabDeck[0].word'))
+            page.locator('#vocabSubmit').click()
+        page.locator('#vocabStart').click()
+        assert page.evaluate('window.savedPractice.length')==0
+        page.close()
 
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
