@@ -1004,3 +1004,22 @@ test('publication options count overlaps, require the exact choice and only publ
   assert.equal(rows[1][10],scenario==='append'?'承認済':'公開済');
  }
 });
+
+test('Issue 163 uses exact Logic counts, preserves original prompts, and leaves the success quota on rejection',async()=>{
+ const source='The movie was ( ), but I was ( ) with the ending. [excite, disappoint]';
+ const logic={...input,subject:'論表',source,practiceFormat:3,grammarTopic:'分詞',registrationType:'wordForm',
+  counts:{wordForm:1,cloze:0,reorder:0,composition:0}};
+ for(const changed of [false,true]){
+  const h=harness({model:'gemini-3.6-flash',geminiResponse:()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions:{
+   wordForm:[{question:changed?source.replace('movie','film'):source,answer:'exciting / disappointed',translation:'分詞の使い分け'}],
+  }})}]}}]}))});
+  const result=await h.send('generate',logic);
+  assert.equal(result.code,changed?502:200);
+  const quota=await h.send('generate/quota',{});
+  assert.equal(quota.data.ronpyoFormat,3);
+  assert.equal(quota.data.quota.successRemaining,changed?10:9);
+  assert.equal(h.calls.length,1);
+  assert.match(JSON.parse(h.calls[0].opts.body).contents[0].parts[0].text,/unchanged, in order/);
+  assert.equal(h.logs[0].timeoutMs,55000);
+ }
+});
