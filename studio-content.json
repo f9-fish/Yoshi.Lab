@@ -267,5 +267,134 @@
     },
     "publishedAt": "2026-12-01T16:06:20.112Z",
     "studioPublication": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:2"
+  },
+  {
+    "subject": "論表",
+    "id": "17",
+    "name": "1",
+    "questions": {
+      "vocabulary": [],
+      "cloze": [],
+      "qa": [],
+      "trueFalse": [],
+      "discussion": [],
+      "idiom": [],
+      "wordForm": [
+        {
+          "question": "Kaito is the boy (　　) in the front row. [sit]",
+          "answer": "sitting",
+          "translation": "カイトは最前列に座っている男の子です。\n現在分詞（sitting）が名詞 the boy を後置修飾しています。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:wordForm:1"
+        },
+        {
+          "question": "Susanna bought a sweater (　　) in Italy online. [make]",
+          "answer": "made",
+          "translation": "スザンナはイタリアで作られたセーターをオンラインで購入した。\n過去分詞（made）が名詞 a sweater を後置修飾しています。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:wordForm:2"
+        },
+        {
+          "question": "Don’t touch that (　　) door. [break]",
+          "answer": "broken",
+          "translation": "その壊れたドアに触ってはいけません。\n過去分詞（broken）が前置修飾で door を修飾しています。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:wordForm:3"
+        },
+        {
+          "question": "Our research has shown some (　　) results. [surprise]",
+          "answer": "surprising",
+          "translation": "私たちの研究はいくつかの驚くべき結果を示した。\n「人を驚かせるような」という意味の現在分詞（surprising）です。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:wordForm:4"
+        },
+        {
+          "question": "The dog lay (　　) under the blanket. [sleep]",
+          "answer": "sleeping",
+          "translation": "その犬は毛布の下で眠っていた（眠った状態で横たわっていた）。\n[lay + 分詞] で「～した状態で横たわっている」を表します。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:wordForm:5"
+        },
+        {
+          "question": "The movie was ( ), but I was ( ) with the ending. [excite, disappoint]",
+          "answer": "exciting / disappointed",
+          "translation": "その映画はわくわくするものだったが、私はその結末に失望した。\n映画＝人を興奮させる（exciting）、私＝失望させられた（disappointed）となります。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:wordForm:6"
+        },
+        {
+          "question": "The car remained ( ) here all day. [park]",
+          "answer": "parked",
+          "translation": "その車は一日中ここに駐車されたままだった。\n[remain + 過去分詞] で「～されたままである」を表します。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:wordForm:7"
+        },
+        {
+          "question": "I went ( ) in the sea during the summer vacation. [fish]",
+          "answer": "fishing",
+          "translation": "私は夏休みの間、海へ釣りに行った。\n[go ~ing] で「～しに行く」を表します。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:wordForm:8"
+        },
+        {
+          "question": "The players stood ( ) for the referee’s decision on the field. [wait]",
+          "answer": "waiting",
+          "translation": "選手たちはグラウンドで審判の判定を待って立っていた。\n[stand + 現在分詞] で「～しながら立っている」を表します。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:wordForm:9"
+        }
+      ],
+      "reorder": [
+        {
+          "question": "このノートは再生紙でできている。 This notebook (paper, is, recycled, made of).",
+          "answer": "This notebook is made of recycled paper.",
+          "translation": "recycled paper（再生紙）という過去分詞を用いた表現を作ります。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:reorder:1"
+        },
+        {
+          "question": "生徒たちは座って本を読んでいた。 (reading, sat, books, students).",
+          "answer": "Students sat reading books.",
+          "translation": "[sat + 現在分詞]（座って〜していた）の形を作ります。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:reorder:2"
+        },
+        {
+          "question": "真ん中で踊っている女の子が私の妹です。 (is, dancing, the girl, the center, in) my sister.",
+          "answer": "The girl dancing in the center is my sister.",
+          "translation": "dancing in the center が the girl を後置修飾します。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:reorder:3"
+        },
+        {
+          "question": "ラグビーは15人ずつでプレーするスポーツだ。 Rugby is a (players, played, 15, sport, by) on each team.",
+          "answer": "Rugby is a sport played by 15 players on each team.",
+          "translation": "played by 15 players が a sport を後置修飾します。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:reorder:4"
+        },
+        {
+          "question": "スタジアムは正月の間閉鎖したままだった。 (closed, the New Year’s, the stadium, during, remained) holiday.",
+          "answer": "The stadium remained closed during the New Year’s holiday.",
+          "translation": "[remained + 過去分詞]（〜されたままだった）の構文です。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:reorder:5"
+        }
+      ],
+      "composition": [
+        {
+          "question": "私たちは，明日のコンサートにとても興奮しています。 ( ) the concert tomorrow.",
+          "answer": "We are very excited about",
+          "translation": "「〜に興奮している」は感情を表す過去分詞を用いて be excited about [at/by] と表現します。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:composition:1"
+        },
+        {
+          "question": "イタリア製のかばんは一般的に高価です。 Bags ( ) are generally expensive.",
+          "answer": "made in Italy",
+          "translation": "「イタリアで作られたかばん」は Bags の後ろに過去分詞句 made in Italy を置きます。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:composition:2"
+        },
+        {
+          "question": "ステージでギターを弾いている男の子は，私のクラスメイトです。 The boy ( ) is my classmate.",
+          "answer": "playing the guitar on the stage",
+          "translation": "「ステージでギターを弾いている」は現在分詞句 playing the guitar on the stage で The boy を修飾します。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:composition:3"
+        },
+        {
+          "question": "アオイは雨の中走り続けた。 (英語にしなさい)",
+          "answer": "Aoi kept running in the rain.",
+          "translation": "「〜し続けた」は [keep ~ing]（kept running）を用いて表します。",
+          "studioQuestionId": "c3c66707-c7da-431e-9e89-9e66e4945a21:composition:4"
+        }
+      ]
+    },
+    "publishedAt": "2026-12-02T06:14:39.386Z",
+    "studioPublication": "c3c66707-c7da-431e-9e89-9e66e4945a21:2"
   }
 ]
