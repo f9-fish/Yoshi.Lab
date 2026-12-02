@@ -39,7 +39,7 @@ def route(request):
 def assert_next_in_viewport(page, selector):
     button=page.locator(selector)
     page.evaluate('window.scrollTo(0, 0)')
-    assert button.evaluate("el => { const rect=el.getBoundingClientRect(); return getComputedStyle(el).position==='fixed' && rect.top>=0 && rect.bottom<=innerHeight; }")
+    assert button.evaluate("el => { const rect=el.getBoundingClientRect(); return getComputedStyle(el).position==='fixed' && rect.height>=56 && rect.top>=0 && rect.bottom<=innerHeight; }")
     button.click()
 
 def verify_current_public_data(browser,width):
