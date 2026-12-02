@@ -348,8 +348,7 @@ with sync_playwright() as p:
   assert not errors,errors
   bulk_context.close()
   logic_fixture=True
-  logic_context=browser.new_context(viewport={'width':width,'height':900});logic_page=logic_context.new_page()
-  logic_page.route('**/*',route);logic_page.goto('https://local.test/teacher-studio.html')
+  logic_context,logic_page=teacher_context()
   logic_page.locator('#subject').select_option('論表')
   logic_page.locator('#ronpyoSettings').wait_for(state='visible')
   assert logic_page.locator('#categoryCounts label').all_text_contents()==['語形変化','文法・穴埋め','並べ替え','英作文']
