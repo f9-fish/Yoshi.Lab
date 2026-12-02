@@ -53,3 +53,19 @@ test('publication appends only new normalized prompts in the same slot',()=>{
  assert.equal(normalizedKey(published),normalizedKey({subject:'英C',lesson:'8',part:'1'}));
  assert.notEqual(normalizedKey(published),normalizedKey({subject:'論表',lesson:'8',part:'1'}));
 });
+
+test('Logic questions round-trip through the existing G:J draft fields and reject wrong blank counts',()=>{
+ const logic={
+  wordForm:[item('Kaito is the boy ( ) in the front row. [sit]','sitting')],
+  cloze:[item('The movie was ( ), but I was ( ) with the ending.','exciting / disappointed')],
+  reorder:[item('This notebook (paper, is, recycled, made of).','This notebook is made of recycled paper.')],
+  composition:[item('イタリア製のバッグは一般に高価です。\nBags ( ) are generally expensive.','made in Italy'),
+   item('アオイは雨の中走り続けた。','Aoi kept running in the rain.')],
+ };
+ const body={batchId:'751fc4af-84a0-48b0-9981-79e998adf540',subject:'論表',lesson:'8',part:'2',count:1,source:'参考問題',questions:{...Object.fromEntries(Object.keys(questions).map(type=>[type,[]])),...logic}};
+ const batch=prepareBatch(body,'teacher','2026-11-27T00:00:00Z');
+ assert.equal(batch.rows.length,5);
+ assert.deepEqual(batch.rows.find(row=>row[6]==='wordForm').slice(6,11),['wordForm',logic.wordForm[0].question,'sitting','説明','要確認']);
+ assert.throws(()=>prepareBatch({...body,subject:'英C'},'teacher','now'),/論表専用/);
+ assert.throws(()=>prepareBatch({...body,questions:{...body.questions,cloze:[{...logic.cloze[0],answer:'exciting'}]}},'teacher','now'),/空欄の数/);
+});

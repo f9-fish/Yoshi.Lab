@@ -1,7 +1,10 @@
 'use strict';
 const LEGACY_TYPES=['vocabulary','cloze','qa','trueFalse','discussion'];
 const PRACTICE_TYPES=['vocabulary','idiom','cloze','qa','discussion'];
-const TYPES=[...LEGACY_TYPES,'idiom'];
+const ronpyo=require('./ronpyo-format.js');
+const LOGIC_ONLY=['wordForm','reorder','composition'];
+const TYPES=[...LEGACY_TYPES,'idiom',...LOGIC_ONLY];
+const compactQuestions=map=>Object.fromEntries(Object.entries(map).filter(([type,items])=>!LOGIC_ONLY.includes(type)||items.length));
 const CLOSED_QA_PROMPT="qa: question=an English Yes/No comprehension question grounded in the passage (no WH or either/or questions), answer=begin with Yes or No and give a grammatically matching short answer, e.g. Yes, he did. / No, he didn't. Optionally add brief supporting evidence. translation=Japanese translation of the question.";
 const OPEN_QA_PROMPT='discussion: question=an English non-Yes/No reading comprehension question starting with What, Who, Whom, Whose, When, Where, Why, How, or Which. Ask for information stated in the passage or a reasonable inference supported by it. Do not ask for personal opinions, experiences, hypotheticals, or discussion. answer=a specific English model answer based on the passage. translation=Japanese translation of the question.';
 const openQuestion=/^(?:what|who|whom|whose|when|where|why|how|which)\s+[^?]+\?$/i;
@@ -24,22 +27,22 @@ function checkInput(obj){
  if(!part||part.length>30||/[<>]/.test(part))throw bad('Partを確認してください');
  if(!source||source.length>20000)throw bad('本文を2万文字以内で入力してください');
  if(!Number.isInteger(count)||count<1||count>15)throw bad('問題数は1〜15にしてください');
- return {subject,lesson,part,source,count,...(obj.practiceFormat===2?{practiceFormat:2}:{})};
+ return {subject,lesson,part,source,count,...([2,3].includes(obj.practiceFormat)?{practiceFormat:obj.practiceFormat}:{})};
 }
 function generationCounts(input){
  if(input.counts===undefined)return null;
  const {counts}=input;
+ const types=input.practiceFormat===3&&input.subject==='論表'?ronpyo.types:PRACTICE_TYPES;
  if(!counts||typeof counts!=='object'||Array.isArray(counts)||
-    Object.keys(counts).length!==PRACTICE_TYPES.length||
-    !PRACTICE_TYPES.every(type=>Object.hasOwn(counts,type)&&Number.isInteger(counts[type])&&counts[type]>=0&&counts[type]<=20))
+    Object.keys(counts).length!==types.length||
+    !types.every(type=>Object.hasOwn(counts,type)&&Number.isInteger(counts[type])&&counts[type]>=0&&counts[type]<=20))
   throw bad('各分類の問題数は0〜20の整数で指定してください');
- const total=PRACTICE_TYPES.reduce((sum,type)=>sum+counts[type],0);
- if(total===0)throw bad('いずれかの分類を1問以上指定してください');
- if(input.practiceFormat!==2)throw bad('新しい教材形式で分類別の問題数を指定してください');
- return Object.fromEntries(PRACTICE_TYPES.map(type=>[type,counts[type]]));
+ if(!types.some(type=>counts[type]>0))throw bad('いずれかの分類を1問以上指定してください');
+ if(input.practiceFormat!==2&&(input.practiceFormat!==3||input.subject!=='論表'))throw bad('新しい教材形式で分類別の問題数を指定してください');
+ return Object.fromEntries(types.map(type=>[type,counts[type]]));
 }
 function bad(message){const e=new Error(message);e.status=400;return e}
-function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTypes=null,maxPerType=25,maxTotal=100}={}){
+function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTypes=null,maxPerType=25,maxTotal=100,subject}={}){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw bad('問題一覧が不正です');
  const result={},seen=new Set();
  for(const type of TYPES){
@@ -52,7 +55,10 @@ function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTyp
    if(!item||typeof item!=='object'||Array.isArray(item))throw bad(type+'の問'+(i+1)+'が不正です');
    const data={question:trimmed(item.question),answer:trimmed(item.answer),translation:trimmed(item.translation)};
    if(Object.values(data).some(x=>!x||x.length>3000))throw bad(type+'の問'+(i+1)+'の問題・解答・訳を確認してください');
-   if(type==='cloze'&&!(/\([^()]{1,150}\)/.test(data.question)))throw bad('穴埋めには正解を ( ) で囲んだ英文が必要です');
+   if(type==='cloze'&&!ronpyo.blankCount(data.question)&&!(/\([^()]{1,150}\)/.test(data.question)))throw bad('穴埋めには正解を ( ) で囲んだ英文が必要です');
+   if(subject==='英C'&&(LOGIC_ONLY.includes(type)||type==='cloze'&&ronpyo.blankCount(data.question)))throw bad('論表専用の問題形式です');
+   const formatError=ronpyo.validate(type,data);
+   if(formatError)throw bad(formatError);
    if(type==='trueFalse'&&!['True','False'].includes(data.answer))throw bad('True / Falseの正解はTrueまたはFalseとしてください');
    const key=type+':'+data.question.toLocaleLowerCase('en').replace(/\s+/g,' ');
    if(seen.has(key))throw bad(type+'に重複した問題があります');
@@ -76,7 +82,7 @@ function normalizeContent(groups){
   if(!group||typeof group!=='object'||!group.questions)throw bad('教材グループの形式が不正です');
   if(!['英C','論表'].includes(group.subject)||!trimmed(group.id)||!trimmed(group.name))throw bad('教材グループのIDが不正です');
   const id=normalizedKey(group);if(ids.has(id))throw bad('単元IDが重複しています');ids.add(id);
-  checkQuestions(group.questions,{allowEmpty:true,maxPerType:500,maxTotal:1000});
+  checkQuestions(group.questions,{allowEmpty:true,maxPerType:500,maxTotal:1000,subject:group.subject});
  }
  return groups.sort((a,b)=>a.subject.localeCompare(b.subject,'ja')||
   a.id.localeCompare(b.id,'ja',{numeric:true})||a.name.localeCompare(b.name,'ja',{numeric:true}));
@@ -98,4 +104,4 @@ function containsQuestions(group,questions){
  return TYPES.every(type=>(questions[type]||[]).every(item=>(group?.questions[type]||[]).some(candidate=>
   candidate.question===item.question&&candidate.answer===item.answer&&candidate.translation===item.translation)));
 }
-module.exports={OPEN_QA_PROMPT,validGeneratedOpenQa,CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};
+module.exports={compactQuestions,RONPYO_TYPES:ronpyo.types,OPEN_QA_PROMPT,validGeneratedOpenQa,CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};

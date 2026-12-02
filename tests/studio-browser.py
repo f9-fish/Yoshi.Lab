@@ -9,18 +9,26 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for width in [390,1366]:
   context=browser.new_context(viewport={'width':width,'height':900});page=context.new_page();calls=[];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-  shared=False; publication_fixture=False; saved=[]; retry_ids=[]
+  shared=False; publication_fixture=False; saved=[]; retry_ids=[]; logic_fixture=False
   recovery_payloads=None; failures=[]; review_fixture=False; mixed_fixture=False; bulk_fixture=False; bulk_published=False
   def route(r):
    global bulk_published
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
     if u.path=='/generate/quota':
-     r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None}})
+     r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None},**({'ronpyoFormat':3} if logic_fixture else {})})
      return
     calls.append(u.path)
     if u.path=='/generate':
-     counts=r.request.post_data_json['counts']
+     payload=r.request.post_data_json
+     counts=payload['counts']
+     if logic_fixture:
+      assert payload['subject']=='論表' and payload['practiceFormat']==3 and payload['grammarTopic']=='分詞'
+      assert payload['registrationType']=='wordForm' and counts=={'wordForm':1,'cloze':0,'reorder':0,'composition':0}
+      complete={kind:[] for kind in ['vocabulary','idiom','cloze','qa','discussion','trueFalse','reorder','composition']}
+      complete['wordForm']=[{'question':payload['source'],'answer':'sitting','translation':'現在分詞'}]
+      r.fulfill(json={'questions':complete})
+      return
      if recovery_payloads is not None:
       recovery_payloads.append(r.request.post_data_json)
       if failures:
@@ -339,5 +347,21 @@ with sync_playwright() as p:
   assert bulk_page.locator('.history-state').inner_text()=='公開済 39問'
   assert not errors,errors
   bulk_context.close()
+  logic_fixture=True
+  logic_context,logic_page=teacher_context()
+  logic_page.locator('#subject').select_option('論表')
+  logic_page.locator('#ronpyoSettings').wait_for(state='visible')
+  assert logic_page.locator('#categoryCounts label').all_text_contents()==['語形変化','文法・穴埋め','並べ替え','英作文']
+  logic_page.locator('#lesson').fill('8')
+  logic_page.locator('#grammarTopic').fill('分詞')
+  logic_page.locator('#ronpyoAction').select_option('register')
+  logic_page.locator('#registrationType').select_option('wordForm')
+  original='Kaito is the boy ( ) in the front row. [sit]'
+  logic_page.locator('#source').fill(original)
+  logic_page.locator('#generate').click()
+  logic_page.locator('#questions textarea').first.wait_for(state='visible')
+  assert logic_page.locator('#questions textarea').first.input_value()==original
+  assert logic_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  logic_context.close()
   print('PASS',width,'teacher auth, generation, edit, draft, publish cancel/confirm (mock), logout; student five types, subjects, filters, no XP writes',flush=True)
  browser.close()

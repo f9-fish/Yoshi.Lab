@@ -113,7 +113,11 @@ SHEET_PUBLISH_OPTIONS = Release(152, SHEET_HISTORY_BULK.after, '69b9503ae5c1dfff
                                 common=SHEET_MANUAL.common, model=SHEET_MANUAL.model, label='sheet-publish-options')
 SHEET_ADDON_RELEASES = (SHEET_MANUAL, SHEET_OWNER, SHEET_PROTECTION, SHEET_DRIVE_OWNER, SHEET_INLINE, SHEET_REVIEW,
                         SHEET_HISTORY_READONLY, SHEET_HISTORY_BULK, SHEET_PUBLISH_OPTIONS)
-STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136, *SHEET_ADDON_RELEASES)
+ISSUE163 = Release(163, SHEET_PUBLISH_OPTIONS.after, '15fdbc533672d3d290e09ba9555a2c65fb79cc01',
+                   frozenset({'index.js','question-master.cjs','studio-core.cjs','ronpyo-format.js'}),
+                   ('teacher-studio.html','studio-study.html'), added=('ronpyo-format.js',),
+                   common=('generation-quota.cjs',), model='gemini-3.6-flash', issue=True)
+STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136, *SHEET_ADDON_RELEASES, ISSUE163)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
 
@@ -125,6 +129,12 @@ def runtime_tree(ref):
 
 def verify_staged_main(main_commit, release=ISSUE124):
     latest = runtime_tree(main_commit)
+    if release == ISSUE163:
+        verify_staged_main(release.before,SHEET_PUBLISH_OPTIONS)
+        studio.command('git','merge-base','--is-ancestor',release.after,main_commit)
+        if latest != runtime_tree(release.after):
+            raise studio.Stop('最新mainの実行ファイルがIssue #163のレビュー対象と一致しません')
+        return
     includes_128 = latest == runtime_tree(ISSUE128_MERGE)
     merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release in (ISSUE128, ISSUE134, ISSUE136, *SHEET_ADDON_RELEASES) else STAGED_MERGES
     for pr, merge, reviewed_head in merges:
@@ -265,6 +275,7 @@ def main():
     release_arg.add_argument('--issue-128',action='store_true')
     release_arg.add_argument('--issue-134',action='store_true')
     release_arg.add_argument('--issue-136',action='store_true')
+    release_arg.add_argument('--issue-163',action='store_true')
     release_arg.add_argument('--sheet-manual',action='store_true')
     release_arg.add_argument('--sheet-owner',action='store_true')
     release_arg.add_argument('--sheet-protection',action='store_true')
@@ -286,7 +297,7 @@ def main():
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = next((candidate for selected,candidate in (
-        (args.sheet_publish_options,SHEET_PUBLISH_OPTIONS),(args.sheet_history_bulk,SHEET_HISTORY_BULK),(args.sheet_history_readonly,SHEET_HISTORY_READONLY),(args.sheet_review,SHEET_REVIEW),(args.sheet_inline,SHEET_INLINE),(args.sheet_drive_owner,SHEET_DRIVE_OWNER),(args.sheet_protection,SHEET_PROTECTION),(args.sheet_owner,SHEET_OWNER),(args.sheet_manual,SHEET_MANUAL),(args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
+        (args.issue_163,ISSUE163),(args.sheet_publish_options,SHEET_PUBLISH_OPTIONS),(args.sheet_history_bulk,SHEET_HISTORY_BULK),(args.sheet_history_readonly,SHEET_HISTORY_READONLY),(args.sheet_review,SHEET_REVIEW),(args.sheet_inline,SHEET_INLINE),(args.sheet_drive_owner,SHEET_DRIVE_OWNER),(args.sheet_protection,SHEET_PROTECTION),(args.sheet_owner,SHEET_OWNER),(args.sheet_manual,SHEET_MANUAL),(args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
     ) if selected),RELEASES[args.pr])
     audience_change = args.enable_script_audience is not None or args.disable_script_audience
     if audience_change and (release not in (SHEET_MANUAL,SHEET_OWNER) or args.phase!='check'):

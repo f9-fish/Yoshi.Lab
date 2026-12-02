@@ -1,7 +1,7 @@
 'use strict';
 
 const {createHash,randomUUID} = require('node:crypto');
-const {TYPES,checkInput,checkQuestions,questionKey} = require('./studio-core.cjs');
+const {TYPES,compactQuestions,checkInput,checkQuestions,questionKey} = require('./studio-core.cjs');
 
 const HEADER = ['schema','batchId','questionId','subject','lesson','part','type','question','answer','translation',
  'status','accepted','createdAt','updatedAt','teacherUid','sourceHash','destination','commit','version','requestHash'];
@@ -30,12 +30,12 @@ function prepareBatch(body,uid,now) {
  if(typeof batchId!=='string'||!UUID.test(batchId))throw fail(400,'保存バッチIDが不正です');
  const input=checkInput(body);
  if(body.source.length>20000)throw fail(400,'本文を2万文字以内で入力してください');
- const questions=checkQuestions(body.questions,{allowEmpty:true});
+ const questions=checkQuestions(body.questions,{allowEmpty:true,subject:input.subject});
  if(!Object.values(questions).some(items=>items.length))throw fail(400,'保存する問題を1問以上指定してください');
  const sourceHash=hash(body.source);
  const {subject,lesson,part}=input;
  const adopted=body.manual===true?Object.fromEntries(TYPES.map(type=>[type,questions[type].map((_,i)=>body.questions[type][i]?.accepted!==false)])):null;
- const fingerprint=hash(JSON.stringify({uid,subject,lesson,part,sourceHash,questions,...(adopted?{adopted}:{})}));
+ const fingerprint=hash(JSON.stringify({uid,subject,lesson,part,sourceHash,questions:compactQuestions(questions),...(adopted?{adopted:compactQuestions(adopted)}:{})}));
  const rows=TYPES.flatMap(type=>questions[type].map((q,index)=>[
   '1',batchId,batchId+':'+type+':'+(index+1),subject,lesson,part,type,q.question,q.answer,q.translation,
   '要確認',String(adopted?.[type][index]??true),now,now,uid,sourceHash,'','','1',fingerprint
@@ -403,7 +403,7 @@ async function updateQuestion(body,options) {
   }
   const questions=Object.fromEntries(TYPES.map(type=>[type,rows.filter(r=>r[6]===type)
    .map(r=>({question:r[7],answer:r[8],translation:r[9]}))]));
-  const normalized=checkQuestions(questions,{allowEmpty:true});
+  const normalized=checkQuestions(questions,{allowEmpty:true,subject:rows[0]?.[3]});
   if(operation==='edit'||operation==='add'){
    const index=rows.filter(r=>r[6]===row[6]).indexOf(row);
    const {question,answer,translation}=normalized[row[6]][index];
@@ -700,8 +700,8 @@ async function manualSheetQuestion(body,uid,options,operation){
   throw fail(400,'分類・問題文・正解・日本語訳を文字で入力してください');
  const [type,question,answer,translation]=cells.map(value=>value.trim());
  if(!TYPES.includes(type))throw fail(400,'問題の分類を確認してください');
- const item=checkQuestions({[type]:[{question,answer,translation}]},{allowEmpty:true,requireAllTypes:false})[type][0];
  const batch=await readBatch(request,batchId);
+ const item=checkQuestions({[type]:[{question,answer,translation}]},{allowEmpty:true,requireAllTypes:false,subject:batch.rows[0][3]})[type][0];
  const version=Number(batch.rows[0][18]);
  const questionId=batchId+':sheet-manual:'+hash(type+':'+questionKey(question)).slice(0,24);
  const current=batch.rows.find(row=>row[2]===questionId);
@@ -819,7 +819,7 @@ async function inlineManualQuestions(body,uid,options,operation){
 
 function approvedQuestions(rows) {
  return checkQuestions(Object.fromEntries(TYPES.map(type=>[type,rows.filter(r=>r[6]===type)
-  .map(r=>({question:r[7],answer:r[8],translation:r[9]}))])),{allowEmpty:true});
+  .map(r=>({question:r[7],answer:r[8],translation:r[9]}))])),{allowEmpty:true,subject:rows[0]?.[3]});
 }
 
 async function managedPublication(body,options,preview,selectQuestions) {
