@@ -261,6 +261,52 @@ class PublicationPreflight(unittest.TestCase):
         after = p.runtime.source_at(release.after,files)
         self.assertEqual(set(p.plan_update(zip_bytes(before),before,after,release)[1]),{'index.js','question-master.cjs'})
 
+    def test_issue165_allows_only_the_pinned_successor_and_unchanged_addon(self):
+        p = preflight
+        p.verify_staged_main(p.ISSUE163.after,p.SHEET_PUBLISH_OPTIONS)
+        p.verify_staged_main(p.ISSUE163.after,p.ISSUE163)
+        original = p.runtime_tree
+        later = p.ISSUE163.after
+        trees = iter([{**original(later),b'unknown.cjs':b'drift'}])
+        # The first read represents latest main; subsequent reads use the pinned trees.
+        with patch.object(p,'runtime_tree',side_effect=lambda ref:next(trees,original(ref))):
+            with self.assertRaisesRegex(p.studio.Stop,'レビュー済み'):
+                p.verify_staged_main(later,p.SHEET_PUBLISH_OPTIONS)
+        command = p.studio.command
+        def altered_addon(*args):
+            if args==('git','rev-parse',later+':apps-script/studio-manual'):
+                return b'unknown-addon'
+            return command(*args)
+        with patch.object(p.studio,'command',side_effect=altered_addon):
+            for release in (p.SHEET_PUBLISH_OPTIONS,p.ISSUE163):
+                with self.assertRaisesRegex(p.studio.Stop,'Editor add-on'):
+                    p.verify_staged_main(later,release)
+
+    def test_issue165_archive_sequence_cannot_skip_or_downgrade(self):
+        p = preflight
+        publication, logic = p.SHEET_PUBLISH_OPTIONS, p.ISSUE163
+        files = (*p.question.FILES,*publication.common)
+        before = p.runtime.source_at(publication.before,files)
+        after152 = p.runtime.source_at(publication.after,files)
+        after163 = p.runtime.source_at(logic.after,(*files,*logic.added))
+        with self.assertRaisesRegex(p.studio.Stop,'稼働ソース'):
+            p.plan_update(zip_bytes(before),after152,after163,logic)
+        baseline, changes, deployed152 = p.plan_update(zip_bytes(before),before,after152,publication)
+        self.assertEqual(baseline,publication.baseline)
+        self.assertEqual(set(changes),publication.files)
+        self.assertEqual(p.runtime.zip_contents(deployed152),after152)
+        baseline, changes, deployed163 = p.plan_update(deployed152,after152,after163,logic)
+        self.assertEqual(baseline,logic.baseline)
+        self.assertEqual(set(changes),logic.files)
+        self.assertEqual(p.runtime.zip_contents(deployed163),after163)
+        with self.assertRaisesRegex(p.studio.Stop,'後続'):
+            p.plan_update(deployed163,before,after152,publication)
+        with self.assertRaisesRegex(p.studio.Stop,'後続'):
+            p.plan_update(zip_bytes({**before,'ronpyo-format.js':b'drift'}),before,after152,publication)
+        with self.assertRaisesRegex(p.studio.Stop,'稼働ソース'):
+            p.plan_update(zip_bytes({**before,'index.js':b'drift'}),before,after152,publication)
+
+
     def test_owner_rollout_pins_source_and_requires_auth_only_configuration_before_writes(self):
         p = preflight
         p.verify_staged_main(p.SHEET_OWNER.after,p.SHEET_OWNER)
