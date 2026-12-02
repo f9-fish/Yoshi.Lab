@@ -4,7 +4,7 @@
 <header><strong>Yoshi.Lab / AI MATERIALS</strong><a href="./index.html">← ホーム</a></header><h1>📘 AI教材トレーニング</h1><p class="muted">先生が公開した問題で学習しよう。ここでの解答は練習用で、XPやランキングには加算されません。</p>
 <section class="panel"><div class="grid"><label>科目<select id="subject"><option value="英C">英語コミュニケーション</option><option value="論表">論理表現</option></select></label><label>Lesson / Part<select id="unit"></select></label><label>問題の種類<select id="type"><option value="vocabulary">単語・熟語</option><option value="cloze">文法・穴埋め</option><option value="qa">本文Q&A</option><option value="trueFalse">True / False</option><option value="discussion">本文Q&A（オープン）</option></select></label><div style="display:flex;align-items:end"><button class="primary" id="start" disabled>練習開始</button></div></div><p id="status" class="muted" role="status">教材を読み込んでいます…</p></section>
 <section id="practice" class="panel hidden"><span id="progress" class="badge"></span><div class="card"><p id="prompt" class="question"></p><div id="inputArea"></div><div id="answer" class="answer hidden"></div><p id="feedback" class="feedback" aria-live="polite"></p><div class="actions"><button id="reveal">答え・解説を見る</button><button id="next" class="practice-next primary hidden">次の問題へ</button></div></div></section>
-</main><script src="./studio-functions/ronpyo-format.js"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script type="module" src="./account.js?v=question-favorites-1"></script><script>
+</main><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script type="module" src="./account.js?v=question-favorites-1"></script><script>
 'use strict';
 const $=id=>document.getElementById(id);
 const format=window.YoshiRonpyoFormat;
@@ -31,49 +31,6 @@ function reveal(){
  $('answer').classList.remove('hidden');$('next').classList.remove('hidden');$('reveal').classList.add('hidden');
  if(position===queue.length-1)$('next').textContent='終了';else $('next').textContent='次の問題へ';
 }
-function showLogicInputs(q,type){
- const count=format.blankCount(q.question),group=type==='reorder'?format.reorder(q.question):null;
- const selfCheck=type==='composition';
- const fields=[];
- const chosen=[];
- const root=$('inputArea');
- if(group){
-  const available=document.createElement('div');available.className='choices';
-  const ordered=document.createElement('p');ordered.className='question';ordered.setAttribute('aria-live','polite');
-  const reset=document.createElement('button');reset.type='button';reset.textContent='並べ直す';
-  const update=()=>ordered.textContent=group.before+chosen.join(' ')+group.after;
-  for(const chunk of group.chunks){
-   const button=document.createElement('button');button.type='button';button.textContent=chunk;
-   button.onclick=()=>{if(shown)return;chosen.push(chunk);button.disabled=true;update();submit.disabled=chosen.length!==group.chunks.length;};
-   available.append(button);
-  }
-  reset.onclick=()=>{if(shown)return;chosen.length=0;for(const button of available.children)button.disabled=false;update();submit.disabled=true;};
-  root.append(available,ordered,reset);update();
- }else{
-  for(let i=0;i<(count||1);i++){
-   const label=document.createElement('label');label.textContent=count?'空欄 '+(i+1):'自分の英文';
-   const input=document.createElement(count?'input':'textarea');input.lang='en';input.autocomplete='off';
-   label.append(input);root.append(label);fields.push(input);
-  }
- }
- const submit=document.createElement('button');submit.type='button';submit.className='primary';
- submit.textContent=selfCheck?'解答例で確認する':'答え合わせ';
- submit.disabled=Boolean(group);
- submit.onclick=()=>{
-  if(shown||(!group&&fields.some(field=>!field.value.trim())))return;
-  const entered=group?[group.before+chosen.join(' ')+group.after]:fields.map(field=>field.value);
-  const match=q.answer.split(/\r?\n/).some(line=>{
-   const expected=count?format.answers(line):[line];
-   return expected.length===entered.length&&expected.every((value,i)=>format.normalize(value)===format.normalize(entered[i]));
-  });
-  const feedback=$('feedback');
-  feedback.textContent=match?'正解！':selfCheck?'解答例と比べて自己確認しよう。別の表現でも正解の場合があります。':'解答と解説を確認しよう。';
-  feedback.className='feedback '+(match?'good':selfCheck?'':'error');
-  for(const field of root.querySelectorAll('input,textarea,button'))field.disabled=true;
-  reveal();
- };
- root.append(submit);
-}
 function showItem(){
  shown=false;const q=item(),type=$('type').value;
  window.YoshiFavorites?.show($('prompt'),window.YoshiFavoriteQuestions.studio(activeGroup,type,q));
@@ -81,7 +38,7 @@ function showItem(){
  $('prompt').textContent=type==='cloze'&&!format.blankCount(q.question)?clean(q.question).replace(/\([^()]+\)/g,'（　　）'):q.question;
  $('inputArea').replaceChildren();$('answer').classList.add('hidden');$('feedback').textContent='';$('reveal').classList.remove('hidden');$('next').classList.add('hidden');
  const logic=activeGroup.subject==='論表'&&(type==='wordForm'||type==='reorder'||type==='composition'||type==='cloze'&&format.blankCount(q.question));
- if(logic){showLogicInputs(q,type);return;}
+ if(logic){YoshiRonpyoPractice.showInputs(q,type,{root:$('inputArea'),feedback:$('feedback'),isShown:()=>shown,reveal});return;}
  if(type==='trueFalse'){const div=document.createElement('div');div.className='choices';for(const v of ['True','False']){const button=document.createElement('button');button.textContent=v;button.addEventListener('click',()=>{if(shown)return;$('feedback').textContent=v===q.answer?'正解！':'もう一度本文を確認しよう';$('feedback').className='feedback '+(v===q.answer?'good':'error');reveal()});div.append(button)}$('inputArea').append(div)}
  else{const field=document.createElement('textarea');field.placeholder=type==='vocabulary'?'日本語の意味を考えてみよう':type==='cloze'?'空欄に入る語句を考えてみよう':'英語で答えてみよう';field.setAttribute('aria-label','自分の答え');$('inputArea').append(field)}
 }
@@ -93,7 +50,7 @@ $('start').addEventListener('click',()=>{const group=data[Number($('unit').value
   $('status').textContent='この種類はまだ公開されていません';return;
  }
  const list=group.questions[type];if(!Array.isArray(list)||!list.length){$('status').textContent='この種類はまだ公開されていません';return}
- queue=list.filter(q=>q&&[q.question,q.answer,q.translation].every(value=>typeof value==='string'&&value.trim())&&!format.validate(type,q));if(!queue.length){$('status').textContent='有効な問題がありません';return}
+ queue=list.filter(q=>YoshiRonpyoPractice.valid(type,q));if(!queue.length){$('status').textContent='有効な問題がありません';return}
  activeGroup=group;position=0;$('practice').classList.remove('hidden');$('status').textContent=queue.length+'問の練習を開始しました';showItem()});
 $('reveal').addEventListener('click',reveal);
 $('next').addEventListener('click',()=>{if(position+1>=queue.length){$('practice').classList.add('hidden');$('status').textContent='練習完了！別の問題にも挑戦してみよう';return}position++;showItem()});

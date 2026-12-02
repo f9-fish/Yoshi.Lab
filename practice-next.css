@@ -12,6 +12,6 @@
 }
 
 /* Leave room to scroll the final lines of feedback clear of the button. */
-body:has(:is(#practice, #vocabPractice, #game, #quizScreen #feedback):not(.hidden, [hidden]) .practice-next:not(.hidden, [hidden], :disabled)) {
+body:has(:is(#practice, #ronpyoPractice, #vocabPractice, #game, #quizScreen #feedback):not(.hidden, [hidden]) .practice-next:not(.hidden, [hidden], :disabled)) {
   padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }

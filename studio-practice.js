@@ -35,13 +35,17 @@
   }
   return Array.from(groups.values(),({seen,...group})=>group);
  }
- async function load(){
-  try{
-   const r=await root.fetch('./studio-content.json',{cache:'no-store',signal:AbortSignal.timeout(3000)});
-   return r.ok?collect(await r.json()):[];
-  }catch{return [];}
+ async function fetchPublished(){
+  const r=await root.fetch('./studio-content.json',{cache:'no-store',signal:AbortSignal.timeout(3000)});
+  if(!r.ok)throw Error('公開教材の取得に失敗しました');
+  const data=await r.json();
+  if(!Array.isArray(data))throw Error('公開教材の形式が不正です');
+  return data;
  }
- const api={collect,load};
+ async function load(){
+  try{return collect(await fetchPublished());}catch{return [];}
+ }
+ const api={collect,fetchPublished,load};
  if(typeof module==='object'&&module.exports)module.exports=api;
  root.YoshiStudioPractice=api;
 })(typeof globalThis==='object'?globalThis:this);
