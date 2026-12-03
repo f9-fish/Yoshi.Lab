@@ -1204,7 +1204,10 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 #ronpyoQuestion .ronpyo-meta p,#ronpyoQuestion #ronpyoPrompt,#ronpyoQuestion #ronpyoFeedback{margin:0}
 #ronpyoQuestion #ronpyoPrompt{min-height:0;padding:0;font-size:clamp(18px,2.5vw,28px);font-weight:700;line-height:1.48;white-space:pre-line;word-break:normal;overflow-wrap:anywhere;text-align:left}
 #ronpyoQuestion .ronpyo-blank{display:inline-block;font-size:.78em;letter-spacing:-.19em;padding-right:.12em;white-space:nowrap;color:#d8ceff}
-#ronpyoQuestion .ronpyo-instruction{display:block;margin-top:5px;color:#c9d5ee;font-size:.66em;font-weight:500;line-height:1.5}
+#ronpyoQuestion :is(.ronpyo-instruction,.ronpyo-japanese){display:block;margin-top:5px;color:#c9d5ee;font-size:.66em;font-weight:500;line-height:1.5}
+#ronpyoQuestion .ronpyo-japanese{margin:0 0 5px;font-size:.78em}
+#ronpyoDirections{margin:0;color:#d4def5;font-size:clamp(14px,1.7vw,16px)}
+#ronpyoInput .ronpyo-ordered-answer{margin:2px 0;padding:10px 14px;border:1px solid #8a7bb8;border-radius:10px;background:#142345;color:#f8f4ff;font-size:clamp(20px,3vw,29px);font-weight:750;line-height:1.45;overflow-wrap:anywhere}
 #ronpyoInput,#ronpyoInput .ronpyo-variant-inputs{display:grid;min-width:0;gap:8px}
 #ronpyoInput label{display:grid;min-width:0;gap:4px;font-size:13px}
 #ronpyoInput :is(input,textarea){box-sizing:border-box;width:100%;min-width:0;max-width:none;border-radius:8px;color:inherit;background:#101f3c;border:1px solid #a299d6;padding:8px 10px;font:inherit;font-size:16px}
@@ -1297,6 +1300,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
  <p class="muted ronpyo-xp">正解1問につき10 XP。5回目以降は全問に解答するとXPの対象になります。</p>
  <div class="card hidden" id="ronpyoQuestion">
   <div class="ronpyo-meta"><p class="hint" id="ronpyoQuestionType"></p><p class="hint" id="ronpyoProgress"></p></div>
+  <p id="ronpyoDirections"></p>
   <p class="prompt" id="ronpyoPrompt"></p>
   <div id="ronpyoInput"></div>
   <div class="ronpyo-actions"><span id="ronpyoSubmit"></span><button type="button" class="outline" id="ronpyoReveal">答え・解説を見る</button></div>
@@ -1314,7 +1318,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <section class="panel"><h2>🏆 スコアボード</h2><div class="grid2"><div class="stat"><strong id="scoreA">0 / 0</strong><span>生徒A（正解 / 回答）</span></div><div class="stat"><strong id="scoreB">0 / 0</strong><span>生徒B（正解 / 回答）</span></div></div><div class="space"></div><button class="outline" id="export">結果をCSV保存</button></section>
 <section class="panel hidden"><details id="editor"><summary>✏️ 先生用：熟語リストを編集する</summary><div><p class="muted">1行に「英語 | 日本語」を入力。タブ区切りもOK。保存した内容はこの端末のブラウザに記憶されます。生徒の端末へ共有する場合は、下の「共有用HTMLを保存」を使ってください。</p><textarea id="terms" spellcheck="false"></textarea><div class="space"></div><div class="controls"><button class="primary" id="save">この端末に保存</button><button id="restore">初期リストに戻す</button><button id="share">共有用HTMLを保存</button></div><p id="editMessage" class="notice"></p></div></details></section></div><div class="footer">Yoshi<span class="brand-accent">.Lab</span></div></div>
 <div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire" id="streakFire">🔥</div><div class="streak-count"><b id="streakNumber">5</b> <span>STREAK!</span></div><div class="streak-praise" id="streakPraise">AWESOME!</div></div></div>
-<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=compact"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=ronpyo-xp-169" id="homeAccountModule"></script>
+<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=directions"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=ronpyo-xp-169" id="homeAccountModule"></script>
 <script>
 const $=id=>document.getElementById(id);
 let accountAttached=false;
@@ -1981,6 +1985,7 @@ function showLogicQuestion(){
  logicShown=false;
  $('ronpyoProgress').textContent=(logicIndex+1)+' / '+logicQueue.length+' 問';
  $('ronpyoQuestionType').textContent=YoshiRonpyoPractice.labels[type];
+ $('ronpyoDirections').textContent=YoshiRonpyoPractice.directions(type,q);
  YoshiRonpyoPractice.renderPrompt($('ronpyoPrompt'),q,type);
  $('ronpyoInput').replaceChildren();$('ronpyoFeedback').textContent='';
  show('ronpyoQuestion',true);show('ronpyoModel',false);show('ronpyoNext',false);show('ronpyoReveal',true);

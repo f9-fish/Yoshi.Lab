@@ -11,7 +11,7 @@ def item(question,answer):
 group=dict(subject='論表',id='8',name='2',publishedAt='2026-12-02T00:00:00Z',questions={
     'wordForm':[item('The movie was ( ), but I was ( ). [excite, disappoint]','exciting / disappointed')],
     'cloze':[item('We ( ) ( ) ( ) ( ) the park every weekend.','are / proud / of / cleaning')],
-    'reorder':[item('This notebook (paper, is, recycled, made of).','This notebook is made of recycled paper.')],
+    'reorder':[item('このノートは再生紙でできている。 This notebook (paper, is, recycled, made of).','This notebook is made of recycled paper.')],
     'composition':[item('Bags ( ) are generally expensive.','made in Italy'),item('アオイは雨の中走り続けた。','Aoi kept running in the rain.')],
 })
 def route(request):
@@ -46,6 +46,7 @@ with sync_playwright() as p:
         expect(page.locator('#partList button').get_by_text('Part 3',exact=True)).to_have_count(0)
         page.locator('#partList button').get_by_text('Part 2',exact=True).click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('語形変化')
+        expect(page.locator('#ronpyoDirections')).to_contain_text('適切な形')
         short_width=page.get_by_label('空欄 1').bounding_box()['width']
         page.get_by_label('空欄 1').fill('exciting')
         page.get_by_label('空欄 2').fill('disappointed')
@@ -53,6 +54,7 @@ with sync_playwright() as p:
         expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('穴埋め')
+        expect(page.locator('#ronpyoDirections')).to_contain_text('空欄に入る英語')
         assert '（　　　）（　　　）（　　　）（　　　）' in page.locator('#ronpyoPrompt').inner_text()
         boxes=[page.get_by_label(f'空欄 {i}').bounding_box() for i in range(1,5)]
         assert len({box['y'] for box in boxes})==(2 if width==390 else 1)
@@ -69,17 +71,26 @@ with sync_playwright() as p:
         expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('並べ替え')
+        expect(page.locator('#ronpyoDirections')).to_contain_text('英文に並べ替え')
+        expect(page.locator('#ronpyoPrompt .ronpyo-japanese')).to_have_text('このノートは再生紙でできている。')
+        assert page.locator('#ronpyoPrompt').inner_text().splitlines()[1].startswith('This notebook')
+        answer=page.locator('.ronpyo-ordered-answer')
+        assert answer.evaluate("el=>parseFloat(getComputedStyle(el).fontSize)")>=20
+
         for chunk in ['is','made of','recycled','paper']:
             page.get_by_role('button',name=chunk,exact=True).click()
+        expect(answer).to_have_text('This notebook is made of recycled paper.')
         page.get_by_role('button',name='答え合わせ').click()
         expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('英作文')
+        expect(page.locator('#ronpyoDirections')).to_contain_text('空欄に英語')
         assert page.get_by_label('空欄 1').bounding_box()['width']>short_width
         page.get_by_label('空欄 1').fill('manufactured in Italy')
         page.get_by_role('button',name='解答例で確認する').click()
         expect(page.locator('#ronpyoFeedback')).to_contain_text('自己確認')
         page.locator('#ronpyoNext').click()
+        expect(page.locator('#ronpyoDirections')).to_contain_text('意味に合う英文')
         writing=page.get_by_label('自分の英文').bounding_box()
         assert writing['width']>=page.locator('#ronpyoQuestion').bounding_box()['width']*.85
         assert writing['height']>=86
