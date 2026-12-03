@@ -141,3 +141,74 @@ test('badge renderer displays large numbered special variants and treats names a
   ui.renderTop(container, { first: { name: '<b>Student</b>', finalRankTier: 'Gold', finalPosition: 1 } });
   assert.equal(container.children[0].children[0].children[1].textContent, '<b>Student</b>');
 });
+
+test('next season only finalizes after its own cutoff and keeps the Season 1 record isolated',async()=>{
+ const {period}=require('../scripts/season-achievements.cjs');
+ const s4=period('2026-S4'),data={asOf:s4.cutoff,studentProfiles:{[uid]:{name:'Student'}},
+  learningRecords:{[uid]:[record(s4.start-1),record(s4.start),record(s4.cutoff-1)]}};
+ const opts={season:s4.id,sourceHash:sourceHash(JSON.stringify(data))};
+ assert.throws(()=>buildSnapshot(data,{...opts,now:s4.cutoff-1}),/終了時刻/);
+ const final=buildSnapshot(data,{...opts,now:s4.cutoff});
+ assert.equal(final.metadata.seasonId,s4.id);
+ assert.equal(final.students[uid].seasonXp,20);
+ assert.equal(final.students[uid].badgeLabel,'SEASON 2 Bronze');
+ assert.throws(()=>buildSnapshot(data,{now:s4.cutoff,sourceHash:opts.sourceHash}),/エクスポート/);
+});
+
+test('legacy projection exposes only final position and XP and does not modify the snapshot',async()=>{
+ const {project,publishProjection}=require('../scripts/publish-season-badge-details.cjs');
+ const original=snapshot(source({[uid]:{name:'Student'}},{[uid]:[record(cutoff-1)]}));
+ const bytes=JSON.stringify(original);
+ const projection=project(original,'2026-S3',cutoff);
+ assert.deepEqual(projection[uid],{finalPosition:1,seasonXp:10});
+ assert.equal(JSON.stringify(original),bytes);
+ assert.throws(()=>project(original,'2026-S3',cutoff-1),/確定済み/);
+ let stored=null;
+ const ref={async transaction(update){
+  const value=update(stored);
+  if(value)stored=JSON.parse(JSON.stringify(value));
+  return {committed:Boolean(value),snapshot:{val:()=>stored}};
+ }};
+ assert.equal(await publishProjection(ref,projection),'published');
+ assert.equal(await publishProjection(ref,projection),'already-published');
+ await assert.rejects(publishProjection(ref,{[uid]:{finalPosition:1,seasonXp:9}}),/保護/);
+ assert.deepEqual(stored[uid],{finalPosition:1,seasonXp:10});
+});
+
+test('badge preference defaults to latest, supports older badges and hidden, and cannot select a badge not owned',async()=>{
+ const h=accountHarness();
+ const badge={seasonId:'2026-S3',finalRankTier:'Gold'};
+ h.data.seasonAchievements={'2026-S3':{students:{[uid]:badge}}};
+ await assert.rejects(h.api.saveSeasonBadgePreference('2026-S4'),/獲得済み/);
+ await h.api.saveSeasonBadgePreference('2026-S3');
+ assert.equal(await h.api.mySeasonBadgePreference(),'2026-S3');
+ await h.api.saveSeasonBadgePreference('hidden');
+ assert.equal(await h.api.mySeasonBadgePreference(),'hidden');
+ await h.api.saveSeasonBadgePreference(null);
+ assert.equal(await h.api.mySeasonBadgePreference(),null);
+ const sandbox={window:{}};
+ vm.runInNewContext(read('season-achievements-ui.js'),sandbox);
+ const pick=sandbox.window.YoshiSeasonAchievements.latestBadge;
+ const old={season:{id:'2026-S3'},ranking:{badges:{[uid]:badge}}};
+ const latest={season:{id:'2026-S4'},ranking:{badges:{[uid]:{finalRankTier:'Silver'}}}};
+ assert.equal(pick([latest,old],uid),latest);
+ assert.equal(pick([latest,old],uid,'2026-S3'),old);
+ assert.equal(pick([latest,old],uid,'hidden'),null);
+ assert.equal(pick([latest,old],uid,'2026-S1'),latest);
+ assert.equal(pick([latest,old],'unknown'),null);
+});
+
+test('badge display Rules proposal preserves existing private achievement rules and rejects inherited access',()=>{
+ const display=require('../scripts/merge-season-badge-display-rules.cjs').merge;
+ const baseline=require('../firebase-rtdb.rules.qa-integrated.json');
+ const original=merge(baseline);
+ const {seasonBadgePreferences,seasonBadgeDetails,...retained}=display(original).rules;
+ assert.deepEqual(retained,original.rules);
+ assert.equal(seasonBadgeDetails['.write'],false);
+ assert.equal(seasonBadgeDetails.$season['.read'],undefined);
+ assert.match(seasonBadgeDetails.$season.$uid['.read'],/email_verified/);
+ assert.match(seasonBadgePreferences.$uid['.write'],/auth.uid === \$uid/);
+ assert.match(seasonBadgePreferences.$uid['.validate'],/students.*ranking.*badges/);
+ assert.throws(()=>display({rules:{'.write':'auth != null'}}),/包括的/);
+ assert.throws(()=>display({rules:{'$all':{'.read':true}}}),/ワイルドカード/);
+});

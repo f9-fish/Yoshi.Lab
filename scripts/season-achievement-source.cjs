@@ -33,15 +33,15 @@ async function capture({ databaseURL, readRoot, now = Date.now }) {
 const windowMs = 120_000;
 const clockToleranceMs = 2_000;
 
-function validateHttpTiming({ startedAt, finishedAt, httpDateAt }) {
-  if (finishedAt >= cutoff + windowMs) throw Error('締切後の読み取り時間を超えました');
-  if (!Number.isSafeInteger(httpDateAt) || httpDateAt < cutoff ||
+function validateHttpTiming({ startedAt, finishedAt, httpDateAt }, deadline = cutoff) {
+  if (finishedAt >= deadline + windowMs) throw Error('締切後の読み取り時間を超えました');
+  if (!Number.isSafeInteger(httpDateAt) || httpDateAt < deadline ||
       httpDateAt < startedAt - clockToleranceMs || httpDateAt > finishedAt + clockToleranceMs) {
     throw Error('RTDBのHTTP日時と端末時計を照合できません');
   }
 }
 
-function validateProvenance(provenance) {
+function validateProvenance(provenance, cutoff) {
   if (provenance?.version !== 1 || !/^[a-f0-9]{64}$/.test(provenance.inputSha256 || '') ||
       typeof provenance.reference !== 'string' || !provenance.reference.trim() || provenance.reference.length > 240) {
     throw Error('管理者が検証した取得根拠と入力のハッシュが必要です');
@@ -57,17 +57,17 @@ function validateProvenance(provenance) {
       unchangedFrom >= cutoff || startedAt < cutoff || finishedAt < startedAt || unchangedThrough < finishedAt) {
     throw Error('締切をまたいで取得完了まで変更がなかった根拠が必要です');
   }
-  if (httpDateAt !== undefined) validateHttpTiming({ startedAt, finishedAt, httpDateAt });
+  if (httpDateAt !== undefined) validateHttpTiming({ startedAt, finishedAt, httpDateAt }, cutoff);
 }
 
-function rejectLaterData({ studentProfiles, learningRecords }) {
+function rejectLaterData({ studentProfiles, learningRecords }, deadline = cutoff) {
   for (const profile of Object.values(studentProfiles)) {
-    if (Number(profile?.createdAt) >= cutoff) throw Error('締切以降のプロフィールが含まれています');
+    if (Number(profile?.createdAt) >= deadline) throw Error('締切以降のプロフィールが含まれています');
   }
   for (const records of Object.values(learningRecords)) {
     if (!isObject(records) && !Array.isArray(records)) throw Error('学習記録の形式が不正です');
     for (const row of Object.values(records)) {
-      if (Number(row?.createdAt) >= cutoff || (row?.dailyV1 === true && Number(row.finishedAt) >= cutoff)) {
+      if (Number(row?.createdAt) >= deadline || (row?.dailyV1 === true && Number(row.finishedAt) >= deadline)) {
         throw Error('締切以降の学習記録またはDaily完了が含まれています');
       }
     }
@@ -79,8 +79,8 @@ function parseJson(bytes) {
   catch { throw Error('JSONの形式が不正です'); }
 }
 
-function seal(inputBytes, evidence, now = Date.now()) {
-  if (!Number.isSafeInteger(now) || now < cutoff) throw Error('締切前には確定用入力を作成できません');
+function seal(inputBytes, evidence, now = Date.now(), deadline = cutoff) {
+  if (!Number.isSafeInteger(now) || now < deadline) throw Error('締切前には確定用入力を作成できません');
   const input = parseJson(inputBytes);
   const inputSha256 = sourceHash(inputBytes);
   if (evidence?.inputSha256 !== inputSha256) throw Error('監査した入力とSHA-256が一致しません');
@@ -99,19 +99,19 @@ function seal(inputBytes, evidence, now = Date.now()) {
       unchangedFrom: evidence.unchangedFrom, unchangedThrough: evidence.unchangedThrough,
     });
   }
-  const source = { asOf: cutoff, provenance, ...extract(input) };
-  validateSource(source, now);
+  const source = { asOf: deadline, provenance, ...extract(input) };
+  validateSource(source, now, deadline);
   return source;
 }
 
-function validateSource(source, now = Date.now()) {
-  if (!Number.isSafeInteger(now) || now < cutoff) throw Error('締切前には確定できません');
-  if (source?.asOf !== cutoff) throw Error('締切時点の入力が必要です');
-  validateProvenance(source.provenance);
+function validateSource(source, now = Date.now(), deadline = cutoff) {
+  if (!Number.isSafeInteger(now) || now < deadline) throw Error('締切前には確定できません');
+  if (source?.asOf !== deadline) throw Error('締切時点の入力が必要です');
+  validateProvenance(source.provenance, deadline);
   if (source.provenance.method === 'unchanged-window' && source.provenance.unchangedThrough > now) {
     throw Error('取得後に確認済みの監査期間を指定してください');
   }
-  rejectLaterData(extract(source));
+  rejectLaterData(extract(source), deadline);
   return databaseOrigin(source.provenance.databaseURL);
 }
 
