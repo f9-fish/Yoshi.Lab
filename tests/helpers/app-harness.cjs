@@ -131,11 +131,28 @@ function dailyHarness(options) {
     fetch: url => {
       // Only allow the four local fixtures requested by the actual Daily script.
       assert.match(url, /^\.\/(vocabulary|ronpyo_vocab|lessons|ronpyo_text)\.json$/);
-      const response = Promise.resolve({ ok: true, json: async () => JSON.parse(read(url.slice(2))) });
+      const filename = url.slice(2);
+      const response = Promise.resolve({ ok: true, json: async () => {
+        const groups = options?.dailySources?.[filename] ?? JSON.parse(read(filename));
+        // Put fixture content into eligible lessons for existing game/XP tests.
+        // Eligibility tests opt into the production catalog and source IDs.
+        return options?.useProductionDailyCatalog ? groups : groups.map(group=>({
+          ...group, id: group.subject==='論表'?'17':'900',
+        }));
+      } });
       pendingFetches.push(response);
       return response;
     },
   });
+  vm.runInContext(read('lesson-seasons.js'), sandbox, { filename: 'lesson-seasons.js' });
+  if (!options?.useProductionDailyCatalog) {
+    vm.runInContext(`const lessonSeasons = YoshiLessonSeasons;
+      globalThis.YoshiLessonSeasons = {
+        groups: (subject, ids) => subject === '英C'
+          ? [{ season: 2, ids: ids.filter(id => id === '900') }]
+          : lessonSeasons.groups(subject, ids),
+      };`, sandbox);
+  }
   const scripts = [...read('daily.html').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
   const matches = scripts.filter(([, , code]) => code.includes('const dailyXP='));
   assert.equal(matches.length, 1, 'Daily application script must be identified unambiguously');

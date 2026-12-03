@@ -241,7 +241,7 @@ html body:not(.unused-yoshilab-selector) {
   <button type="button" id="dailyExitStay" class="daily-exit-stay">チャレンジを続ける</button>
   <button type="button" id="dailyExitLeave" class="daily-exit-leave">終了して移動する</button>
  </div>
-</div><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=question-favorites-1"></script>
+</div><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./lesson-seasons.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=question-favorites-1"></script>
 <script>
 
 const $=id=>document.getElementById(id);
@@ -354,7 +354,7 @@ async function refreshDaily(){
  try{const [rows,teacher]=await Promise.all([a.records(),a.isTeacher()]);dailyRows=rows;dailyIsTeacher=teacher===true;renderDailyStreak();for(const [sub,id] of [['ec','ecAttempts'],['rp','rpAttempts']]){const n=dailyRowsFor(sub).length;$(id).textContent=dailyIsTeacher?(n>=2?'教員：何度でも練習可':`${n} / 2回（以降は練習可）`):(n>=2?'✓ 2回実施済':`${n} / 2回 挑戦済み`);$(sub==='ec'?'subjectEC':'subjectRP').classList.toggle('daily-completed',n>=2&&!dailyIsTeacher);}updateDailyStart();}
  catch(e){$('dailyStreak').textContent='🔥 今週の達成日数を取得できません';$('status').textContent='挑戦記録を取得できません：'+e.message;$('start').disabled=true;}
 }
-function updateDailyStart(){const n=selectedSubject?dailyRowsFor(selectedSubject).length:0;const available=selectedSubject&&dailyUser&&words.length>=6&&sentences.length>=4&&(n<2||dailyIsTeacher);$('start').disabled=!available;$('start').textContent=n>=2?(dailyIsTeacher?'▶ 教員用練習を始める（XPなし）':'✓ 本日の挑戦終了（2 / 2回）'):`▶ ${n+1}回目のチャレンジを始める →`;$('selectedDaily').textContent=selectedSubject?`${selectedSubject==='ec'?'英C':'論表'} Challenge · ${n} / 2回挑戦済み${dailyIsTeacher?'（教員は無制限・3回目以降XPなし）':''}`:'科目を選択してください';}
+function updateDailyStart(){const n=selectedSubject?dailyRowsFor(selectedSubject).length:0;const hasQuestions=words.length>=6&&sentences.length>=4;const available=selectedSubject&&dailyUser&&hasQuestions&&(n<2||dailyIsTeacher);$('start').disabled=!available;$('start').textContent=n>=2?(dailyIsTeacher?'▶ 教員用練習を始める（XPなし）':'✓ 本日の挑戦終了（2 / 2回）'):selectedSubject&&loadedData&&!hasQuestions?'SEASON 2の教材を準備中':`▶ ${n+1}回目のチャレンジを始める →`;$('selectedDaily').textContent=selectedSubject?`${selectedSubject==='ec'?'英C':'論表'} Challenge · ${n} / 2回挑戦済み${dailyIsTeacher?'（教員は無制限・3回目以降XPなし）':''}`:'科目を選択してください';}
 function chooseSubject(sub){selectedSubject=sub;for(const [s,id] of [['ec','subjectEC'],['rp','subjectRP']])$(id).classList.toggle('active',s===sub);if(loadedData)applySubjectData();updateDailyStart();}
 $('subjectEC').onclick=()=>chooseSubject('ec');$('subjectRP').onclick=()=>chooseSubject('rp');
 
@@ -368,21 +368,25 @@ async function load(){
  }catch(e){$('status').textContent='問題データを読み込めませんでした：'+e.message}
 }
 function applySubjectData(){
- if(!loadedData)return;
+ if(!loadedData||!selectedSubject)return;
+ words=[];sentences=[];
  try{const sources=loadedData;
+  const subject=selectedSubject==='ec'?'英C':'論表';
   const wordMap=new Map(),sentenceMap=new Map();
   for(let i=0;i<sources.length;i++){
    if((selectedSubject==='ec'&&i%2!==0)||(selectedSubject==='rp'&&i%2!==1))continue;
    if(sources[i].status!=='fulfilled')continue;
    const groups=sources[i].value;
    if(!Array.isArray(groups))continue;
-   for(let groupIndex=0;groupIndex<groups.length;groupIndex++){
-    const group=groups[groupIndex];
-    const sourceGroup=String(group.lesson||group.lessonId||group.id||group.title||groupIndex);
+   const seasonLessons=new Set(YoshiLessonSeasons.groups(subject,groups.map(group=>String(group?.id??'')))
+    .find(group=>group.season===2)?.ids||[]);
+   for(const group of groups){
+    if(group?.subject!==subject||!seasonLessons.has(String(group.id)))continue;
+    const sourceGroup=String(group.id);
     if(i<2){
      for(const w of group.words||[]){
       const word=String(w.word||'').trim(),meaning=String(w.meaning||'').trim();
-      if(word&&meaning&&YoshiAnswers.lines(word).length&&YoshiAnswers.lines(word).every(v=>/^[a-zA-Z][a-zA-Z\s'-]*$/.test(v)))wordMap.set(word+'\u0000'+meaning,{word,meaning,sourceGroup});
+      if(word&&meaning&&YoshiAnswers.lines(word).length&&YoshiAnswers.lines(word).every(v=>/^[a-zA-Z][a-zA-Z\s'-]*$/.test(v)))wordMap.set(normalize(YoshiAnswers.primary(word)),{word,meaning,sourceGroup});
      }
     }else{
      for(const card of group.cards||[]){
@@ -400,11 +404,11 @@ function applySubjectData(){
    }
   }
   words=[...wordMap.values()];sentences=[...sentenceMap.values()];
-  if(new Set(words.map(w=>normalize(w.word))).size+new Set(sentences.map(s=>normalize(s.english.replace(/[()]/g,'')))).size<10)throw Error('重複なしで10問出題できるだけの問題データがありません');
-  const available=[words.length>=4?'単語4択':null,words.length?'単語タイピング':null,sentences.length?'本文タイピング':null].filter(Boolean);
-  $('status').textContent='読み込み完了：単語 '+words.length+'語・本文 '+sentences.length+'問／'+available.join('・');
-  updateDailyStart();
+  $('status').textContent=words.length>=6&&sentences.length>=4
+   ?`SEASON 2の教材を読み込みました（単語 ${words.length}語・本文 ${sentences.length}問）`
+   :`SEASON 2の教材だけでは出題に必要な問題数が足りません（単語 ${words.length}/6語・本文 ${sentences.length}/4問）。挑戦回数は消費されません。`;
  }catch(e){$('status').textContent='問題データを読み込めませんでした：'+e.message}
+ updateDailyStart();
 }
 function diversePick(items,count,seed){
  const groups=new Map();
@@ -424,20 +428,14 @@ function makeQuestion(type, item, seed){
  return {type,prompt:YoshiAnswers.primary(item.english),translation:item.japanese,correct:gaps,blankCount:gaps.length,favoriteText:item.english,...(YoshiAnswers.lines(item.english).length>1?{answerSource:item.english}:{})};
 }
 async function start(){
- if(running||!dailyUser||!selectedSubject||(dailyRowsFor(selectedSubject).length>=2&&!dailyIsTeacher))return;
+ if(running||!dailyUser||!selectedSubject||words.length<6||sentences.length<4||(dailyRowsFor(selectedSubject).length>=2&&!dailyIsTeacher))return;
  teacherPractice=dailyIsTeacher&&dailyRowsFor(selectedSubject).length>=2;
  running=true;
  // Fixed sequence: 3 vocabulary choices, 3 vocabulary typing, 4 sentence typing.
  // Each question is drawn without replacement, including across word formats.
  const seed=dailyUser.uid+'|'+jstDay()+'|'+selectedSubject;
- const uniqueWords=[...new Map(words.map(w=>[normalize(YoshiAnswers.primary(w.word)),w])).values()];
- const uniqueSentences=[...new Map(sentences.map(s=>[normalize(YoshiAnswers.primary(s.english).replace(/[()]/g,'')),s])).values()];
- if(uniqueWords.length<6||uniqueSentences.length<4){
-  $('status').textContent='この出題構成には、異なる単語6語と本文穴埋め4問が必要です（現在：単語'+uniqueWords.length+'語、本文'+uniqueSentences.length+'問）。';
-  running=false;return;
- }
- const chosenWords=diversePick(uniqueWords,6,seed+"|words");
- const chosenSentences=diversePick(uniqueSentences,4,seed+"|sentences");
+ const chosenWords=diversePick(words,6,seed+"|words");
+ const chosenSentences=diversePick(sentences,4,seed+"|sentences");
  deck=[
   ...chosenWords.slice(0,3).map((w,i)=>makeQuestion('choice',w,seed+"|choice|"+i)),
   ...chosenWords.slice(3,6).map((w,i)=>makeQuestion('word',w,seed+"|word|"+i)),
