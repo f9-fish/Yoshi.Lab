@@ -73,7 +73,7 @@ test('invalid scores and non-boolean policy markers cannot accidentally receive 
   await assert.rejects(accountHarness().api.saveEikenResult({ sessionId: '01234567-0123-4123-8123-0123456789ab',
     grade: '2級', right: 10, total: 10, xpPolicyV2: 'true' }), /不正/);
 });
-test('normal practice saves the new policy marker along with its unchanged completion flag', async () => {
+test('normal practice saves the perfect-set policy only for four-choice vocabulary', async () => {
   const html = read('index.html'), start = html.indexOf('async function saveSoloRecord(');
   assert.ok(start > 0);
   const end = html.indexOf('\n}\n', start) + 2;
@@ -89,8 +89,13 @@ test('normal practice saves the new policy marker along with its unchanged compl
   await vm.runInContext("saveSoloRecord('vocab',10,10,2,30,false)", sandbox);
   assert.equal(saved.xpPolicyV2, true);
   assert.equal(saved.completedSet, false);
-  assert.equal(saved.repeatPolicyV1, true);
+  assert.equal(saved.repeatPolicyV1, undefined);
+  assert.equal(saved.repeatPolicyV2, undefined);
   assert.equal(saved.xpMode, 'vocabTyping');
+  await vm.runInContext("selectedStudyMode='vocab';saveSoloRecord('vocab',9,10,2,30,true)", sandbox);
+  assert.equal(saved.repeatPolicyV1, undefined);
+  assert.equal(saved.repeatPolicyV2, true);
+  assert.equal(saved.completedSet, true);
 });
 
 test('Daily keeps its existing score even if a new policy flag is present', async () => {
