@@ -25,15 +25,22 @@
  }
  function chooseSubject(value){subject=value;$('subjectLabel').textContent=subject+' / WRITING TRAINING';const list=$('lessonList');list.replaceChildren();
   const lessons=W.lessons(subject,groups,rows);
-  if(!lessons.length){const p=document.createElement('p');p.textContent='公開中の問題がありません。';list.append(p);}
-  lessons.forEach(item=>{const b=document.createElement('button');b.className='lesson-row';b.disabled=!item.count;const span=document.createElement('span'),name=document.createElement('strong'),count=document.createElement('small');name.textContent=item.label;count.textContent=item.count?item.count+'問 →':'問題未登録';span.append(name,count);b.append(span);b.onclick=()=>start(item.id);list.append(b);});
+  const counts=new Map(lessons.map(item=>[item.id,item.count]));
+  YoshiLessonSeasons.render(list,subject,[...counts.keys()],(mount,id,title)=>{
+   const count=counts.get(id);
+   const button=document.createElement('button');button.className='lesson-row';button.disabled=!count;
+   const content=document.createElement('span'),name=document.createElement('strong'),detail=document.createElement('small');
+   name.textContent=title;detail.textContent=count?count+'問 →':'問題未登録';
+   content.append(name,detail);button.append(content);button.onclick=()=>start(id);mount.append(button);
+  });
+  if(!lessons.length)list.textContent='公開中の問題がありません。';
   screen('lessonScreen');$('lessonScreen').querySelector('h2').focus();
  }
  function start(id){lesson=id;set=rows.filter(q=>q.subject===subject&&q.lesson===lesson);if(!set.length)return;index=0;records=[];screen('quizScreen');renderQuestion();}
  function renderQuestion(){
   answered=false;hints=new Set();hintCount=0;const q=set[index];
   window.YoshiFavorites?.show($('prompt'),q.studioQa?null:window.YoshiFavoriteQuestions.ref('writing','writing',q.id));
-  $('quizLesson').textContent=subject+' / '+W.lessonLabel(lesson)+(q.unitName&&subject==='英C'?' / '+q.unitName:'');$('questionCount').textContent=(index+1)+' / '+set.length+'問';$('quizProgress').max=set.length;$('quizProgress').value=index;
+  $('quizLesson').textContent=subject+' / '+YoshiLessonSeasons.label(lesson)+(q.unitName&&subject==='英C'?' / '+q.unitName:'');$('questionCount').textContent=(index+1)+' / '+set.length+'問';$('quizProgress').max=set.length;$('quizProgress').value=index;
   $('prompt').textContent=q.japanese;$('required').textContent=q.studioQa==='open'?'英文で答えて、解答例と比較しよう。':q.studioQa==='closed'?'本文に基づいて英文で答えよう。':q.requiredExpressions.length?'指定語・指定表現（すべて使用）：'+q.requiredExpressions.join(' ／ '):'指定語なし';
   $('hintContent').hidden=true;$('hintToggle').setAttribute('aria-expanded','false');$('hintToggle').disabled=!q.hints.length;$('hintToggle').textContent=q.hints.length?'💡 ヒント':'ヒント未登録';$('hintList').replaceChildren();$('moreHint').hidden=false;
   $('answer').value='';$('answer').readOnly=false;$('submitAnswer').disabled=true;$('submitAnswer').hidden=false;$('feedback').hidden=true;$('prompt').focus();

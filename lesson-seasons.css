@@ -1,0 +1,64 @@
+.lesson-season-list{
+ display:grid;
+ gap:clamp(12px,2vw,20px);
+}
+.lesson-season-group{
+ display:grid;
+ grid-template-columns:clamp(82px,16vw,180px) minmax(0,1fr);
+ align-items:start;
+ gap:clamp(12px,3vw,36px);
+ padding:clamp(8px,1.4vw,16px);
+ background:linear-gradient(105deg,#0e2442ed,#10243b85 48%,#10243b45);
+ border-block:1px solid #95bad344;
+}
+.lesson-season-heading{
+ margin:0;
+ padding:4px 0 4px clamp(5px,1vw,14px);
+ border-inline-start:2px solid #8de0ef;
+ color:#d9f4ff;
+ font:italic 700 clamp(12px,2vw,19px)/1.2 Georgia,'Yu Mincho',serif;
+ letter-spacing:.08em;
+}
+.lesson-season-heading strong{
+ display:block;
+ color:#f4fbff;
+ font-size:clamp(32px,6vw,58px);
+ line-height:.97;
+ text-shadow:0 0 16px #56cbe361;
+}
+.lesson-season-buttons{
+ display:grid;
+ gap:7px;
+ min-width:0;
+ padding-inline:5px;
+}
+.lesson-season-buttons button{
+ min-width:0;
+ min-height:44px;
+ margin:0;
+ line-height:1.2;
+ overflow-wrap:anywhere;
+}
+body.learning-selection:not(.welcome-active) #units #unitList.lesson-season-list{gap:clamp(12px,2vw,20px)}
+body.learning-selection:not(.welcome-active) #units #unitList .lesson-season-buttons .unit{
+ min-height:40px;
+ padding:6px 36px 6px 12px!important;
+ font-size:clamp(15px,2vw,19px);
+ line-height:1.2;
+}
+body.learning-selection:not(.welcome-active) #units #unitList .lesson-season-buttons .unit::after{right:12px;font-size:21px}
+#stepChoices.lesson-season-list{grid-template-columns:1fr}
+#lobby #stepChoices .lesson-season-buttons .step-choice{
+ padding:7px 12px!important;
+ min-height:52px!important;
+ border-radius:0;
+ transform:skewX(-8deg);
+}
+#stepChoices .lesson-season-buttons .step-choice>span{transform:skewX(8deg)}
+#lessonList .lesson-season-buttons .lesson-row{padding:7px 12px}
+@media(max-width:540px){
+ .lesson-season-group{grid-template-columns:62px minmax(0,1fr);gap:8px}
+ body.learning-selection:not(.welcome-active) #units #unitList .lesson-season-buttons .unit{min-height:44px}
+ #lessonList.lesson-season-list{margin-inline:0}
+ body.learning-selection:not(.welcome-active) #units #unitList.lesson-season-list{margin-inline:0}
+}

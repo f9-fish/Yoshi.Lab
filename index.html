@@ -1233,7 +1233,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 @media(max-width:600px){
  #ronpyoInput .ronpyo-blank-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-</style><link rel="stylesheet" href="./home-neon.css?v=8"><link rel="stylesheet" href="./learning-selection.css?v=text-reorder-186"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=3"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
+</style><link rel="stylesheet" href="./home-neon.css?v=8"><link rel="stylesheet" href="./learning-selection.css?v=text-reorder-186"><link rel="stylesheet" href="./lesson-seasons.css"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=3"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
   <div class="welcome-hero"><a class="welcome-hero-link welcome-hero-link-mypage" href="mypage.html" aria-label="MY PAGE"></a><a class="welcome-hero-link welcome-hero-link-home" href="./" aria-label="HOME"></a><div class="welcome-crown" aria-hidden="true">♕</div><div class="welcome-logo">Yoshi<span>.Lab</span></div><div class="welcome-tagline">YOUR ENGLISH<br>PRACTICE SPACE</div><div class="welcome-motto">LEARN × LEVEL UP</div><div class="welcome-line"></div></div>
   <section aria-label="使い方"><h2 class="welcome-how">🎮 HOW TO USE <span>学び方を選ぼう！</span></h2><div class="welcome-steps">
     <div class="welcome-step"><div class="welcome-symbol welcome-symbol-word" aria-hidden="true"></div><div class="welcome-step-content"><div class="welcome-step-title">単語を勉強したい</div><div class="welcome-desc">重要単語を覚えて英語の土台をつくろう！</div><div class="welcome-path"><span class="welcome-chip">科目</span><span class="welcome-chevron">›</span><span class="welcome-chip">Lesson</span><span class="welcome-chevron">›</span><span class="welcome-chip">Part</span><span class="welcome-chevron">›</span><span class="welcome-chip end">単語チェック</span></div></div></div>
@@ -1359,7 +1359,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <section class="panel"><h2>🏆 スコアボード</h2><div class="grid2"><div class="stat"><strong id="scoreA">0 / 0</strong><span>生徒A（正解 / 回答）</span></div><div class="stat"><strong id="scoreB">0 / 0</strong><span>生徒B（正解 / 回答）</span></div></div><div class="space"></div><button class="outline" id="export">結果をCSV保存</button></section>
 <section class="panel hidden"><details id="editor"><summary>✏️ 先生用：熟語リストを編集する</summary><div><p class="muted">1行に「英語 | 日本語」を入力。タブ区切りもOK。保存した内容はこの端末のブラウザに記憶されます。生徒の端末へ共有する場合は、下の「共有用HTMLを保存」を使ってください。</p><textarea id="terms" spellcheck="false"></textarea><div class="space"></div><div class="controls"><button class="primary" id="save">この端末に保存</button><button id="restore">初期リストに戻す</button><button id="share">共有用HTMLを保存</button></div><p id="editMessage" class="notice"></p></div></details></section></div><div class="footer">Yoshi<span class="brand-accent">.Lab</span></div></div>
 <div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire" id="streakFire">🔥</div><div class="streak-count"><b id="streakNumber">5</b> <span>STREAK!</span></div><div class="streak-praise" id="streakPraise">AWESOME!</div></div></div>
-<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=optional-final-period"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./text-reorder.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=vocab-only-repeat-xp" id="homeAccountModule"></script>
+<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=optional-final-period"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./text-reorder.js"></script><script src="./lesson-seasons.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=vocab-only-repeat-xp" id="homeAccountModule"></script>
 <script>
 const $=id=>document.getElementById(id);
 let accountAttached=false;
@@ -1828,7 +1828,7 @@ $('soloTypingSubmit').onclick=()=>{
 $('soloTypingNext').onclick=()=>{if(running&&!paused&&flipped&&selectedStudyMode==='textTyping')next()};$('soloTypingInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('soloTypingSubmit').click()});$('reveal').onclick=()=>{if(!running||paused)return;flipped=true;show('answer',true);$('reveal').disabled=true;$('correct').disabled=selectedStudyMode==='textTyping';$('wrong').disabled=selectedStudyMode==='textTyping';show('clozeSpeechControls',true);if($('mode').value==='cloze')speakClozeSentence()};$('correct').onclick=()=>mark(true);$('wrong').onclick=()=>mark(false);$('skip').onclick=()=>{if(running&&!paused)next()};$('switch').onclick=()=>{};$('duration').onchange=()=>{if(!running){remaining=selectedSeconds();display()}};
 function download(name,content,type){let blob=new Blob([content],{type});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 $('export').onclick=()=>{let rows=[['回答者','英語','日本語','結果'],...history.map(x=>[x.role,x.english,x.japanese,x.correct])];let csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download('pairflash_results.csv',csv,'text/csv;charset=utf-8')};
-function lessonLabel(id){const v=String(id??'').trim();return /^lesson\b/i.test(v)?v:'Lesson '+v}
+function lessonLabel(id){return YoshiLessonSeasons.label(String(id??'').trim())}
 function partLabel(name){const v=String(name??'').trim();return /^part\b/i.test(v)?v:'Part '+v}
 let selectedLessonId='';
 let selectedStudyMode='';
@@ -1889,12 +1889,10 @@ function chooseStudyMode(mode,useStudio=studioPractice){
  const filtered=practiceGroups(mode).filter(g=>g.subject===s);
  const ids=[...new Set(filtered.map(g=>String(g.id??'').trim()))].sort(naturalCompare);
  if(!ids.length){list.textContent='この科目の公開問題はまだありません。';return}
- ids.forEach(id=>{
-  const matches=filtered.filter(g=>String(g.id??'').trim()===id);
-  const partCount=new Set(matches.map(g=>normalizedPart(g.name))).size;
+ YoshiLessonSeasons.render(list,s,ids,(mount,id,title)=>{
   const b=document.createElement('button');b.className='unit';
-  const label=document.createElement('span');label.textContent=lessonLabel(id);b.append(label);
-  b.onclick=()=>chooseLesson(id);list.appendChild(b);
+  const label=document.createElement('span');label.textContent=title;b.append(label);
+  b.onclick=()=>chooseLesson(id);mount.append(b);
  });
 }
 function chooseLesson(id){
