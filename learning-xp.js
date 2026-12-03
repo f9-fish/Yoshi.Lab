@@ -21,7 +21,9 @@ const ordered=[...rows].sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt
 for(const r of ordered){if(!r)continue;const n=Number(r.total),correct=Number(r.right);if(!Number.isFinite(n)||!Number.isFinite(correct)||n<=0||correct<0||correct>n)continue;const key=JSON.stringify([String(r.subject||''),String(r.lesson||''),String(r.part||''),String(r.xpMode||r.mode||'')]);
 const previous=attempts.get(key)||0;
 attempts.set(key,previous+1);
-const xp=(r.repeatPolicyV1===true&&previous>=4&&r.completedSet!==true&&!(r.subject==='英検'&&r.xpMode==='eikenChoice'))?0:yoshiRecordXP(r);
+const xp=(previous>=4&&(r.repeatPolicyV2===true&&r.xpMode==='vocab'
+   ?r.completedSet!==true||correct!==n
+   :r.repeatPolicyV1===true&&r.completedSet!==true&&!(r.subject==='英検'&&r.xpMode==='eikenChoice')))?0:yoshiRecordXP(r);
 visit(r,xp);}
 }
  return Object.freeze({forEachEarned});
