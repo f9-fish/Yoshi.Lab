@@ -112,13 +112,19 @@ with sync_playwright() as p:
         page.evaluate('window.scrollTo(0, 0)')
         page.screenshot(path=f'/tmp/yoshilab-lesson-reference-{width}.png', full_page=True)
         logic.get_by_text('Lesson 17', exact=True).click()
+        page.mouse.move(0, 0)
         order = page.locator('#ronpyoOrder')
         expect(order).to_be_visible()
         metrics = order.locator('button').evaluate_all(
             'buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height,r.top,getComputedStyle(b).transform,getComputedStyle(b).backgroundImage]})')
         first, second = metrics
-        assert abs(first[0] - second[0]) < .5 and first[1:] == second[1:], metrics
+        assert abs(first[0] - second[0]) < .5 and first[1:4] == second[1:4], metrics
         assert first[1] >= 56 and first[3] != 'none'
+        assert '60, 222, 240' in first[4] and '207, 155, 255' in second[4], metrics
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        for name in ('順番通り', 'ランダム'):
+            button = order.get_by_role('button', name=name, exact=True)
+            expect(button.locator('svg[aria-hidden=true]')).to_have_count(2)
         order.screenshot(path=f'/tmp/yoshilab-order-buttons-{width}.png')
         order.get_by_role('button', name='ランダム').click()
         expect(page.locator('#ronpyoQuestion')).to_be_visible()
