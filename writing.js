@@ -26,13 +26,7 @@
  function chooseSubject(value){subject=value;$('subjectLabel').textContent=subject+' / WRITING TRAINING';const list=$('lessonList');list.replaceChildren();
   const lessons=W.lessons(subject,groups,rows);
   const counts=new Map(lessons.map(item=>[item.id,item.count]));
-  YoshiLessonSeasons.render(list,subject,[...counts.keys()],(mount,id,title)=>{
-   const count=counts.get(id);
-   const button=document.createElement('button');button.className='lesson-row';button.disabled=!count;
-   const content=document.createElement('span'),name=document.createElement('strong'),detail=document.createElement('small');
-   name.textContent=title;detail.textContent=count?count+'問 →':'問題未登録';
-   content.append(name,detail);button.append(content);button.onclick=()=>start(id);mount.append(button);
-  });
+  YoshiLessonSeasons.renderCards(list,subject,[...counts.keys()],start,id=>!counts.get(id));
   if(!lessons.length)list.textContent='公開中の問題がありません。';
   screen('lessonScreen');$('lessonScreen').querySelector('h2').focus();
  }
