@@ -187,6 +187,10 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explici
  const legacy=type==='cloze'&&!placeholders?[...q.question.matchAll(/\(([^()]+)\)/g)].map(match=>match[1]):[];
  const count=placeholders||legacy.length,group=type==='reorder'?format.reorder(splitPrompt(q.question).english):null;
  const selfCheck=type==='composition';
+ const normalizeAnswer=value=>{
+  const normalized=format.normalize(value);
+  return selfCheck&&!count?normalized.replace(/(?<!\.)\.$/,''):normalized;
+ };
  const fields=[];
  const chosen=[];
  if(group){
@@ -222,7 +226,7 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explici
   const entered=group?[group.before+chosen.join(' ')+group.after]:fields.map(field=>field.value);
   const candidates=q.legacyForms?.[0]?.answers||(legacy.length?[legacy]:q.answer.split(/\r?\n/).map(line=>count?format.answers(line):[line]));
   const match=candidates.some(expected=>{
-   return expected.length===entered.length&&expected.every((value,i)=>format.normalize(value)===format.normalize(entered[i]));
+   return expected.length===entered.length&&expected.every((value,i)=>normalizeAnswer(value)===normalizeAnswer(entered[i]));
   });
   feedback.textContent=match?'正解！':selfCheck?(explicitJudgment?'不正解（登録された解答と一致しません）。':'')+'解答例と比べて自己確認しよう。別の表現でも正解の場合があります。':(explicitJudgment?'不正解。':'')+'解答と解説を確認しよう。';
   feedback.className='feedback '+(match?'good':selfCheck&&!explicitJudgment?'':'error');

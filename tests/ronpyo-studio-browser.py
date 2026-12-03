@@ -110,7 +110,7 @@ with sync_playwright() as p:
         assert writing['width']>=page.locator('#ronpyoQuestion').bounding_box()['width']*.85
         assert writing['height']>=86
         page.locator('#ronpyoQuestion').screenshot(path=f'/tmp/yoshilab-compact-writing-{width}.png')
-        page.get_by_label('自分の英文').fill('Aoi kept running in the rain.')
+        page.get_by_label('自分の英文').fill('Aoi kept running in the rain')
         page.get_by_role('button',name='解答例で確認する').click()
         expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
