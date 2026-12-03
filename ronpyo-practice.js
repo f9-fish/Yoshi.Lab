@@ -74,6 +74,21 @@
   }
   return {groups:[...slots.values()].filter(g=>Object.values(g.questions).some(rows=>rows.length)),unclassified};
  }
+ function mixedQuestions(questions){
+  const decks=Object.keys(labels).map(type=>({type,rows:questions[type]||[]}));
+  const seen=new Set(),mixed=[];
+  const length=Math.max(...decks.map(deck=>deck.rows.length));
+  for(let i=0;i<length;i++){
+   for(const {type,rows} of decks){
+    const question=rows[i];
+    if(!question)continue;
+    const key=JSON.stringify([format.normalize(question.question),format.normalize(question.answer)]);
+    if(seen.has(key))continue;
+    seen.add(key);mixed.push({type,question});
+   }
+  }
+  return mixed;
+ }
  function prompt(q,type){
   return type==='cloze'&&!format.blankCount(q.question)?q.question.replace(/\([^()]+\)/g,'（　　）'):q.question;
  }
@@ -123,5 +138,5 @@ function showInputs(q,type,{root,feedback,isShown,reveal}){
  };
  root.append(submit);
 }
- root.YoshiRonpyoPractice={groups,integrate,labels,valid,prompt,model,showInputs};
+ root.YoshiRonpyoPractice={groups,integrate,mixedQuestions,labels,valid,prompt,model,showInputs};
 })(window);

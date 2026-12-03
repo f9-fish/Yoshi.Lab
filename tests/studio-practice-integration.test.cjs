@@ -89,3 +89,15 @@ test('the existing Logic text catalog keeps IDs, and alternate blank groupings s
  assert.equal(merged.groups.find(g=>g.id===known.id).questions.composition.length,known.questions.composition.length);
  assert.equal(merged.groups.some(g=>g.id==='12'||g.name==='2'),false);
 });
+
+test('Logic review interleaves formats, skips empty categories and grades an identical duplicate only once',()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ const ctx={YoshiRonpyoFormat:require('../studio-functions/ronpyo-format.js')};ctx.window=ctx;
+ vm.runInNewContext(fs.readFileSync(require.resolve('../ronpyo-practice.js'),'utf8'),ctx);
+ const question={question:'( ) to school.',answer:'went',translation:'学校に行った。'};
+ const next={...question,question:'( ) home.'};
+ const composition={question:'家に帰った。',answer:'I went home.',translation:'過去形'};
+ const mixed=ctx.YoshiRonpyoPractice.mixedQuestions({wordForm:[question,next],cloze:[question],reorder:[],composition:[composition]});
+ assert.equal(mixed.map(row=>row.type).join(','),'wordForm,composition,wordForm');
+ assert.equal(mixed[1].question,composition);
+});
