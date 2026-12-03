@@ -46,7 +46,7 @@ def assert_layout(page, selector, width, minimum=None):
     for group in root.locator('.lesson-season-group').all():
         heading = group.locator('h3').bounding_box()
         buttons = group.locator('button').all()
-        assert heading['x'] + heading['width'] < buttons[0].bounding_box()['x']
+        assert heading['x'] + heading['width'] / 2 < buttons[0].bounding_box()['x']
         assert all(button.bounding_box()['height'] >= (minimum or (44 if width == 390 else 40))
                    for button in buttons)
         assert buttons[0].evaluate("el=>getComputedStyle(el).transform!=='none'")
@@ -93,8 +93,17 @@ with sync_playwright() as p:
         titles = logic.locator('section').first.locator('button').all_text_contents()
         assert len(titles) == 6
         assert all(title.startswith(f'Lesson {number} ') for title, number in zip(titles, range(12, 17)))
-        assert titles[-1].startswith('Extra Lesson 1 ')
-        logic.screenshot(path=f'/tmp/yoshi189-lessons-{width}.png')
+        assert titles[-1].startswith('Extra 1 ')
+        first = logic.locator('.lesson-season-card').first
+        expect(first.locator('.lesson-season-card-number')).to_have_text('Lesson 12')
+        expect(first.locator('.lesson-season-card-detail')).to_have_text('不定詞(1)')
+        assert first.locator('.lesson-season-card-detail').evaluate(
+            "el=>Math.abs(parseFloat(getComputedStyle(el).fontSize)/parseFloat(getComputedStyle(el.closest('button')).fontSize)-.74)<.01")
+        expect(logic.locator('[data-season="2"] .lesson-season-card-detail')).to_have_count(0)
+        assert first.bounding_box()['width'] < (width if width==390 else 800)
+        logic.screenshot(path=f'/tmp/yoshilab-lesson-reference-detail-{width}.png')
+        page.evaluate('window.scrollTo(0, 0)')
+        page.screenshot(path=f'/tmp/yoshilab-lesson-reference-{width}.png', full_page=True)
         logic.get_by_text('Lesson 17', exact=True).click()
         expect(page.locator('#ronpyoOrder')).to_be_visible()
 

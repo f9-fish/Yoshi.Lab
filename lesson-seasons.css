@@ -39,14 +39,6 @@
  line-height:1.2;
  overflow-wrap:anywhere;
 }
-body.learning-selection:not(.welcome-active) #units #unitList.lesson-season-list{gap:clamp(12px,2vw,20px)}
-body.learning-selection:not(.welcome-active) #units #unitList .lesson-season-buttons .unit{
- min-height:40px;
- padding:6px 36px 6px 12px!important;
- font-size:clamp(15px,2vw,19px);
- line-height:1.2;
-}
-body.learning-selection:not(.welcome-active) #units #unitList .lesson-season-buttons .unit::after{right:12px;font-size:21px}
 #stepChoices.lesson-season-list{grid-template-columns:1fr}
 #lobby #stepChoices .lesson-season-buttons .step-choice{
  padding:7px 12px!important;
@@ -55,10 +47,146 @@ body.learning-selection:not(.welcome-active) #units #unitList .lesson-season-but
  transform:skewX(-8deg);
 }
 #stepChoices .lesson-season-buttons .step-choice>span{transform:skewX(8deg)}
-#lessonList .lesson-season-buttons .lesson-row{padding:7px 12px}
 @media(max-width:540px){
  .lesson-season-group{grid-template-columns:62px minmax(0,1fr);gap:8px}
- body.learning-selection:not(.welcome-active) #units #unitList .lesson-season-buttons .unit{min-height:44px}
  #lessonList.lesson-season-list{margin-inline:0}
  body.learning-selection:not(.welcome-active) #units #unitList.lesson-season-list{margin-inline:0}
+}
+
+/* Individual-practice Lesson cards, arranged as in the supplied reference. */
+.lesson-season-list.lesson-season-reference,
+body.learning-selection:not(.welcome-active) #units #unitList.lesson-season-reference{
+ width:100%;
+ max-width:920px;
+ margin-inline:auto;
+ gap:clamp(14px,3vw,34px);
+}
+.lesson-season-reference .lesson-season-group{
+ --season-light:#b7e9ff;
+ --season-edge:#83c7e8;
+ --season-panel:linear-gradient(160deg,#17456bde,#09233fef 55%,#113c61d9);
+ --lesson-number:linear-gradient(145deg,#39617bad,#102e47ee 75%);
+ --lesson-skew:17deg;
+ --season-skew:5deg;
+ grid-template-columns:clamp(68px,18vw,185px) minmax(0,1fr);
+ gap:clamp(12px,3vw,40px);
+ align-items:stretch;
+ padding:clamp(10px,2vw,24px);
+ padding-inline:clamp(15px,3vw,35px);
+ background:linear-gradient(145deg,#061c38d6,#061831ce);
+}
+.lesson-season-reference .lesson-season-group[data-season="2"]{
+ --season-light:#fff0c8;
+ --season-edge:#e8c677;
+ --season-panel:linear-gradient(160deg,#604b27e0,#211f22eb 52%,#594426e0);
+ --lesson-number:linear-gradient(145deg,#675536a3,#24262eee 78%);
+}
+.lesson-season-reference .lesson-season-heading{
+ display:grid;
+ align-content:center;
+ justify-items:center;
+ gap:clamp(2px,.75vw,10px);
+ padding:8px 2px;
+ border:1px solid var(--season-edge);
+ border-radius:2px;
+ transform:skewX(calc(var(--season-skew) * -1));
+ background:var(--season-panel);
+ color:var(--season-light);
+ box-shadow:inset 0 0 15px color-mix(in srgb,var(--season-edge) 22%,transparent);
+ font-size:clamp(11px,2.1vw,23px);
+ letter-spacing:0;
+}
+.lesson-season-reference .lesson-season-heading>*{
+ transform:skewX(var(--season-skew));
+}
+.lesson-season-reference .lesson-season-heading strong{
+ color:inherit;
+ font-size:clamp(32px,7vw,76px);
+ text-shadow:0 0 10px color-mix(in srgb,var(--season-edge) 34%,transparent);
+}
+.lesson-season-reference .lesson-season-heading:has(strong)::after{
+ content:"";
+ width:48%;
+ height:1px;
+ margin-top:4px;
+ background:var(--season-edge);
+}
+.lesson-season-reference .lesson-season-buttons{
+ gap:clamp(7px,1.3vw,13px);
+ align-content:center;
+ padding:0;
+}
+.lesson-season-reference .lesson-season-card{
+ display:grid;
+ grid-template-columns:clamp(82px,22vw,185px) minmax(0,1fr) auto;
+ align-items:stretch;
+ min-height:clamp(44px,5vw,57px);
+ padding:0;
+ width:100%;
+ transform:skewX(calc(var(--lesson-skew) * -1));
+ overflow:hidden;
+ border:1px solid #a5c3dcba!important;
+ border-radius:3px;
+ background:linear-gradient(165deg,#36566fa8 0%,#102c46e8 28%,#071d35eb 80%,#183855c9)!important;
+ box-shadow:inset 0 1px 5px #a7d2ef32;
+ color:#f7fbff;
+ text-align:left;
+ font:italic 700 clamp(15px,2.8vw,28px)/1.12 Georgia,'Yu Mincho',serif;
+}
+.lesson-season-reference .lesson-season-card:hover:not(:disabled),
+.lesson-season-reference .lesson-season-card:focus-visible{
+ border-color:var(--season-edge)!important;
+ filter:brightness(1.13);
+}
+.lesson-season-reference .lesson-season-card:focus-visible{outline:2px solid var(--season-edge);outline-offset:2px}
+.lesson-season-reference .lesson-season-card:disabled{opacity:.52}
+.lesson-season-card.lesson-season-extra{
+ --season-light:#d6ccff;
+ --season-edge:#aba0e3;
+ --lesson-number:linear-gradient(140deg,#4a4d80bd,#202d53e8 76%);
+}
+.lesson-season-card-number{
+ grid-column:1;
+ display:grid;
+ align-items:center;
+ padding:4px clamp(5px,1.5vw,20px);
+ background:var(--lesson-number);
+ border-inline-end:1px solid var(--season-edge);
+ color:var(--season-light);
+}
+.lesson-season-card-number strong{font:inherit;transform:skewX(var(--lesson-skew))}
+.lesson-season-card-detail{
+ grid-column:2;
+ align-self:center;
+ transform:skewX(var(--lesson-skew));
+ padding:4px clamp(6px,1.9vw,24px);
+ font-size:.74em;
+ font-weight:500;
+}
+.lesson-season-arrow{
+ grid-column:3;
+ align-self:center;
+ transform:skewX(var(--lesson-skew));
+ width:clamp(14px,2vw,23px);
+ height:1px;
+ margin-inline:clamp(10px,2vw,26px);
+ background:currentColor;
+}
+.lesson-season-arrow::after{
+ content:"";
+ position:absolute;
+ right:0;
+ width:.38em;
+ height:.38em;
+ border-top:1.5px solid currentColor;
+ border-right:1.5px solid currentColor;
+ transform:translateY(calc(-50% + .5px)) rotate(45deg);
+}
+@media(max-width:540px){
+ .lesson-season-reference .lesson-season-group{
+  --lesson-skew:11deg;
+  --season-skew:4deg;
+  grid-template-columns:59px minmax(0,1fr);
+  padding-inline:12px;
+ }
 }
