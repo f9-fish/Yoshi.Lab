@@ -140,7 +140,7 @@
  function model(q,type){
   return type==='cloze'&&!format.blankCount(q.question)?q.question.replace(/\(([^()]*)\)/g,'$1')+'\n'+q.answer:q.answer;
  }
-function showInputs(q,type,{root,feedback,promptElement,submitMount=root,isShown,reveal}){
+function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explicitJudgment=false,isShown,reveal}){
  if(q.legacyForms?.length>1&&promptElement){
   const label=document.createElement('label');label.textContent='空欄の形式';
   const select=document.createElement('select');
@@ -152,7 +152,7 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,isShown
    const variant={...q,question:form.template+'\n'+q.translation,legacyForms:[form]};
    renderPrompt(promptElement,variant,type);
    inputs.replaceChildren();
-   showInputs(variant,type,{root:inputs,feedback,submitMount,isShown,reveal:result=>{select.disabled=true;reveal(result);}});
+   showInputs(variant,type,{root:inputs,feedback,submitMount,explicitJudgment,isShown,reveal:result=>{select.disabled=true;reveal(result);}});
   };
   select.onchange=render;render();
   return;
@@ -198,8 +198,8 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,isShown
   const match=candidates.some(expected=>{
    return expected.length===entered.length&&expected.every((value,i)=>format.normalize(value)===format.normalize(entered[i]));
   });
-  feedback.textContent=match?'正解！':selfCheck?'解答例と比べて自己確認しよう。別の表現でも正解の場合があります。':'解答と解説を確認しよう。';
-  feedback.className='feedback '+(match?'good':selfCheck?'':'error');
+  feedback.textContent=match?'正解！':selfCheck?(explicitJudgment?'不正解（登録された解答と一致しません）。':'')+'解答例と比べて自己確認しよう。別の表現でも正解の場合があります。':(explicitJudgment?'不正解。':'')+'解答と解説を確認しよう。';
+  feedback.className='feedback '+(match?'good':selfCheck&&!explicitJudgment?'':'error');
   for(const field of root.querySelectorAll('input,textarea,button'))field.disabled=true;
   submit.disabled=true;
   reveal({correct:match});

@@ -47,7 +47,11 @@ test('standard Logic practice reuses textTyping history and counts each session 
  await Promise.all([h.api.save(base,{sessionId:id}),h.api.save(base,{sessionId:id})]);
  await assert.rejects(h.api.save({...base,right:0},{sessionId:id}),/異なる記録/);
  const done={...base,completedSet:true};
- await h.api.save(done,{sessionId:id.slice(0,-1)+'c'});
+ const completedId=id.slice(0,-1)+'c';
+ await h.api.save(done,{sessionId:completedId});
+ assert.equal((await h.api.syncXP({ronpyoSessionId:id})).earnedXP,0);
+ assert.equal((await h.api.syncXP({ronpyoSessionId:completedId})).earnedXP,10);
+ assert.equal((await h.api.leaderboard())[h.api.user.uid].earnedXP,undefined);
  const rows=await h.api.records();
  assert.equal(rows.length,6);
  await compare(rows,50);
