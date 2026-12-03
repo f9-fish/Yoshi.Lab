@@ -41,20 +41,14 @@ function summarize(records, { start, cutoff }) {
     xp += earned;
     days.add(today(ts));
   });
-  for (const bonus of bonuses(rows, cutoff - 1)) {
-    if (bonus.earnedAt >= start && bonus.earnedAt < cutoff) xp += bonus.xp;
-  }
-  return { seasonXp: Math.min(xp, 99999999), studyDays: days.size };
+  const weeklyBonusXp = bonuses(rows, cutoff - 1).reduce((total, bonus) =>
+    total + (bonus.earnedAt >= start && bonus.earnedAt < cutoff ? bonus.xp : 0), 0);
+  return { seasonXp: Math.min(xp + weeklyBonusXp, 99999999), studyDays: days.size, weeklyBonusXp };
 }
 
-function buildSnapshot(source, { now = Date.now(), sourceHash, season = seasonId } = {}) {
-  const selected = period(season);
+// Pure calculation shared by the verified finalizer and the offline candidate audit.
+function rankCandidates({ studentProfiles, learningRecords }, selected) {
   const { id: seasonId, cutoff } = selected;
-  if (!Number.isFinite(now) || now < cutoff) throw Error('終了時刻より前には確定できません');
-  if (source.asOf !== cutoff || !/^[a-f0-9]{64}$/.test(sourceHash || '')) {
-    throw Error('締切時点のエクスポートとSHA-256が必要です');
-  }
-  const { studentProfiles, learningRecords } = source;
   if (!studentProfiles || typeof studentProfiles !== 'object' || Array.isArray(studentProfiles) ||
       !learningRecords || typeof learningRecords !== 'object' || Array.isArray(learningRecords)) {
     throw Error('studentProfiles と learningRecords が必要です');
@@ -71,19 +65,35 @@ function buildSnapshot(source, { now = Date.now(), sourceHash, season = seasonId
     roster[uid] = { name: profile.name.trim(), seasonId, seasonXP: summary.seasonXp };
   }
   if (!summaries.size) throw Error('対象のプロフィールがありません');
+  return standings(roster, { id: seasonId }).map((row, index) => {
+    const finalPosition = index + 1;
+    const rank = get(row.seasonXP, index);
+    const finalRankTier = tiers[rank.tier];
+    return { id: row.id, name: row.name, finalPosition, finalRankTier, rankTitle: rank.name,
+      ...summaries.get(row.id), ...makeBadge(finalRankTier, finalPosition, selected.label) };
+  });
+}
+
+function buildSnapshot(source, { now = Date.now(), sourceHash, season = seasonId } = {}) {
+  const selected = period(season);
+  const { id: seasonId, cutoff } = selected;
+  if (!Number.isFinite(now) || now < cutoff) throw Error('終了時刻より前には確定できません');
+  if (source.asOf !== cutoff || !/^[a-f0-9]{64}$/.test(sourceHash || '')) {
+    throw Error('締切時点のエクスポートとSHA-256が必要です');
+  }
+  const rows = rankCandidates(source, selected);
   const students = Object.create(null);
   const badges = Object.create(null);
   const top10 = Object.create(null);
-  for (const [index, row] of standings(roster, { id: seasonId }).entries()) {
-    const finalPosition = index + 1;
-    const finalRankTier = tiers[get(row.seasonXP, index).tier];
-    const badge = makeBadge(finalRankTier, finalPosition, selected.label);
+  for (const row of rows) {
+    const { finalPosition, finalRankTier, badgeType, badgeLabel, seasonXp, studyDays } = row;
+    const badge = { badgeType, badgeLabel };
     students[row.id] = { seasonId, finalRankTier, highestRankTier: 'unknown', finalPosition,
-      ...summaries.get(row.id), ...badge, createdAt: now };
+      seasonXp, studyDays, ...badge, createdAt: now };
     badges[row.id] = { finalRankTier, ...badge, ...(badge.badgeType === 'radiant_top10' ? { finalPosition } : {}) };
     if (finalPosition <= 10) top10[finalPosition] = { name: row.name, finalPosition, ...badges[row.id] };
   }
-  return { metadata: { seasonId, cutoff, sourceHash, count: summaries.size, createdAt: now, schemaVersion: 1,
+  return { metadata: { seasonId, cutoff, sourceHash, count: rows.length, createdAt: now, schemaVersion: 1,
     locale: Intl.Collator().resolvedOptions().locale }, students, ranking: { badges, top10 } };
 }
 
@@ -102,4 +112,4 @@ async function publishOnce(ref, snapshot) {
   return { status: result.committed ? 'published' : 'already-published', ...metadata };
 }
 
-module.exports = { buildSnapshot, cutoff, makeBadge, path, publishOnce, sourceHash, period };
+module.exports = { buildSnapshot, cutoff, makeBadge, path, publishOnce, sourceHash, period, rankCandidates };
