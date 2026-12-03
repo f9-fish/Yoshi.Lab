@@ -111,6 +111,12 @@
    composition:format.blankCount(q.question)?'日本語の意味に合うように、空欄に英語を書きなさい。':'日本語の意味に合う英文を書きなさい。',
   }[type];
  }
+ function compositionWordCounts(q,index){
+  return [...new Set(q.answer.split(/\r?\n/).map(line=>{
+   const answer=format.answers(line)[index]||'';
+   return (answer.match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu)||[]).length;
+  }).filter(Boolean))].sort((a,b)=>a-b);
+ }
  function renderPrompt(element,q,type){
   let text=prompt(q,type),instruction='';
   if(q.legacyForms?.length){
@@ -127,7 +133,18 @@
   }
   for(const [i,part] of text.split('（　　　）').entries()){
    if(i){
-    const blank=document.createElement('span');blank.className='ronpyo-blank';blank.textContent='（　　　）';
+    const blank=document.createElement('span');
+    if(type==='composition'){
+     blank.className='ronpyo-composition-blank';
+     const line=document.createElement('span');line.textContent='＿＿＿＿＿＿';line.setAttribute('aria-hidden','true');
+     blank.append(line);
+     const counts=compositionWordCounts(q,i-1);
+     if(counts.length){
+      const hint=document.createElement('small');hint.textContent=counts.join('・')+'語';blank.append(hint);
+     }
+    }else{
+     blank.className='ronpyo-blank';blank.textContent='（　　　）';
+    }
     element.append(blank);
    }
    element.append(document.createTextNode(part));
