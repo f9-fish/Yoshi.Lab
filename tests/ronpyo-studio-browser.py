@@ -100,6 +100,7 @@ with sync_playwright() as p:
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoDirections')).to_contain_text('意味に合う英文')
         expect(page.locator('.ronpyo-composition-blank')).to_have_count(0)
+        expect(page.locator('.ronpyo-composition-count')).to_have_text('6語')
         writing=page.get_by_label('自分の英文').bounding_box()
         assert writing['width']>=page.locator('#ronpyoQuestion').bounding_box()['width']*.85
         assert writing['height']>=86
