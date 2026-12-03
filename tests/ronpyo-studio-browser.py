@@ -39,6 +39,10 @@ with sync_playwright() as p:
         expect(page.locator('#modePicker .mode-choice:visible')).to_have_count(5)
         review=page.get_by_role('button',name='テキスト問題復習',exact=False)
         expect(review).to_contain_text('+10 XP')
+        assert page.locator('#pickTyping .mode-card-xp').evaluate("el=>getComputedStyle(el).boxShadow")=='none'
+        for target in [review,review.locator('.mode-card-xp')]:
+            shadow=target.evaluate("el=>getComputedStyle(el).boxShadow")
+            assert '236, 71, 125' in shadow, shadow
         card=review.bounding_box()
         title=review.locator('.mode-card-name').bounding_box()
         assert abs((title['x']+title['width']/2)-(card['x']+card['width']/2))<18

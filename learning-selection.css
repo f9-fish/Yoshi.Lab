@@ -137,7 +137,7 @@ body.learning-selection:not(.welcome-active) #modePicker .mode-card-icon svg{dis
 @media(max-width:540px){body.learning-selection:not(.welcome-active) #modePicker .mode-card-icon svg{width:32px;height:32px}}
 
 /* Keep the wide Logic review card centered across its two text rows. */
-#modePicker #pickTextReview{--mode-tone:#eadcff;--mode-surface:#3e2d62f2;--mode-edge:#b89aef}
+#modePicker #pickTextReview{--mode-tone:#ffb7cd;--mode-surface:#54243cf2;--mode-edge:#ff8db2}
 body.learning-selection:not(.welcome-active) #modePicker #pickTextReview[hidden]{display:none!important}
 body.learning-selection:not(.welcome-active) #modePicker #pickTextReview:not([hidden]){
  grid-column:1/-1;display:grid!important;
@@ -145,11 +145,19 @@ body.learning-selection:not(.welcome-active) #modePicker #pickTextReview:not([hi
  justify-items:center;gap:4px 12px;height:auto;min-height:100px!important;
  padding:16px clamp(14px,3vw,30px)!important;text-align:center;
 }
-body.learning-selection:not(.welcome-active) #modePicker #pickTextReview:not([hidden],:disabled){
- box-shadow:inset 0 0 16px #b695ff24,0 0 12px #ac83f640,0 5px 18px #0004!important;
+body.learning-selection:not(.welcome-active) #modePicker #pickTextReview:not([hidden]):not(:disabled){
+ box-shadow:inset 0 0 0 1px #ffb4cd85,inset 0 0 16px #ff74982a,0 0 8px #ff7eae90,0 0 22px #ec477d55!important;
+}
+#modePicker:has(#pickTextReview:not([hidden])) #pickTyping .mode-card-xp{
+ box-shadow:none!important;text-shadow:none!important;
+}
+#modePicker #pickTextReview:not(:disabled) .mode-card-xp{
+ border-color:#ffb7cd!important;color:#ffe0ea!important;
+ background:linear-gradient(135deg,#53243c,#6b2d49)!important;
+ box-shadow:inset 0 0 7px #ff9fb94a,0 0 9px #ff87b1a8,0 0 17px #ec477d69!important;
 }
 #modePicker #pickTextReview .mode-card-icon{grid-area:1/1/3/2;justify-self:start}
-#modePicker #pickTextReview .mode-card-name{grid-area:1/2;text-shadow:0 0 10px #ba9bf559}
+#modePicker #pickTextReview .mode-card-name{grid-area:1/2;text-shadow:0 0 10px #ff9ab75c}
 #modePicker #pickTextReview .mode-card-desc{grid-area:2/2;min-height:0}
 #modePicker #pickTextReview .mode-card-xp{grid-area:1/3/3/4;justify-self:end}
 @media(max-width:540px){
