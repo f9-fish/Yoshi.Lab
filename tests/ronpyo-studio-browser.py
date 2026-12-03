@@ -44,6 +44,8 @@ with sync_playwright() as p:
         review.click()
         page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
         expect(page.locator('#ronpyoOrder')).to_be_visible()
+        order_buttons=page.locator('#ronpyoOrder button').evaluate_all("buttons=>buttons.map(b=>[getComputedStyle(b).background,b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
+        assert order_buttons[0]==order_buttons[1] and order_buttons[0][2]>=56
         expect(page.locator('#ronpyoQuestion')).to_be_hidden()
         assert page.evaluate('window.saved.length===0')
         page.locator('#ronpyoOrdered').click()
