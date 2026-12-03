@@ -70,3 +70,28 @@
 .season-achievement-top { padding-inline-start: 1.6rem; }
 .season-achievement-top li { padding-block: .15rem; overflow-wrap: anywhere; }
 .season-achievement-top .season-badge { margin-inline: .15rem .55rem; }
+
+.rank-and-season-badge { display: inline-flex; align-items: center; vertical-align: middle; gap: .12rem; white-space: nowrap; }
+.season-badge-trigger {
+  display: inline-grid; place-items: center; flex: none; width: 2.75rem; min-height: 2.75rem;
+  background: none; border: 0; padding: 0; cursor: pointer; border-radius: .45rem;
+}
+.season-badge-trigger .season-badge-compact { width: 1.95rem; height: 2.05rem; margin: 0; }
+.season-badge-trigger .season-badge-special { filter: drop-shadow(0 0 .28rem #f2affcaa); }
+.season-badge-trigger .season-badge-special.finish-1 { filter: drop-shadow(0 0 .3rem #ffc962c9); }
+.season-badge-trigger .finish-1 .season-badge-icon { display: block; font-size: .66rem; color: #ffdc8a; }
+.season-badge-trigger .season-badge-special .season-badge-center { font-size: .95rem; }
+.season-badge-trigger:focus-visible { outline: 2px solid #c8edff; outline-offset: -2px; }
+.season-badge-dialog {
+  width: min(23rem, calc(100% - 2rem)); text-align: center; padding: 1.25rem;
+  background: #102342; color: #f0f7ff; border: 1px solid #7f9fca; border-radius: 1rem;
+}
+.season-badge-dialog::backdrop { background: #020c1bb8; }
+.season-badge-dialog h2 { margin: 0 0 .8rem; font-size: 1.1rem; }
+.season-badge-dialog button { min-height: 44px; }
+.season-badge-preference { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
+.season-badge-preference select { min-width: 0; max-width: 100%; }
+#seasonBadgePreferenceStatus:empty { margin: 0; }
+@media (max-width: 660px) {
+  .rank-and-season-badge .season-badge-trigger { width: 2.2rem; }
+}

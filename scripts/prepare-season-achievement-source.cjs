@@ -5,7 +5,7 @@ const { createRequire } = require('node:module');
 const { parseArgs } = require('node:util');
 const { parseJson, seal } = require('./season-achievement-source.cjs');
 const { captureAtCutoff, RetryableReadError, writePrivateOnce } = require('./season-achievement-cutoff.cjs');
-const { sourceHash } = require('./season-achievements.cjs');
+const { sourceHash, period } = require('./season-achievements.cjs');
 
 function setupRootReader() {
   const adminRequire = createRequire(require.resolve('../studio-functions/package.json'));
@@ -30,16 +30,18 @@ function setupRootReader() {
 async function main() {
   const { positionals: [command], values } = parseArgs({ allowPositionals: true, options: {
     'database-url': { type: 'string' }, input: { type: 'string' }, evidence: { type: 'string' },
-    output: { type: 'string' },
+    output: { type: 'string' }, season: { type: 'string' },
   } });
   if (!values.output) throw Error('--output が必要です');
   if (existsSync(values.output)) throw Error('既存の出力を保護しました。同じ出力先には再取得しません');
   let source;
   if (command === 'capture') {
+    if (values.season && values.season !== '2026-S3') throw Error('このシーズンは検証済み復元点から seal してください');
     if (process.env.FIREBASE_DATABASE_EMULATOR_HOST) throw Error('エミュレーターの環境変数を解除してください');
     source = await captureAtCutoff({ databaseURL: values['database-url'], readRoot: setupRootReader() });
   } else if (command === 'seal' && values.input && values.evidence) {
-    source = seal(readFileSync(values.input), parseJson(readFileSync(values.evidence)));
+    source = seal(readFileSync(values.input), parseJson(readFileSync(values.evidence)),
+      Date.now(), period(values.season).cutoff);
   } else {
     throw Error('capture --database-url … または seal --input … --evidence … を指定してください');
   }

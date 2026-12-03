@@ -7,20 +7,27 @@ const { get, standings } = require('../yoshi-ranks-v14.js');
 const { createHash } = require('node:crypto');
 
 const seasonId = '2026-S3';
-const start = Date.parse('2026-10-01T00:00:00+09:00');
-const cutoff = Date.parse('2026-11-28T00:00:00+09:00');
-const path = 'seasonAchievements/' + seasonId;
+const periods = {
+  '2026-S3': ['2026-10-01T00:00:00+09:00', '2026-11-28T00:00:00+09:00', 'SEASON 1'],
+  '2026-S4': ['2026-11-28T00:00:00+09:00', '2027-02-26T00:00:00+09:00', 'SEASON 2'],
+};
+function period(id = seasonId) {
+  if (!Object.hasOwn(periods, id)) throw Error('実績集計の対象シーズンを確認してください');
+  const [start, cutoff, label] = periods[id];
+  return { id, start: Date.parse(start), cutoff: Date.parse(cutoff), label, path: 'seasonAchievements/' + id };
+}
+const { cutoff, path } = period();
 const tiers = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Master', 'Radiant'];
 const validUid = uid => /^[^.#$\[\]/\x00-\x1f\x7f]+$/.test(uid) && !['__proto__', 'constructor', 'prototype'].includes(uid);
 
-function makeBadge(tier, position) {
+function makeBadge(tier, position, label = period().label) {
   if (tier === 'Radiant' && position >= 1 && position <= 10) {
     return { badgeType: 'radiant_top10', badgeLabel: 'TOP 10 RADIANT #' + position };
   }
-  return { badgeType: 'season_record', badgeLabel: 'SEASON 1 ' + tier };
+  return { badgeType: 'season_record', badgeLabel: label + ' ' + tier };
 }
 
-function summarize(records) {
+function summarize(records, { start, cutoff }) {
   // Daily is assigned to its original attempt date by live XP. A finish at or
   // after the cutoff must not turn an unfinished attempt into a final result.
   const rows = Object.values(records || {}).filter(row => row && Number(row.createdAt) < cutoff &&
@@ -40,7 +47,9 @@ function summarize(records) {
   return { seasonXp: Math.min(xp, 99999999), studyDays: days.size };
 }
 
-function buildSnapshot(source, { now = Date.now(), sourceHash } = {}) {
+function buildSnapshot(source, { now = Date.now(), sourceHash, season = seasonId } = {}) {
+  const selected = period(season);
+  const { id: seasonId, cutoff } = selected;
   if (!Number.isFinite(now) || now < cutoff) throw Error('終了時刻より前には確定できません');
   if (source.asOf !== cutoff || !/^[a-f0-9]{64}$/.test(sourceHash || '')) {
     throw Error('締切時点のエクスポートとSHA-256が必要です');
@@ -57,7 +66,7 @@ function buildSnapshot(source, { now = Date.now(), sourceHash } = {}) {
       throw Error('不正なプロフィールがあります');
     }
     if (Number(profile.createdAt) >= cutoff) continue;
-    const summary = summarize(learningRecords[uid]);
+    const summary = summarize(learningRecords[uid], selected);
     summaries.set(uid, summary);
     roster[uid] = { name: profile.name.trim(), seasonId, seasonXP: summary.seasonXp };
   }
@@ -68,7 +77,7 @@ function buildSnapshot(source, { now = Date.now(), sourceHash } = {}) {
   for (const [index, row] of standings(roster, { id: seasonId }).entries()) {
     const finalPosition = index + 1;
     const finalRankTier = tiers[get(row.seasonXP, index).tier];
-    const badge = makeBadge(finalRankTier, finalPosition);
+    const badge = makeBadge(finalRankTier, finalPosition, selected.label);
     students[row.id] = { seasonId, finalRankTier, highestRankTier: 'unknown', finalPosition,
       ...summaries.get(row.id), ...badge, createdAt: now };
     badges[row.id] = { finalRankTier, ...badge, ...(badge.badgeType === 'radiant_top10' ? { finalPosition } : {}) };
@@ -93,4 +102,4 @@ async function publishOnce(ref, snapshot) {
   return { status: result.committed ? 'published' : 'already-published', ...metadata };
 }
 
-module.exports = { buildSnapshot, cutoff, makeBadge, path, publishOnce, sourceHash };
+module.exports = { buildSnapshot, cutoff, makeBadge, path, publishOnce, sourceHash, period };

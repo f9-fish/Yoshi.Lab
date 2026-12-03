@@ -2,12 +2,12 @@
 
 const { readFileSync } = require('node:fs');
 const { parseArgs } = require('node:util');
-const { buildSnapshot, path, publishOnce, sourceHash } = require('./season-achievements.cjs');
+const { buildSnapshot, period, publishOnce, sourceHash } = require('./season-achievements.cjs');
 const { databaseOrigin, parseJson, validateSource } = require('./season-achievement-source.cjs');
 
 async function main() {
   const { values } = parseArgs({ options: {
-    source: { type: 'string' },
+    source: { type: 'string' }, season: { type: 'string' },
     'expected-sha256': { type: 'string' },
     'database-url': { type: 'string' },
     'project-id': { type: 'string' },
@@ -17,11 +17,13 @@ async function main() {
   const bytes = readFileSync(values.source);
   const hash = sourceHash(bytes);
   const source = parseJson(bytes);
-  const target = validateSource(source);
+  const selected = period(values.season);
+  const { path } = selected;
+  const target = validateSource(source, Date.now(), selected.cutoff);
   if (Intl.Collator().resolvedOptions().locale !== 'ja-JP') {
     throw Error('LC_ALL=ja_JP.UTF-8 LANG=ja_JP.UTF-8 を指定してください');
   }
-  const snapshot = buildSnapshot(source, { sourceHash: hash });
+  const snapshot = buildSnapshot(source, { sourceHash: hash, season: selected.id });
   if (!values.publish) {
     const radiant = Object.values(snapshot.students).filter(row => row.badgeType === 'radiant_top10').length;
     console.log(JSON.stringify({ status: 'dry-run', ...snapshot.metadata, databaseURL: target, radiant }));

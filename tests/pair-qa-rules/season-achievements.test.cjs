@@ -1,7 +1,7 @@
 const { before, after, test } = require('node:test');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
 const { get, ref, set } = require('firebase/database');
-const { merge } = require('../../scripts/merge-season-achievement-rules.cjs');
+const { merge } = require('../../scripts/merge-season-badge-display-rules.cjs');
 const baseline = require('../../firebase-rtdb.rules.qa-integrated.json');
 
 const root = 'seasonAchievements/2026-S3';
@@ -47,4 +47,29 @@ test('guests, unverified accounts and verified accounts without profiles cannot 
     await assertFails(get(ref(db, root + '/ranking')));
     await assertFails(get(ref(db, root + '/students/first')));
   }
+});
+
+test('only registered students see public details; owners can equip only earned badges', async () => {
+  await env.withSecurityRulesDisabled(async context => {
+    const db=context.database();
+    await set(ref(db,'seasonBadgeDetails/2026-S3/first'),{finalPosition:1,seasonXp:12000});
+  });
+  const first=env.authenticatedContext('first',token).database();
+  const second=env.authenticatedContext('second',token).database();
+  const anonymous=env.unauthenticatedContext().database();
+  const preference='seasonBadgePreferences/first';
+  const details='seasonBadgeDetails/2026-S3/first';
+  await assertSucceeds(get(ref(second,details)));
+  await assertFails(get(ref(second,'seasonBadgeDetails/2026-S3')));
+  await assertFails(get(ref(anonymous,details)));
+  await assertFails(set(ref(first,details),{finalPosition:2,seasonXp:999}));
+  await assertFails(set(ref(second,preference),'hidden'));
+  await assertFails(set(ref(first,preference),'2026-S4'));
+  await assertFails(set(ref(first,preference),{season:'2026-S3'}));
+  await assertFails(set(ref(second,'seasonBadgePreferences/second'),'2026-S3'));
+  await assertSucceeds(set(ref(first,preference),'2026-S3'));
+  await assertSucceeds(get(ref(second,'seasonBadgePreferences')));
+  await assertFails(get(ref(anonymous,'seasonBadgePreferences')));
+  await assertSucceeds(set(ref(first,preference),'hidden'));
+  await assertSucceeds(set(ref(first,preference),null));
 });

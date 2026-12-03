@@ -112,8 +112,36 @@ async grade(){if(!current)return null;const s=await get(ref(db,'studentGrades/'+
 async grades(){if(!current)return {};const s=await get(ref(db,'studentGrades'));return s.val()||{}},
 async setGrade(grade){if(!current)throw Error('ログインしてください');const n=Number(grade);if(![1,2,3].includes(n))throw Error('学年を選択してください');await set(ref(db,'studentGrades/'+current.uid),n);return n},
 getSeason(){return activeSeason()},getSeasons(){return seasonWindows},
-async seasonAchievement(){if(!current)return null;const snap=await get(ref(db,'seasonAchievements/2026-S3/students/'+current.uid));return snap.val()},
-async seasonAchievementRanking(){if(!current)return null;const snap=await get(ref(db,'seasonAchievements/2026-S3/ranking'));return snap.val()},
+async seasonAchievement(seasonId='2026-S3'){
+ if(!current||!seasonWindows.some(s=>s.id===seasonId))return null;
+ return (await get(ref(db,'seasonAchievements/'+seasonId+'/students/'+current.uid))).val();
+},
+async seasonAchievementRanking(seasonId='2026-S3'){
+ if(!current||!seasonWindows.some(s=>s.id===seasonId))return null;
+ return (await get(ref(db,'seasonAchievements/'+seasonId+'/ranking'))).val();
+},
+async seasonBadgeDetails(seasonId,uid){
+ if(!current||!seasonWindows.some(s=>s.id===seasonId)||!uid||/[.#$\[\]/\x00-\x1f\x7f]/.test(uid))return null;
+ return (await get(ref(db,'seasonBadgeDetails/'+seasonId+'/'+uid))).val();
+},
+async seasonBadgePreferences(){
+ if(!current)return {};
+ return (await get(ref(db,'seasonBadgePreferences'))).val()||{};
+},
+async mySeasonBadgePreference(){
+ if(!current)return null;
+ return (await get(ref(db,'seasonBadgePreferences/'+current.uid))).val();
+},
+async saveSeasonBadgePreference(value){
+ const uid=current?.uid;
+ if(!uid)throw Error('Googleログインが必要です');
+ if(value!==null&&value!=='hidden'){
+  const owned=await this.seasonAchievement(value);
+  if(owned?.seasonId!==value)throw Error('獲得済みのバッジを選んでください');
+ }
+ if(current?.uid!==uid)throw Error('ログイン状態が変わりました');
+ await set(ref(db,'seasonBadgePreferences/'+uid),value);
+},
 async leaderboard(){if(!current)throw Error('ログインしてください');const snap=await get(ref(db,'leaderboard'));return snap.val()||{}},
 async syncXP({targetUid,ronpyoSessionId,textReorderSessionId}={}){if(!current)return null;const uid=targetUid||current.uid;if(uid!==current.uid&&!await this.isTeacher())throw Error('教員権限が必要です');const profileSnap=await get(ref(db,'studentProfiles/'+uid));const profile=profileSnap.val();if(!profile)return null;const recordsSnap=await get(ref(db,'learningRecords/'+uid));const records=recordsSnap.val()||{},rows=Object.values(records),session=ronpyoSessionId?records['ronpyo_'+ronpyoSessionId]:textReorderSessionId?records['text_reorder_'+textReorderSessionId]:null;const now=Date.now(),week=weekKey(now),season=activeSeason(now);let total=0,weekly=0,seasonXP=0,earnedXP=0;
 YoshiLearningXP.forEachEarned(rows,(r,xp)=>{
