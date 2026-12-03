@@ -70,6 +70,26 @@ globalThis.YoshiLessonSeasons=(()=>{
    root.append(section);
   }
  }
+ function card(numberText,detailText){
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='lesson-season-card';
+  const number=document.createElement('span');
+  number.className='lesson-season-card-number';
+  const numberLabel=document.createElement('strong');
+  numberLabel.textContent=numberText;
+  number.append(numberLabel);
+  button.append(number);
+  if(detailText){
+   const detail=document.createElement('span');
+   detail.className='lesson-season-card-detail';
+   detail.textContent=detailText;
+   button.append(' ',detail);
+  }
+  button.append(Object.assign(document.createElement('span'),{className:'lesson-season-arrow'}));
+  button.lastElementChild.setAttribute('aria-hidden','true');
+  return button;
+ }
  function renderCards(root,subject,ids,select,isDisabled=()=>false){
   root.classList.add('lesson-season-reference');
   render(root,subject,ids,(mount,id,title)=>{
@@ -77,29 +97,13 @@ globalThis.YoshiLessonSeasons=(()=>{
    const lesson=title.match(/^(Lesson \d+)(?:\s+(.+))?$/i);
    const numberText=extra?'Extra '+extra[1]:lesson?.[1]||title;
    const detailText=extra?.[2]||lesson?.[2]||'';
-   const button=document.createElement('button');
-   button.type='button';
-   button.className='lesson-season-card';
+   const button=card(numberText,detailText);
    button.classList.toggle('lesson-season-extra',Boolean(extra));
    button.disabled=isDisabled(id);
    button.onclick=()=>select(id);
-   const number=document.createElement('span');
-   number.className='lesson-season-card-number';
-   const numberLabel=document.createElement('strong');
-   numberLabel.textContent=numberText;
-   number.append(numberLabel);
-   button.append(number);
-   if(detailText){
-    const detail=document.createElement('span');
-    detail.className='lesson-season-card-detail';
-    detail.textContent=detailText;
-    button.append(' ',detail);
-   }
-   button.append(Object.assign(document.createElement('span'),{className:'lesson-season-arrow'}));
-   button.lastElementChild.setAttribute('aria-hidden','true');
    mount.append(button);
   });
  }
- return Object.freeze({groups,label,partsInSeason,render,renderCards});
+ return Object.freeze({groups,label,partsInSeason,render,renderCards,card});
 })();
 if(typeof module==='object')module.exports=globalThis.YoshiLessonSeasons;
