@@ -43,8 +43,7 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         review.click()
         page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
-        expect(page.locator('#partList button').get_by_text('Part 3',exact=True)).to_have_count(0)
-        page.locator('#partList button').get_by_text('Part 2',exact=True).click()
+        expect(page.locator('#parts')).to_be_hidden()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('語形変化')
         expect(page.locator('#ronpyoDirections')).to_contain_text('適切な形')
         short_width=page.get_by_label('空欄 1').bounding_box()['width']
@@ -104,23 +103,27 @@ with sync_playwright() as p:
         page.wait_for_function('window.saved.length===1')
         expect(page.locator('#ronpyoStatus')).to_contain_text('獲得XP 40')
         record=page.evaluate('window.saved[0]')
+        assert record['x']['part']=='2'
         assert record['x']['right']==4 and record['x']['total']==5
         assert record['x']['xpMode']=='textTyping' and record['x']['completedSet']
         assert record['o']['sessionId']
         page.locator('#xpCelebrationClose').click()
         page.locator('#ronpyoBack').click()
         assert page.evaluate('window.saved.length===1')
-        expect(page.locator('#parts')).to_be_visible()
+        expect(page.locator('#units')).to_be_visible()
         expect(page.locator('#ronpyoPractice')).to_be_hidden()
         print(f'PASS {width} Logic word form, cloze, reorder, partial and full composition',flush=True)
         page.close()
-    for state in ['empty','error','live','alternate']:
+    for state in ['empty','error','live','alternate','multiple']:
         page=browser.new_page(viewport={'width':390,'height':900})
         def feed(request):
             if urlparse(request.request.url).path=='/studio-content.json':
                 if state=='error':request.fulfill(status=503)
                 elif state=='empty':request.fulfill(json=[])
                 elif state=='alternate':request.fulfill(json=[])
+                elif state=='multiple':
+                    request.fulfill(json=[{**group,'name':'1','questions':{'cloze':[item('First ( ).','part')]}},
+                                          {**group,'name':'2','questions':{'cloze':[item('Second ( ).','part')]}}])
                 else:request.fulfill(json=json.loads((root/'studio-content.json').read_text()))
             elif state=='alternate' and urlparse(request.request.url).path=='/ronpyo_text.json':
                 request.fulfill(json=[dict(subject='論表',id='99',name='1',cards=[['Tom (denied) (having) (broken) the window.\nTom (denied) (breaking) the window.','トムは窓を割ったことを否定した。']])])
@@ -128,10 +131,22 @@ with sync_playwright() as p:
         page.route('**/*',feed);page.goto('https://local.test/index.html?view=subjects')
         page.evaluate("document.getElementById('welcomeCover')?.remove()")
         page.locator('#subjects [data-subject="論表"]').click()
-        if state=='live':
+        if state=='multiple':
+            page.locator('#pickTextReview').click()
+            page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
+            expect(page.locator('#parts')).to_be_hidden()
+            expect(page.locator('#ronpyoProgress')).to_have_text('1 / 2 問')
+            for name in ['First','Second']:
+                expect(page.locator('#ronpyoPrompt')).to_contain_text(name)
+                page.get_by_label('空欄 1').fill('part')
+                page.get_by_role('button',name='答え合わせ').click()
+                page.locator('#ronpyoNext').click()
+            page.wait_for_function('window.saved.length===1')
+            assert page.evaluate('window.saved[0].x.part')=='全部'
+            assert page.evaluate('window.saved[0].x.completedSet') is True
+        elif state=='live':
             page.locator('#pickTextReview').click()
             page.locator('#unitList button').get_by_text('Lesson 17',exact=True).click()
-            page.locator('#partList button').get_by_text('Part 1',exact=True).click()
             expect(page.locator('#ronpyoProgress')).to_have_text('1 / 18 問')
             page.locator('#ronpyoReveal').click()
             page.locator('#ronpyoBack').click()
@@ -139,7 +154,6 @@ with sync_playwright() as p:
         elif state=='alternate':
             page.locator('#pickTextReview').click()
             page.locator('#unitList button').get_by_text('Lesson 99',exact=True).click()
-            page.locator('#partList button').get_by_text('Part 1',exact=True).click()
             expect(page.locator('#ronpyoInput input')).to_have_count(3)
             page.get_by_label('空欄の形式').select_option('1')
             expect(page.locator('#ronpyoInput input')).to_have_count(2)
@@ -156,7 +170,6 @@ with sync_playwright() as p:
             expect(page.locator('#pickVocab')).to_be_enabled()
             page.locator('#pickTextReview').click()
             page.locator('#unitList button').get_by_text('Lesson 12 不定詞(1)',exact=True).click()
-            page.locator('#partList button').get_by_text('Part 1',exact=True).click()
             expect(page.locator('#ronpyoInput input')).to_have_count(4)
             assert page.locator('#ronpyoPrompt').inner_text().count('（　　　）')==4
             for i,answer in enumerate(['hope','to','study','abroad'],1):
