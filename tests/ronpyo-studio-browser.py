@@ -58,7 +58,7 @@ with sync_playwright() as p:
         expect(page.locator('#ronpyoOrder')).to_be_visible()
         order_buttons=page.locator('#ronpyoOrder button').evaluate_all("buttons=>buttons.map(b=>[getComputedStyle(b).background,b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
         first, second = order_buttons
-        assert first[0] == second[0] and abs(first[1] - second[1]) < .5 and first[2] == second[2] >= 56
+        assert first[0] != second[0] and abs(first[1] - second[1]) < .5 and first[2] == second[2] >= 56
         expect(page.locator('#ronpyoQuestion')).to_be_hidden()
         assert page.evaluate('window.saved.length===0')
         page.locator('#ronpyoOrdered').click()

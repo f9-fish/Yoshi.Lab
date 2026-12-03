@@ -1231,7 +1231,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 @media(max-width:600px){
  #ronpyoInput .ronpyo-blank-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-</style><link rel="stylesheet" href="./home-neon.css?v=8"><link rel="stylesheet" href="./learning-selection.css?v=text-reorder-186"><link rel="stylesheet" href="./lesson-seasons.css?v=followup-1"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=3"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
+</style><link rel="stylesheet" href="./home-neon.css?v=8"><link rel="stylesheet" href="./learning-selection.css?v=text-reorder-186"><link rel="stylesheet" href="./lesson-seasons.css?v=order-gloss-1"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=3"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
   <div class="welcome-hero"><a class="welcome-hero-link welcome-hero-link-mypage" href="mypage.html" aria-label="MY PAGE"></a><a class="welcome-hero-link welcome-hero-link-home" href="./" aria-label="HOME"></a><div class="welcome-crown" aria-hidden="true">♕</div><div class="welcome-logo">Yoshi<span>.Lab</span></div><div class="welcome-tagline">YOUR ENGLISH<br>PRACTICE SPACE</div><div class="welcome-motto">LEARN × LEVEL UP</div><div class="welcome-line"></div></div>
   <section aria-label="使い方"><h2 class="welcome-how">🎮 HOW TO USE <span>学び方を選ぼう！</span></h2><div class="welcome-steps">
     <div class="welcome-step"><div class="welcome-symbol welcome-symbol-word" aria-hidden="true"></div><div class="welcome-step-content"><div class="welcome-step-title">単語を勉強したい</div><div class="welcome-desc">重要単語を覚えて英語の土台をつくろう！</div><div class="welcome-path"><span class="welcome-chip">科目</span><span class="welcome-chevron">›</span><span class="welcome-chip">Lesson</span><span class="welcome-chevron">›</span><span class="welcome-chip">Part</span><span class="welcome-chevron">›</span><span class="welcome-chip end">単語チェック</span></div></div></div>
@@ -1334,8 +1334,22 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
  <div class="card hidden" id="ronpyoOrder">
   <h3>出題形式</h3>
   <div class="lesson-followup lesson-followup-order">
-   <button type="button" id="ronpyoOrdered" class="lesson-season-card"><span class="lesson-season-card-number"><strong>順番通り</strong></span><span class="lesson-season-arrow" aria-hidden="true"></span></button>
-   <button type="button" id="ronpyoRandom" class="lesson-season-card"><span class="lesson-season-card-number"><strong>ランダム</strong></span><span class="lesson-season-arrow" aria-hidden="true"></span></button>
+   <button type="button" id="ronpyoOrdered" class="practice-order-button" data-order-style="ordered">
+    <span class="practice-order-spark" aria-hidden="true">✦</span>
+    <span class="practice-order-face">
+     <svg class="practice-order-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 8h7m-7 4h7m-7 4h7M7 8h.01M7 12h.01M7 16h.01"/></svg>
+     <span>順番通り</span>
+     <svg class="practice-order-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+    </span>
+   </button>
+   <button type="button" id="ronpyoRandom" class="practice-order-button" data-order-style="random">
+    <span class="practice-order-spark" aria-hidden="true">✦</span>
+    <span class="practice-order-face">
+     <svg class="practice-order-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c4 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c4 0 7-12 12-12h3m-4-4 4 4-4 4"/></svg>
+     <span>ランダム</span>
+     <svg class="practice-order-arrow" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>
+    </span>
+   </button>
   </div>
  </div>
  <div class="card hidden" id="ronpyoQuestion">
