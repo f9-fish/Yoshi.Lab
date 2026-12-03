@@ -14,10 +14,18 @@ test('Logic lesson introduction seasons follow the specified order and retain ID
 });
 
 test('only available lessons render and unclassified lessons retain natural ordering',()=>{
- assert.deepEqual(groups('英C',['11','Lesson 8','9','Lesson 8','']),[
-  {season:1,ids:['Lesson 8']},{season:null,ids:['9','11']},
+ assert.deepEqual(groups('英C',['11','Lesson 8','7','9','Lesson 8','']),[
+  {season:1,ids:['7']},{season:2,ids:['Lesson 8']},{season:null,ids:['9','11']},
  ]);
  assert.deepEqual(groups('論表',['17']),[{season:2,ids:['17']}]);
  assert.deepEqual(groups('論表',[]),[]);
  assert.deepEqual(groups('英C',['17']),[{season:null,ids:['17']}]);
+});
+
+test('English Lesson 8 Daily eligibility starts at Part 2',()=>{
+ const {partsInSeason}=require('../lesson-seasons.js');
+ for(const part of ['1','Part 1','',null,'PUS'])assert.equal(partsInSeason('英C',2,'8',part),false);
+ for(const part of ['2','Part 2',3])assert.equal(partsInSeason('英C',2,'Lesson 8',part),true);
+ assert.equal(partsInSeason('英C',2,'7','2'),false);
+ assert.equal(partsInSeason('論表',2,'17','1'),true);
 });

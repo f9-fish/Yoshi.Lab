@@ -170,14 +170,23 @@ test('Daily offers only materials from an introduced Season 2 lesson, including 
   }
 });
 
-test('Daily with no eligible materials disables start and leaves attempt counts intact', async () => {
+test('current English Daily can start using only Lesson 8 Part 2; Logic waits for eligible materials', async () => {
   const h = dailyHarness({useProductionDailyCatalog:true});
   await h.ready();
-  for(const subject of ['ec','rp']){
-    h.evaluate(`chooseSubject('${subject}')`);
-    assert.equal(h.elements.get('start').disabled,true);
-    assert.match(h.elements.get('status').textContent,/SEASON 2.*問題数が足りません/);
-    await h.evaluate('start()');
-  }
+  assert.equal(h.elements.get('start').disabled,false);
+  const source=require('../studio-practice.js').collect(require('../studio-content.json'))
+    .find(group=>group.subject==='英C'&&group.id==='8'&&group.name==='2');
+  const textbook=require('../lessons.json').find(group=>group.subject==='英C'&&group.id==='8'&&group.name==='2');
+  const {words,sentences}=JSON.parse(h.evaluate('JSON.stringify({words,sentences})'));
+  assert.ok(words.length>=6&&words.every(item=>source.words.some(word=>word.word===item.word)));
+  assert.ok(sentences.length>=4&&sentences.every(item=>textbook.cards.some(([english])=>english.trim()===item.english)));
+  h.evaluate("chooseSubject('rp')");
+  assert.equal(h.elements.get('start').disabled,true);
+  assert.match(h.elements.get('status').textContent,/SEASON 2.*問題数が足りません/);
+  await h.evaluate('start()');
   assert.equal((await h.api.records()).length,0);
+  h.evaluate("chooseSubject('ec')");
+  await h.evaluate('start()');
+  assert.equal(h.evaluate('deck.length'),10);
+  assert.equal((await h.api.records()).length,1);
 });
