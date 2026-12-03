@@ -1,5 +1,11 @@
 /* Read-only home-card progress. Uses the same completed days as the Daily page. */
 (()=>{
+ const plate=document.getElementById('dailySeasonPlate');
+ const season=globalThis.YoshiLessonSeasons?.dailySeason;
+ if(plate&&Number.isInteger(season)){
+  plate.textContent='SEASON '+String(season).padStart(2,'0')+' ONLY';
+  plate.hidden=false;
+ }
  const summary=document.getElementById('dailyHomeSummary');
  const days=document.getElementById('dailyHomeDays');
  if(!summary||!days)return;

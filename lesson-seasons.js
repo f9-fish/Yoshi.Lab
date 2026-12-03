@@ -1,5 +1,6 @@
 /* Textbook introduction seasons. This catalog is independent of ranking seasons. */
 globalThis.YoshiLessonSeasons=(()=>{
+ const dailySeason=2;
  const catalog={
   '英C':[
    // Lesson 8 is shown in Season 2; its Part 1 was introduced earlier.
@@ -104,6 +105,6 @@ globalThis.YoshiLessonSeasons=(()=>{
    mount.append(button);
   });
  }
- return Object.freeze({groups,label,partsInSeason,render,renderCards,card});
+ return Object.freeze({groups,label,partsInSeason,render,renderCards,card,dailySeason});
 })();
 if(typeof module==='object')module.exports=globalThis.YoshiLessonSeasons;

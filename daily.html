@@ -241,7 +241,7 @@ html body:not(.unused-yoshilab-selector) {
   <button type="button" id="dailyExitStay" class="daily-exit-stay">チャレンジを続ける</button>
   <button type="button" id="dailyExitLeave" class="daily-exit-leave">終了して移動する</button>
  </div>
-</div><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./lesson-seasons.js"></script><script src="./studio-practice.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=question-favorites-1"></script>
+</div><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./lesson-seasons.js?v=daily-plate"></script><script src="./studio-practice.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=question-favorites-1"></script>
 <script>
 
 const $=id=>document.getElementById(id);
@@ -354,7 +354,7 @@ async function refreshDaily(){
  try{const [rows,teacher]=await Promise.all([a.records(),a.isTeacher()]);dailyRows=rows;dailyIsTeacher=teacher===true;renderDailyStreak();for(const [sub,id] of [['ec','ecAttempts'],['rp','rpAttempts']]){const n=dailyRowsFor(sub).length;$(id).textContent=dailyIsTeacher?(n>=2?'教員：何度でも練習可':`${n} / 2回（以降は練習可）`):(n>=2?'✓ 2回実施済':`${n} / 2回 挑戦済み`);$(sub==='ec'?'subjectEC':'subjectRP').classList.toggle('daily-completed',n>=2&&!dailyIsTeacher);}updateDailyStart();}
  catch(e){$('dailyStreak').textContent='🔥 今週の達成日数を取得できません';$('status').textContent='挑戦記録を取得できません：'+e.message;$('start').disabled=true;}
 }
-function updateDailyStart(){const n=selectedSubject?dailyRowsFor(selectedSubject).length:0;const hasQuestions=words.length>=6&&sentences.length>=4;const available=selectedSubject&&dailyUser&&hasQuestions&&(n<2||dailyIsTeacher);$('start').disabled=!available;$('start').textContent=n>=2?(dailyIsTeacher?'▶ 教員用練習を始める（XPなし）':'✓ 本日の挑戦終了（2 / 2回）'):selectedSubject&&loadedData&&!hasQuestions?'SEASON 2の教材を準備中':`▶ ${n+1}回目のチャレンジを始める →`;$('selectedDaily').textContent=selectedSubject?`${selectedSubject==='ec'?'英C':'論表'} Challenge · ${n} / 2回挑戦済み${dailyIsTeacher?'（教員は無制限・3回目以降XPなし）':''}`:'科目を選択してください';}
+function updateDailyStart(){const n=selectedSubject?dailyRowsFor(selectedSubject).length:0;const hasQuestions=words.length>=6&&sentences.length>=4;const available=selectedSubject&&dailyUser&&hasQuestions&&(n<2||dailyIsTeacher);$('start').disabled=!available;$('start').textContent=n>=2?(dailyIsTeacher?'▶ 教員用練習を始める（XPなし）':'✓ 本日の挑戦終了（2 / 2回）'):selectedSubject&&loadedData&&!hasQuestions?`SEASON ${YoshiLessonSeasons.dailySeason}の教材を準備中`:`▶ ${n+1}回目のチャレンジを始める →`;$('selectedDaily').textContent=selectedSubject?`${selectedSubject==='ec'?'英C':'論表'} Challenge · ${n} / 2回挑戦済み${dailyIsTeacher?'（教員は無制限・3回目以降XPなし）':''}`:'科目を選択してください';}
 function chooseSubject(sub){selectedSubject=sub;for(const [s,id] of [['ec','subjectEC'],['rp','subjectRP']])$(id).classList.toggle('active',s===sub);if(loadedData)applySubjectData();updateDailyStart();}
 $('subjectEC').onclick=()=>chooseSubject('ec');$('subjectRP').onclick=()=>chooseSubject('rp');
 
@@ -379,7 +379,7 @@ function applySubjectData(){
    const groups=sources[i].value;
    if(!Array.isArray(groups))continue;
    for(const group of groups){
-    if(group?.subject!==subject||!YoshiLessonSeasons.partsInSeason(subject,2,group.id,group.name))continue;
+    if(group?.subject!==subject||!YoshiLessonSeasons.partsInSeason(subject,YoshiLessonSeasons.dailySeason,group.id,group.name))continue;
     const sourceGroup=String(group.id);
     if(i<2||i===4){
      for(const w of group.words||[]){
@@ -405,9 +405,10 @@ function applySubjectData(){
    }
   }
   words=[...wordMap.values()];sentences=[...sentenceMap.values()];
+  const season=YoshiLessonSeasons.dailySeason;
   $('status').textContent=words.length>=6&&sentences.length>=4
-   ?`SEASON 2の教材を読み込みました（単語 ${words.length}語・本文 ${sentences.length}問）`
-   :`SEASON 2の教材だけでは出題に必要な問題数が足りません（単語 ${words.length}/6語・本文 ${sentences.length}/4問）。挑戦回数は消費されません。`;
+   ?`SEASON ${season}の教材を読み込みました（単語 ${words.length}語・本文 ${sentences.length}問）`
+   :`SEASON ${season}の教材だけでは出題に必要な問題数が足りません（単語 ${words.length}/6語・本文 ${sentences.length}/4問）。挑戦回数は消費されません。`;
  }catch(e){$('status').textContent='問題データを読み込めませんでした：'+e.message}
  updateDailyStart();
 }
