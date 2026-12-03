@@ -70,7 +70,14 @@ with sync_playwright() as p:
                 expect(units.locator('h3').last).to_have_text('未分類')
             season_two = units.locator('section').filter(has=page.get_by_role('heading', name='SEASON 02', exact=True))
             season_two.get_by_text('Lesson 8', exact=True).click()
-            expect(page.locator('#partList button').first).to_be_visible()
+            parts = page.locator('#partList button')
+            expect(parts.first).to_be_visible()
+            assert parts.first.evaluate("el=>getComputedStyle(el).transform!=='none' && el.getBoundingClientRect().height>=44")
+            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+            if mode == 'pickTextReorder':
+                page.locator('#partList').screenshot(path=f'/tmp/yoshilab-part-buttons-{width}.png')
+                parts.get_by_text('Part 2', exact=True).click()
+                expect(page.locator('#textReorderHeading')).to_have_text('Lesson 8 / Part 2｜本文並べ替え')
         for mode, destination in (
             ('pickText', '#practice'), ('pickTyping', '#practice'),
             ('pickVocab', '#vocabPractice'), ('pickVocabTyping', '#vocabPractice'),
@@ -105,7 +112,16 @@ with sync_playwright() as p:
         page.evaluate('window.scrollTo(0, 0)')
         page.screenshot(path=f'/tmp/yoshilab-lesson-reference-{width}.png', full_page=True)
         logic.get_by_text('Lesson 17', exact=True).click()
-        expect(page.locator('#ronpyoOrder')).to_be_visible()
+        order = page.locator('#ronpyoOrder')
+        expect(order).to_be_visible()
+        metrics = order.locator('button').evaluate_all(
+            'buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height,r.top,getComputedStyle(b).transform,getComputedStyle(b).backgroundImage]})')
+        first, second = metrics
+        assert abs(first[0] - second[0]) < .5 and first[1:] == second[1:], metrics
+        assert first[1] >= 56 and first[3] != 'none'
+        order.screenshot(path=f'/tmp/yoshilab-order-buttons-{width}.png')
+        order.get_by_role('button', name='ランダム').click()
+        expect(page.locator('#ronpyoQuestion')).to_be_visible()
 
         page.goto('https://local.test/writing.html')
         page.locator('[data-writing-subject="英C"]').click()

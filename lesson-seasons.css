@@ -116,7 +116,7 @@ body.learning-selection:not(.welcome-active) #units #unitList.lesson-season-refe
  align-content:center;
  padding:0;
 }
-.lesson-season-reference .lesson-season-card{
+.lesson-season-card{
  display:grid;
  grid-template-columns:clamp(82px,22vw,185px) minmax(0,1fr) auto;
  align-items:stretch;
@@ -133,13 +133,13 @@ body.learning-selection:not(.welcome-active) #units #unitList.lesson-season-refe
  text-align:left;
  font:italic 700 clamp(15px,2.8vw,28px)/1.12 Georgia,'Yu Mincho',serif;
 }
-.lesson-season-reference .lesson-season-card:hover:not(:disabled),
-.lesson-season-reference .lesson-season-card:focus-visible{
+.lesson-season-card:hover:not(:disabled),
+.lesson-season-card:focus-visible{
  border-color:var(--season-edge)!important;
  filter:brightness(1.13);
 }
-.lesson-season-reference .lesson-season-card:focus-visible{outline:2px solid var(--season-edge);outline-offset:2px}
-.lesson-season-reference .lesson-season-card:disabled{opacity:.52}
+.lesson-season-card:focus-visible{outline:2px solid var(--season-edge);outline-offset:2px}
+.lesson-season-card:disabled{opacity:.52}
 .lesson-season-card.lesson-season-extra{
  --season-light:#d6ccff;
  --season-edge:#aba0e3;
@@ -189,4 +189,43 @@ body.learning-selection:not(.welcome-active) #units #unitList.lesson-season-refe
   grid-template-columns:59px minmax(0,1fr);
   padding-inline:12px;
  }
+}
+
+/* Part selection and question order share the Lesson card treatment. */
+.lesson-followup{
+ --lesson-skew:17deg;
+ --season-light:#b7e9ff;
+ --season-edge:#83c7e8;
+ --lesson-number:linear-gradient(145deg,#39617bad,#102e47ee 75%);
+ display:grid;
+ gap:clamp(8px,1vw,13px);
+}
+body.learning-selection:not(.welcome-active) #parts #partList.lesson-followup{
+ width:calc(100% - 16px);
+ max-width:680px;
+ margin-inline:auto;
+ gap:clamp(8px,1vw,13px);
+}
+.lesson-followup .lesson-season-card{
+ font-size:clamp(16px,2.1vw,23px);
+}
+.lesson-followup-order{
+ width:calc(100% - 16px);
+ max-width:450px;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ justify-self:center;
+ align-self:center;
+ margin-inline:auto;
+ gap:clamp(12px,2vw,22px);
+}
+.lesson-followup-order .lesson-season-card{
+ grid-template-columns:minmax(0,1fr) auto;
+ min-height:56px;
+}
+.lesson-followup-order .lesson-season-arrow{
+ grid-column:2;
+ margin-inline:clamp(9px,1vw,16px);
+}
+@media(max-width:540px){
+ .lesson-followup{--lesson-skew:11deg}
 }
