@@ -65,6 +65,8 @@ test('returning to home refreshes saved completions without reattaching auth lis
 test('home card retains its Daily destination and loads the read-only controller',()=>{
   const html=read('index.html');
   assert.match(html,/<a class="daily-hero-link" href="\.\/daily.html"/);
-  assert.equal(html.split('<script src="./home-daily.js?v=1"></script>').length,2);
-  assert.ok(html.indexOf('./weekly-daily.js?v=1')<html.indexOf('./home-daily.js?v=1'));
+  const controllers=[...html.matchAll(/<script src="\.\/home-daily\.js(?:\?[^"]+)?"><\/script>/g)];
+  assert.equal(controllers.length,1);
+  assert.ok(html.indexOf('./weekly-daily.js?v=1')<controllers[0].index);
+  assert.ok(html.indexOf('./lesson-seasons.js')<controllers[0].index);
 });

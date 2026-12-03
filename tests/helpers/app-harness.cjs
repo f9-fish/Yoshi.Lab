@@ -151,6 +151,7 @@ function dailyHarness(options) {
   if (!options?.useProductionDailyCatalog) {
     vm.runInContext(`const lessonSeasons = YoshiLessonSeasons;
       globalThis.YoshiLessonSeasons = {
+        dailySeason: lessonSeasons.dailySeason,
         partsInSeason: (subject, season, id, part) => subject === '英C'
           ? season === 2 && id === '900'
           : lessonSeasons.partsInSeason(subject, season, id, part),
