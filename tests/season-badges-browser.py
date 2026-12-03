@@ -21,9 +21,9 @@ window.YoshiAccount={{
  getSeasons:()=>[s3,s4,current],getSeason:()=>current,
  profile:async()=>({{name:'架空の生徒0',classNumber:1,studentNumber:1}}),records:async()=>[],
  leaderboard:async()=>board,syncXP:async()=>null,
- seasonAchievementRanking:async id=>id===s3.id?{{badges:{{p0:oldBadge,p3:oldBadge}}}}:id===s4.id?{{badges:{{p0:newBadge,p4:newBadge}}}}:null,
+ seasonAchievementRanking:async id=>id===s3.id?{{recovered:true,top10:{{1:{{...oldBadge,name:'架空の生徒0'}}}},badges:{{p0:oldBadge,p3:oldBadge}}}}:id===s4.id?{{badges:{{p0:newBadge,p4:newBadge}}}}:null,
  seasonBadgeDetails:async(id,uid)=>id===s3.id?{{finalPosition:1,seasonXp:14000}}:{{finalPosition:20,seasonXp:3000}},
- seasonAchievement:async id=>id===s3.id?own(id,oldBadge,1,14000):id===s4.id?own(id,newBadge,20,3000):null,
+ seasonAchievement:async id=>id===s3.id?{{...own(id,oldBadge,1,14000),recovered:true}}:id===s4.id?own(id,newBadge,20,3000):null,
  seasonBadgePreferences:async()=>({{p0:localStorage.getItem('badge'),p4:'hidden'}}),
  mySeasonBadgePreference:async()=>localStorage.getItem('badge'),
  saveSeasonBadgePreference:async value=>value===null?localStorage.removeItem('badge'):localStorage.setItem('badge',value),
@@ -63,6 +63,8 @@ with sync_playwright() as playwright:
         button.focus()
         button.press('Enter')
         dialog=page.get_by_role('dialog')
+        expect(dialog).to_contain_text('（復元）')
+        expect(page.locator('#seasonFinalHeading')).to_contain_text('（復元）')
         expect(dialog).to_contain_text('最終 1 位')
         expect(dialog).to_contain_text('14,000 XP')
         expect(dialog).to_contain_text('♛')
@@ -71,6 +73,7 @@ with sync_playwright() as playwright:
         expect(button).to_be_focused()
         page.goto('https://local.test/mypage.html')
         expect(page.locator('#mySeasonAchievementList .season-achievement-card')).to_have_count(2)
+        expect(page.locator('#mySeasonAchievementList .season-achievement-card').last).to_contain_text('復元日時')
         select=page.locator('#seasonBadgePreference')
         expect(select).to_have_value('')
         select.select_option('2026-S3')

@@ -284,7 +284,7 @@ html body:not(.unused-yoshilab-selector) {
 <div class="hidden" id="seasonOverview"></div><div class="hidden" id="rankingSectionLabel"></div><p class="muted" id="rankLabel"></p>
 <div id="authNotice" class="auth-notice"><p id="authMessage">ログイン情報を確認しています…</p><button class="login hidden" id="login">Googleでログイン</button></div>
 <div class="podium" id="podium"></div><div class="list" id="rankList"></div><div class="compact-panel" style="margin-top:10px"><h3 class="section-title">🎯 あなたの順位</h3><div id="myRank" class="muted"></div><div id="myProgress"></div><div id="myMessage" class="message">学んでXPを獲得しよう！</div></div></section></div>
-<section class="panel history-panel"><div class="panel-head"><span class="symbol">🎖️</span><div><h2>シーズンのあゆみ</h2><p>これまで積み重ねた努力の記録</p></div></div><div id="seasonHistory" class="history-list muted">ログインすると過去の成績が表示されます。</div></section><section id="seasonFinalRanking" class="panel history-panel" hidden><h2>2026年後期 SEASON 1 最終TOP10</h2><div id="seasonFinalTop"></div></section><div class="foot">♛ Yoshi.Lab · SMALL STEPS, BIG PROGRESS</div></main><script src="./practice-xp.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=permanent-badges"></script><script src="./yoshi-ranks-v14.js?v=2"></script><script src="./season-achievements-ui.js?v=permanent-badges"></script><script>
+<section class="panel history-panel"><div class="panel-head"><span class="symbol">🎖️</span><div><h2>シーズンのあゆみ</h2><p>これまで積み重ねた努力の記録</p></div></div><div id="seasonHistory" class="history-list muted">ログインすると過去の成績が表示されます。</div></section><section id="seasonFinalRanking" class="panel history-panel" hidden><h2 id="seasonFinalHeading">2026年後期 SEASON 1 最終TOP10</h2><div id="seasonFinalTop"></div></section><div class="foot">♛ Yoshi.Lab · SMALL STEPS, BIG PROGRESS</div></main><script src="./practice-xp.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=permanent-badges"></script><script src="./yoshi-ranks-v14.js?v=2"></script><script src="./season-achievements-ui.js?v=s3-recovery"></script><script>
 const $=id=>document.getElementById(id);
 let leaderboardRows={},achievementRanking=null,achievementSeasons=[],badgePreferences={},historyRecords=null,myProfile=null,rankScope='class',rankPeriod='season',seasonRankTier=6,loadingUid=null,viewerUid=null;
 const number=x=>Math.max(0,Number(x)||0);
@@ -322,7 +322,7 @@ function rankWithSeasonBadge(rank,uid,name){
  const {season,ranking}=selected;
  const account=window.YoshiAccount;
  const viewer=account?.user?.uid;
- const button=ui.button(ranking.badges[uid],season,name,async()=>{
+ const button=ui.button(ranking.badges[uid],{...season,recovered:ranking.recovered===true},name,async()=>{
   if(account.user?.uid!==viewer)return null;
   const details=await account.seasonBadgeDetails?.(season.id,uid);
   return account.user?.uid===viewer?details:null;
@@ -334,6 +334,7 @@ function rankWithSeasonBadge(rank,uid,name){
 }
 function renderSeasonFinal(){
  $('seasonFinalRanking').hidden=!achievementRanking?.top10;
+ $('seasonFinalHeading').textContent='2026年後期 SEASON 1 最終TOP10'+(achievementRanking?.recovered===true?'（復元）':'');
  window.YoshiSeasonAchievements?.renderTop($('seasonFinalTop'),achievementRanking?.top10);
 }
 function render(){
