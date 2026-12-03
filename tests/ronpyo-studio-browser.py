@@ -39,6 +39,9 @@ with sync_playwright() as p:
         expect(page.locator('#modePicker .mode-choice:visible')).to_have_count(5)
         review=page.get_by_role('button',name='テキスト問題復習',exact=False)
         expect(review).to_contain_text('+10 XP')
+        card=review.bounding_box()
+        title=review.locator('.mode-card-name').bounding_box()
+        assert abs((title['x']+title['width']/2)-(card['x']+card['width']/2))<18
         cards=page.locator('#modePicker .mode-choice:visible').evaluate_all(
             "nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return {top:box.top,bottom:box.bottom,width:box.width,height:box.height}})")
         assert cards[-1]['top']>=max(card['bottom'] for card in cards[:-1])
