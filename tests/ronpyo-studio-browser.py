@@ -21,7 +21,7 @@ def route(request):
     elif url.path=='/studio-content.json':
         request.fulfill(json=[group,{**group,"name":"3","publishedAt":None}])
     elif url.path=='/account.js':
-        request.fulfill(body='window.saved=[];window.YoshiAccount={user:{uid:"mock"},records:async()=>[],save:async(x,o)=>saved.push({x,o}),leaderboard:async()=>({}),syncXP:async()=>({totalXP:10})};',content_type='text/javascript')
+        request.fulfill(body='window.saved=[];window.YoshiAccount={user:{uid:"mock"},records:async()=>[],save:async(x,o)=>saved.push({x,o}),leaderboard:async()=>({}),syncXP:async({ronpyoSessionId}={})=>{const row=saved.find(r=>r.o?.sessionId===ronpyoSessionId);return {totalXP:40,earnedXP:(row?.x.right||0)*10};}};',content_type='text/javascript')
     elif (root/url.path.lstrip('/')).is_file():
         path=root/url.path.lstrip('/')
         request.fulfill(body=path.read_bytes(),content_type=mimetypes.guess_type(path)[0] or 'application/octet-stream')
@@ -51,7 +51,7 @@ with sync_playwright() as p:
         page.get_by_label('空欄 1').fill('exciting')
         page.get_by_label('空欄 2').fill('disappointed')
         page.get_by_role('button',name='答え合わせ').click()
-        expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
+        expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('穴埋め')
         expect(page.locator('#ronpyoDirections')).to_contain_text('空欄に入る英語')
@@ -68,7 +68,7 @@ with sync_playwright() as p:
         page.get_by_label('空欄 1').press('Enter')
         expect(page.get_by_label('空欄 2')).to_be_focused()
         page.get_by_label('空欄 4').press('Enter')
-        expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
+        expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('並べ替え')
         expect(page.locator('#ronpyoDirections')).to_contain_text('英文に並べ替え')
@@ -81,13 +81,14 @@ with sync_playwright() as p:
             page.get_by_role('button',name=chunk,exact=True).click()
         expect(answer).to_have_text('This notebook is made of recycled paper.')
         page.get_by_role('button',name='答え合わせ').click()
-        expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
+        expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('英作文')
         expect(page.locator('#ronpyoDirections')).to_contain_text('空欄に英語')
         assert page.get_by_label('空欄 1').bounding_box()['width']>short_width
         page.get_by_label('空欄 1').fill('manufactured in Italy')
         page.get_by_role('button',name='解答例で確認する').click()
+        expect(page.locator('#ronpyoFeedback')).to_contain_text('不正解（登録された解答と一致しません）')
         expect(page.locator('#ronpyoFeedback')).to_contain_text('自己確認')
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoDirections')).to_contain_text('意味に合う英文')
@@ -97,10 +98,11 @@ with sync_playwright() as p:
         page.locator('#ronpyoQuestion').screenshot(path=f'/tmp/yoshilab-compact-writing-{width}.png')
         page.get_by_label('自分の英文').fill('Aoi kept running in the rain.')
         page.get_by_role('button',name='解答例で確認する').click()
-        expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
+        expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.locator('#ronpyoNext').click()
         page.wait_for_function('window.saved.length===1')
+        expect(page.locator('#ronpyoStatus')).to_contain_text('獲得XP 40')
         record=page.evaluate('window.saved[0]')
         assert record['x']['right']==4 and record['x']['total']==5
         assert record['x']['xpMode']=='textTyping' and record['x']['completedSet']
@@ -145,7 +147,7 @@ with sync_playwright() as p:
             page.get_by_label('空欄 1').fill('denied')
             page.get_by_label('空欄 2').fill('breaking')
             page.get_by_role('button',name='答え合わせ').click()
-            expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
+            expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
             page.locator('#ronpyoNext').click()
             page.wait_for_function('window.saved.length===1')
             assert page.evaluate('window.saved[0].x.right')==1
@@ -160,7 +162,7 @@ with sync_playwright() as p:
             for i,answer in enumerate(['hope','to','study','abroad'],1):
                 page.get_by_label(f'空欄 {i}').fill(answer)
             page.get_by_role('button',name='答え合わせ').click()
-            expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
+            expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
             page.locator('#ronpyoBack').click()
             page.wait_for_function('window.saved.length===1')
             assert page.evaluate('window.saved[0].x.lesson')=='12 不定詞(1)'

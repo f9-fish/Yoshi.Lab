@@ -1218,6 +1218,9 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 #ronpyoInput textarea.ronpyo-composition-input{min-height:86px;resize:vertical}
 #ronpyoInput .choices,#ronpyoQuestion .ronpyo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 #ronpyoQuestion .ronpyo-actions button{min-height:44px}
+#ronpyoQuestion #ronpyoFeedback{font-weight:800}
+#ronpyoQuestion #ronpyoFeedback.good{color:#a6f0ba}
+#ronpyoQuestion #ronpyoFeedback.error{color:#ffc1c1}
 #ronpyoQuestion #ronpyoFeedback:empty{display:none}
 #ronpyoModel{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:600px){
@@ -1318,7 +1321,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <section class="panel"><h2>🏆 スコアボード</h2><div class="grid2"><div class="stat"><strong id="scoreA">0 / 0</strong><span>生徒A（正解 / 回答）</span></div><div class="stat"><strong id="scoreB">0 / 0</strong><span>生徒B（正解 / 回答）</span></div></div><div class="space"></div><button class="outline" id="export">結果をCSV保存</button></section>
 <section class="panel hidden"><details id="editor"><summary>✏️ 先生用：熟語リストを編集する</summary><div><p class="muted">1行に「英語 | 日本語」を入力。タブ区切りもOK。保存した内容はこの端末のブラウザに記憶されます。生徒の端末へ共有する場合は、下の「共有用HTMLを保存」を使ってください。</p><textarea id="terms" spellcheck="false"></textarea><div class="space"></div><div class="controls"><button class="primary" id="save">この端末に保存</button><button id="restore">初期リストに戻す</button><button id="share">共有用HTMLを保存</button></div><p id="editMessage" class="notice"></p></div></details></section></div><div class="footer">Yoshi<span class="brand-accent">.Lab</span></div></div>
 <div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire" id="streakFire">🔥</div><div class="streak-count"><b id="streakNumber">5</b> <span>STREAK!</span></div><div class="streak-praise" id="streakPraise">AWESOME!</div></div></div>
-<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=directions"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=ronpyo-xp-169" id="homeAccountModule"></script>
+<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=feedback"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=ronpyo-xp-result" id="homeAccountModule"></script>
 <script>
 const $=id=>document.getElementById(id);
 let accountAttached=false;
@@ -1407,10 +1410,11 @@ async function saveSoloRecord(mode,right,total,best,durationSeconds,completedSet
  }
  try{
   const before=await a.leaderboard().then(all=>Number(all[a.user.uid]?.totalXP||0)).catch(()=>0);
-  const updated=await a.syncXP();
+  const updated=await a.syncXP(session?{ronpyoSessionId:session.id}:undefined);
   if(updated){
-   const earned=Math.max(0,updated.totalXP-before),level=yoshiLevel(updated.totalXP).level,previousLevel=yoshiLevel(before).level;
+   const earned=session?updated.earnedXP:Math.max(0,updated.totalXP-before),level=yoshiLevel(updated.totalXP).level,previousLevel=yoshiLevel(before).level;
    showXPCelebration(earned,level,level>previousLevel);
+   return earned;
   }else{
    $('accountDetail').textContent='学習記録は保存しました。XPの反映にはMY PAGEでプロフィール登録が必要です。';
    showXPCelebration(0,1,false);
@@ -1977,7 +1981,7 @@ function openLogicPart(name){
 }
 function finishLogicSession(){
  const session=logicSession;logicSession=null;
- if(session?.answered)void saveSoloRecord('text',session.right,session.answered,session.best,
+ if(session?.answered)return saveSoloRecord('text',session.right,session.answered,session.best,
   (Date.now()-session.started)/1000,session.answered===session.length,true,session);
 }
 function showLogicQuestion(){
@@ -1989,12 +1993,13 @@ function showLogicQuestion(){
  YoshiRonpyoPractice.renderPrompt($('ronpyoPrompt'),q,type);
  $('ronpyoInput').replaceChildren();$('ronpyoFeedback').textContent='';
  show('ronpyoQuestion',true);show('ronpyoModel',false);show('ronpyoNext',false);show('ronpyoReveal',true);
- YoshiRonpyoPractice.showInputs(q,type,{root:$('ronpyoInput'),feedback:$('ronpyoFeedback'),promptElement:$('ronpyoPrompt'),submitMount:$('ronpyoSubmit'),isShown:()=>logicShown,reveal:revealLogicQuestion});
+ YoshiRonpyoPractice.showInputs(q,type,{root:$('ronpyoInput'),feedback:$('ronpyoFeedback'),promptElement:$('ronpyoPrompt'),submitMount:$('ronpyoSubmit'),explicitJudgment:true,isShown:()=>logicShown,reveal:revealLogicQuestion});
 }
 function revealLogicQuestion(result){
  if(logicShown)return;
  logicShown=true;
  if(typeof result?.correct==='boolean'){
+  if(result.correct)$('ronpyoFeedback').append(document.createTextNode('　+10 XP（条件達成時に反映）'));
   logicSession.answered++;
   if(result.correct){logicSession.right++;logicSession.streak++;logicSession.best=Math.max(logicSession.best,logicSession.streak);}
   else logicSession.streak=0;
@@ -2017,8 +2022,15 @@ $('ronpyoNext').onclick=()=>{
   if(top<0||top>=window.innerHeight)card.scrollIntoView({block:'start',behavior:'instant'});
   return;
  }
- finishLogicSession();
- show('ronpyoQuestion',false);show('ronpyoNext',false);$('ronpyoStatus').textContent='練習完了！';
+ const session=logicSession;
+ const saved=finishLogicSession();
+ show('ronpyoQuestion',false);show('ronpyoNext',false);
+ const summary='正解 '+session.right+' / '+session.answered+' 問';
+ $('ronpyoStatus').textContent=summary+(saved?' ／ XPを確認中…':' ／ 獲得XP 0');
+ void saved?.then(earned=>{
+  if(logicSession||$('ronpyoPractice').classList.contains('hidden'))return;
+  $('ronpyoStatus').textContent=summary+(Number.isFinite(earned)?' ／ 獲得XP '+earned:' ／ XPを確認できませんでした');
+ });
 };
 $('modeBack').onclick=()=>$('toSubjects').click();
 $('pickText').onclick=()=>chooseStudyMode('text',false);$('pickTyping').onclick=()=>chooseStudyMode('textTyping',false);
