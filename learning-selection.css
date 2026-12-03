@@ -145,7 +145,7 @@ body.learning-selection:not(.welcome-active) #modePicker #pickTextReview:not([hi
  justify-items:center;gap:4px 12px;height:auto;min-height:100px!important;
  padding:16px clamp(14px,3vw,30px)!important;text-align:center;
 }
-body.learning-selection:not(.welcome-active) #modePicker #pickTextReview:not([hidden],:disabled){
+body.learning-selection:not(.welcome-active) #modePicker #pickTextReview:not([hidden]):not(:disabled){
  box-shadow:inset 0 0 0 1px #ffb4cd85,inset 0 0 16px #ff74982a,0 0 8px #ff7eae90,0 0 22px #ec477d55!important;
 }
 #modePicker:has(#pickTextReview:not([hidden])) #pickTyping .mode-card-xp{
