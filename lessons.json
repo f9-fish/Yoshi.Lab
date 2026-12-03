@@ -323,8 +323,8 @@
     "name": "2",
     "cards": [
       [
-        "(In) 1987, Dick visited Tokyo and met Kazu.",
-        "1987年(に)、ディックは東京を訪れ、カズに会いました。"
+        "(In) 1987, Dick (visited) Tokyo and met Kazu.",
+        "1987年(に)、ディックは東京(を訪れ)、カズに会いました。"
       ],
       [
         "He (offered) Kazu (a job) as a special effects makeup artist.",
@@ -371,8 +371,8 @@
         "彼はハリウッドで(自分が達成したことを超えていくことを)決意しました。"
       ],
       [
-        "In 2012, he moved to the (field) of modern art.",
-        "2012年に、彼は現代美術の(分野)に移りました。"
+        "In 2012, he moved to the (field of modern art).",
+        "2012年に、彼は(現代美術の分野)に移りました。"
       ]
     ]
   }
