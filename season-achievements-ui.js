@@ -50,12 +50,12 @@ window.YoshiSeasonAchievements = (() => {
   card.className = 'season-achievement-card';
   const details = document.createElement('div');
   const title = document.createElement('h3');
-  title.textContent = seasonLabel(season);
+  title.textContent = seasonLabel(season)+(record.recovered===true?'（復元）':'');
   const stats = document.createElement('p');
   stats.textContent = record.finalRankTier + '・最終 ' + record.finalPosition + ' 位・' +
    record.seasonXp.toLocaleString('ja-JP') + ' XP・学習 ' + record.studyDays + ' 日';
   const date = document.createElement('small');
-  date.textContent = '確定日時 ' + new Date(record.createdAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + ' JST';
+  date.textContent = (record.recovered===true?'復元日時 ':'確定日時 ') + new Date(record.createdAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' }) + ' JST';
   details.append(title, stats, date);
   card.append(emblem, details);
   container.append(card);
@@ -93,7 +93,7 @@ window.YoshiSeasonAchievements = (() => {
    activeDialog=dialog;
    dialog.className='season-badge-dialog';
    const title=document.createElement('h2');
-   title.textContent=seasonLabel(season)+' 獲得バッジ';
+   title.textContent=seasonLabel(season)+' 獲得バッジ'+(season.recovered===true?'（復元）':'');
    dialog.setAttribute('aria-label',title.textContent);
    const stats=document.createElement('p');
    stats.setAttribute('role','status');
