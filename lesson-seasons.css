@@ -266,8 +266,7 @@ body.learning-selection:not(.welcome-active) #parts #partList.lesson-followup{
  transform:rotate(-24deg);
  box-shadow:0 0 4px #fff8;
 }
-.practice-order-button::after{
- content:"✦";
+.practice-order-spark{
  position:absolute;
  top:-8px;
  right:-5px;
