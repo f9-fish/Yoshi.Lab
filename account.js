@@ -42,10 +42,12 @@ const api={get user(){return current},get authReady(){return authReady},subscrib
  if(token.signInProvider!=='google.com'||!u.emailVerified)throw Error('確認済みのGoogleアカウントでログインしてください');
  const row={...entry,createdAt:Date.now(),source:'solo'};
  if(sessionId===undefined){await set(push(ref(db,'learningRecords/'+u.uid)),row);return row;}
- if(current?.uid!==u.uid||typeof sessionId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(sessionId)||row.subject!=='論表'||row.mode!=='text'||row.xpMode!=='textTyping'||
+ const isRonpyo=row.subject==='論表'&&row.mode==='text'&&row.xpMode==='textTyping';
+ const isTextReorder=row.subject==='英C'&&row.mode==='text'&&row.xpMode==='textReorder'&&row.xpPolicyV2===true&&row.repeatPolicyV1===true;
+ if(current?.uid!==u.uid||typeof sessionId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(sessionId)||(!isRonpyo&&!isTextReorder)||
     !Number.isInteger(row.total)||row.total<1||!Number.isInteger(row.right)||row.right<0||row.right>row.total)
-  throw Error('論表の保存内容を確認してください');
- const result=await runTransaction(ref(db,'learningRecords/'+u.uid+'/ronpyo_'+sessionId),old=>old===null?row:undefined,{applyLocally:false});
+  throw Error('学習セットの保存内容を確認してください');
+ const result=await runTransaction(ref(db,'learningRecords/'+u.uid+'/'+(isRonpyo?'ronpyo_':'text_reorder_')+sessionId),old=>old===null?row:undefined,{applyLocally:false});
  const saved=result.snapshot.val();
  if(!saved||Object.keys(entry).some(key=>entry[key]!==saved[key]))throw Error('同じセットIDに異なる記録があります');
  return saved;
@@ -113,14 +115,14 @@ getSeason(){return activeSeason()},getSeasons(){return seasonWindows},
 async seasonAchievement(){if(!current)return null;const snap=await get(ref(db,'seasonAchievements/2026-S3/students/'+current.uid));return snap.val()},
 async seasonAchievementRanking(){if(!current)return null;const snap=await get(ref(db,'seasonAchievements/2026-S3/ranking'));return snap.val()},
 async leaderboard(){if(!current)throw Error('ログインしてください');const snap=await get(ref(db,'leaderboard'));return snap.val()||{}},
-async syncXP({targetUid,ronpyoSessionId}={}){if(!current)return null;const uid=targetUid||current.uid;if(uid!==current.uid&&!await this.isTeacher())throw Error('教員権限が必要です');const profileSnap=await get(ref(db,'studentProfiles/'+uid));const profile=profileSnap.val();if(!profile)return null;const recordsSnap=await get(ref(db,'learningRecords/'+uid));const records=recordsSnap.val()||{},rows=Object.values(records),session=ronpyoSessionId?records['ronpyo_'+ronpyoSessionId]:null;const now=Date.now(),week=weekKey(now),season=activeSeason(now);let total=0,weekly=0,seasonXP=0,earnedXP=0;
+async syncXP({targetUid,ronpyoSessionId,textReorderSessionId}={}){if(!current)return null;const uid=targetUid||current.uid;if(uid!==current.uid&&!await this.isTeacher())throw Error('教員権限が必要です');const profileSnap=await get(ref(db,'studentProfiles/'+uid));const profile=profileSnap.val();if(!profile)return null;const recordsSnap=await get(ref(db,'learningRecords/'+uid));const records=recordsSnap.val()||{},rows=Object.values(records),session=ronpyoSessionId?records['ronpyo_'+ronpyoSessionId]:textReorderSessionId?records['text_reorder_'+textReorderSessionId]:null;const now=Date.now(),week=weekKey(now),season=activeSeason(now);let total=0,weekly=0,seasonXP=0,earnedXP=0;
 YoshiLearningXP.forEachEarned(rows,(r,xp)=>{
 if(r===session)earnedXP=xp;
 const ts=Number(r.createdAt);total+=xp;if(weekKey(ts)===week)weekly+=xp;if(season&&ts>=Date.parse(season.start)&&ts<=Date.parse(season.end))seasonXP+=xp;
 });
 // Derive each weekly milestone once from saved completion days, never increment it.
 for(const bonus of YoshiWeeklyDaily.bonuses(rows,now)){total+=bonus.xp;if(weekKey(bonus.earnedAt)===week)weekly+=bonus.xp;if(season&&bonus.earnedAt>=Date.parse(season.start)&&bonus.earnedAt<=Date.parse(season.end))seasonXP+=bonus.xp;}
-total=Math.min(99999999,total);weekly=Math.min(99999999,weekly);const item={classNumber:Number(profile.classNumber),nickname:'Player-'+Array.from(uid).reduce((h,c)=>(Math.imul(h,31)+c.charCodeAt(0))>>>0,2166136261).toString(36).toUpperCase().padStart(5,'0').slice(-5),name:String(profile.name||'').trim(),totalXP:total,weeklyXP:weekly,weekKey:week,seasonXP:Math.min(99999999,seasonXP),seasonId:season?.id||"none",updatedAt:now};await set(ref(db,'leaderboard/'+uid),item);return ronpyoSessionId?{...item,earnedXP}:item},
+total=Math.min(99999999,total);weekly=Math.min(99999999,weekly);const item={classNumber:Number(profile.classNumber),nickname:'Player-'+Array.from(uid).reduce((h,c)=>(Math.imul(h,31)+c.charCodeAt(0))>>>0,2166136261).toString(36).toUpperCase().padStart(5,'0').slice(-5),name:String(profile.name||'').trim(),totalXP:total,weeklyXP:weekly,weekKey:week,seasonXP:Math.min(99999999,seasonXP),seasonId:season?.id||"none",updatedAt:now};await set(ref(db,'leaderboard/'+uid),item);return ronpyoSessionId||textReorderSessionId?{...item,earnedXP}:item},
 async records(){if(!current)return [];const snap=await get(ref(db,'learningRecords/'+current.uid));return Object.values(snap.val()||{}).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))}};
 // A stable session key makes retries (including a lost acknowledgement) idempotent.
 // Keep the existing record shape; distinguish the new EIKEN rate from legacy vocab records.

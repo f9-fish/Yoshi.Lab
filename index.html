@@ -1233,7 +1233,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 @media(max-width:600px){
  #ronpyoInput .ronpyo-blank-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-</style><link rel="stylesheet" href="./home-neon.css?v=8"><link rel="stylesheet" href="./learning-selection.css?v=logic-review-xp-neon"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=3"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
+</style><link rel="stylesheet" href="./home-neon.css?v=8"><link rel="stylesheet" href="./learning-selection.css?v=text-reorder-186"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=3"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
   <div class="welcome-hero"><a class="welcome-hero-link welcome-hero-link-mypage" href="mypage.html" aria-label="MY PAGE"></a><a class="welcome-hero-link welcome-hero-link-home" href="./" aria-label="HOME"></a><div class="welcome-crown" aria-hidden="true">♕</div><div class="welcome-logo">Yoshi<span>.Lab</span></div><div class="welcome-tagline">YOUR ENGLISH<br>PRACTICE SPACE</div><div class="welcome-motto">LEARN × LEVEL UP</div><div class="welcome-line"></div></div>
   <section aria-label="使い方"><h2 class="welcome-how">🎮 HOW TO USE <span>学び方を選ぼう！</span></h2><div class="welcome-steps">
     <div class="welcome-step"><div class="welcome-symbol welcome-symbol-word" aria-hidden="true"></div><div class="welcome-step-content"><div class="welcome-step-title">単語を勉強したい</div><div class="welcome-desc">重要単語を覚えて英語の土台をつくろう！</div><div class="welcome-path"><span class="welcome-chip">科目</span><span class="welcome-chevron">›</span><span class="welcome-chip">Lesson</span><span class="welcome-chevron">›</span><span class="welcome-chip">Part</span><span class="welcome-chevron">›</span><span class="welcome-chip end">単語チェック</span></div></div></div>
@@ -1302,9 +1302,34 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
  <span class="mode-card-desc">Lessonの問題をまとめて練習</span>
  <span class="mode-card-xp">1問クリア +10 XP</span>
 </button>
+<button type="button" class="mode-choice hidden" id="pickTextReorder" hidden>
+ <span class="mode-card-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13h32m-6-6 6 6-6 6M40 35H8m6-6-6 6 6 6M17 24h14"/></svg></span>
+ <span class="mode-card-name">本文並べ替え</span>
+ <span class="mode-card-desc">単語を並べて英文を作る</span>
+ <span class="mode-card-xp">1問正解 +5 XP</span>
+</button>
 </div><aside class="repeat-xp-notice" aria-label="XP獲得ルール"><div class="practice-attempt-count" aria-live="polite"><span>今回の挑戦</span><b>確認中…</b></div><strong>⚡ XP獲得ルール</strong><p>同じ問題セットの<strong style="display:inline;color:inherit;font-size:inherit">1〜4回目</strong>はこれまでどおりXP獲得。</p><p class="repeat-xp-emphasis">5回目以降は、全問題を最後まで解答するとXP獲得！</p><small>途中終了でも学習記録は残りますが、XPは加算されません。※デイリーチャレンジは対象外</small></aside><p class="xp-mode-foot">✨ 難しいモードほどXPアップ！ 正解数×各モードの倍率で獲得。</p><p class="notice" id="modeNotice"></p></section>
 <section class="panel hidden" id="vocabPractice"><button class="outline back" id="vocabBack">← 学習モードに戻る</button><h2 id="vocabHeading">英単語チャレンジ</h2><aside class="repeat-xp-notice" aria-label="XP獲得ルール"><div class="practice-attempt-count" aria-live="polite"><span>今回の挑戦</span><b>確認中…</b></div><strong>⚡ XP獲得ルール</strong><p>同じ問題セットの<strong style="display:inline;color:inherit;font-size:inherit">1〜4回目</strong>はこれまでどおりXP獲得。</p><p class="repeat-xp-emphasis">5回目以降は、全問題を最後まで解答するとXP獲得！</p><small>途中終了でも学習記録は残りますが、XPは加算されません。※デイリーチャレンジは対象外</small></aside><div class="controls"><label id="vocabSourceField" class="hidden">問題セット <select id="vocabSource"><option value="regular">教科書の問題</option><option value="studio">追加問題（XPなし）</option></select></label><select id="vocabType" class="hidden" aria-label="問題形式"><option value="choice">意味を選ぶ（4択）</option><option value="typing">英単語を入力する</option></select><button class="primary" id="vocabStart">▶ ゲームスタート！</button></div><div id="vocabGame" class="hidden"><div style="margin-top:15px;text-align:right"><span class="streak-chip" id="vocabStreakChip">🔥 0 STREAK</span></div><div class="statrow" style="margin-top:18px"><div class="stat"><strong id="vocabProgress">0 / 0</strong><span>進行状況</span></div><div class="stat"><strong id="vocabScore">0</strong><span>正解数</span></div><div class="stat"><strong id="vocabStreak">0</strong><span>連続正解</span></div><div class="stat"><strong id="vocabPoints">0</strong><span>ポイント</span></div></div><div class="card" style="margin-top:16px;min-height:180px"><div class="hint" id="vocabPrompt">英単語の意味は？</div><div class="question-hint-row"><div class="vocab-word-wrap"><button type="button" id="vocabReadingToggle" class="vocab-reading-toggle hidden">🔊 読み方表示</button><div id="vocabReadingText" class="vocab-reading-text hidden" aria-live="polite"></div><div class="vocab-word" id="vocabWord"></div></div><div class="hint-button-stack"><button type="button" class="question-hint-button" id="vocabInitialHint">💡 ヒント</button><small class="hint-button-caption" id="vocabHintCaption">選択肢を2つにする</small></div></div><div id="vocabInitialText" class="question-hint-output" aria-live="polite"></div></div><div class="space"></div><div id="vocabOptions" class="vocab-options"></div><div id="vocabInputArea" class="hidden"><input id="vocabInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英単語を入力" style="width:100%"><button id="vocabSubmit" class="primary" style="width:100%;margin-top:10px">回答する</button></div><div class="vocab-feedback" id="vocabFeedback" aria-live="polite"></div><div id="vocabPronunciation" class="hidden" style="margin:12px 0;padding:12px;background:#253E6D;border:1px solid #45659B;border-radius:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong id="vocabPronunciationWord" style="font-size:21px;color:#FFE066;overflow-wrap:anywhere;flex:1"></strong><button type="button" id="vocabSpeak" class="primary" aria-label="英単語の発音を聞き直す">🔊 もう一度聞く</button><button type="button" id="vocabSpeechSpeed" aria-label="発音速度を切り替える">通常速度</button></div><p class="muted" id="vocabHint"></p><button class="practice-next primary hidden" id="vocabNext" style="width:100%">次の問題へ →</button></div></section>
 <section class="panel hidden" id="lessonNav"><button class="outline back" id="toUnits">← Part選択に戻る</button><h2 id="selectedLesson"></h2></section>
+<section class="panel hidden" id="textReorderPractice">
+ <button type="button" class="outline back" id="textReorderBack">← Part選択に戻る</button>
+ <h2 id="textReorderHeading" tabindex="-1"></h2>
+ <div class="reorder-meta"><p class="muted">正解1問につき5 XP。5回目以降は全問解答でXP獲得。</p><p class="hint" id="textReorderProgress"></p></div>
+ <div class="card" id="textReorderCard">
+  <p id="textReorderTranslation" tabindex="-1"></p>
+  <p class="hint">単語を順にタップ。選んだ単語はもう一度タップすると戻せます。</p>
+  <div class="reorder-words" id="textReorderAnswer" role="group" aria-label="組み立てた英文" lang="en"></div>
+  <div class="reorder-words" id="textReorderPool" role="group" aria-label="単語の候補" lang="en"></div>
+  <p id="textReorderFeedback" role="status"></p>
+  <p id="textReorderModel" lang="en"></p>
+  <div id="textReorderActions">
+   <button type="button" class="outline" id="textReorderReset">リセット</button>
+   <button type="button" class="primary" id="textReorderSubmit">答え合わせ</button>
+   <button type="button" class="primary hidden" id="textReorderNext">次の問題へ →</button>
+  </div>
+ </div>
+ <p id="textReorderResult" role="status"></p>
+</section>
 <section class="panel hidden" id="ronpyoPractice">
  <div class="ronpyo-head"><button type="button" class="outline" id="ronpyoBack">← Lesson選択に戻る</button><h2 id="ronpyoHeading"></h2></div>
  <p class="muted ronpyo-xp">正解1問につき10 XP。5回目以降は全問に解答するとXPの対象になります。</p>
@@ -1335,7 +1360,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <section class="panel"><h2>🏆 スコアボード</h2><div class="grid2"><div class="stat"><strong id="scoreA">0 / 0</strong><span>生徒A（正解 / 回答）</span></div><div class="stat"><strong id="scoreB">0 / 0</strong><span>生徒B（正解 / 回答）</span></div></div><div class="space"></div><button class="outline" id="export">結果をCSV保存</button></section>
 <section class="panel hidden"><details id="editor"><summary>✏️ 先生用：熟語リストを編集する</summary><div><p class="muted">1行に「英語 | 日本語」を入力。タブ区切りもOK。保存した内容はこの端末のブラウザに記憶されます。生徒の端末へ共有する場合は、下の「共有用HTMLを保存」を使ってください。</p><textarea id="terms" spellcheck="false"></textarea><div class="space"></div><div class="controls"><button class="primary" id="save">この端末に保存</button><button id="restore">初期リストに戻す</button><button id="share">共有用HTMLを保存</button></div><p id="editMessage" class="notice"></p></div></details></section></div><div class="footer">Yoshi<span class="brand-accent">.Lab</span></div></div>
 <div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire" id="streakFire">🔥</div><div class="streak-count"><b id="streakNumber">5</b> <span>STREAK!</span></div><div class="streak-praise" id="streakPraise">AWESOME!</div></div></div>
-<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=optional-final-period"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=ronpyo-xp-result" id="homeAccountModule"></script>
+<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=optional-final-period"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./text-reorder.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=text-reorder-186" id="homeAccountModule"></script>
 <script>
 const $=id=>document.getElementById(id);
 let accountAttached=false;
@@ -1392,7 +1417,7 @@ function showXPCelebration(earned,level,leveledUp){
 document.addEventListener('click',e=>{if(e.target?.id==='xpCelebrationClose'||e.target?.id==='xpCelebrationOverlay')document.getElementById('xpCelebrationOverlay').classList.remove('open')});
 async function saveSoloRecord(mode,right,total,best,durationSeconds,completedSet=false,eligible=true,session){
  const entry={subject:String(subject||''),lesson:String(selectedLessonId||''),part:normalizedPart(unit?.name||selectedVocabulary?.name||''),mode,xpMode:selectedStudyMode,right,total,xpPolicyV2:true,repeatPolicyV1:true,completedSet:!!completedSet,bestStreak:best,durationSeconds:Math.max(0,Math.round(Number(durationSeconds)||0))};
- if(session)Object.assign(entry,{subject:'論表',lesson:session.lesson,part:session.part,xpMode:'textTyping'});
+ if(session)Object.assign(entry,{subject:session.subject||'論表',lesson:session.lesson,part:session.part,xpMode:session.xpMode||'textTyping'});
  if(!total||!eligible)return;
  // Firebase may still be restoring the previous Google session when a game ends.
  if(!window.YoshiAccount?.user){
@@ -1424,7 +1449,7 @@ async function saveSoloRecord(mode,right,total,best,durationSeconds,completedSet
  }
  try{
   const before=await a.leaderboard().then(all=>Number(all[a.user.uid]?.totalXP||0)).catch(()=>0);
-  const updated=await a.syncXP(session?{ronpyoSessionId:session.id}:undefined);
+  const updated=await a.syncXP(session?{[session.xpMode==='textReorder'?'textReorderSessionId':'ronpyoSessionId']:session.id}:undefined);
   if(updated){
    const earned=session?updated.earnedXP:Math.max(0,updated.totalXP-before),level=yoshiLevel(updated.totalXP).level,previousLevel=yoshiLevel(before).level;
    showXPCelebration(earned,level,level>previousLevel);
@@ -1483,7 +1508,7 @@ function syncLearningSelection(screen){
  const visible=['modePicker','units','parts'].includes(screen);
  document.body.classList.toggle('learning-selection',visible);show('selectionContext',visible);
  if(!visible)return;
- const ids={text:'pickText',textTyping:'pickTyping',ronpyoReview:'pickTextReview',vocab:'pickVocab',vocabTyping:'pickVocabTyping'};
+ const ids={text:'pickText',textTyping:'pickTyping',ronpyoReview:'pickTextReview',textReorder:'pickTextReorder',vocab:'pickVocab',vocabTyping:'pickVocabTyping'};
  const selected=ids[selectedStudyMode]?$(ids[selectedStudyMode]):null;
  const name=selected?.querySelector('.mode-card-name')?.textContent.trim()||'';
  const description=selected?.querySelector('.mode-card-desc')?.textContent.trim()||'';
@@ -1820,7 +1845,7 @@ function updateLogicGroups(){
 }
 
 const practiceGroups=mode=>mode===logicReviewMode?logicGroups:studioPractice?studioGroups.filter(group=>mode.startsWith('vocab')?group.words.length:group.cards.length):
- (mode.startsWith('vocab')?[...vocabularyGroups,...studioWordGroups()]:groups);
+ (mode==='textReorder'?groups.filter(g=>g.subject==='英C'&&YoshiTextReorder.questions(g.cards||[]).length):mode.startsWith('vocab')?[...vocabularyGroups,...studioWordGroups()]:groups);
 // 本文と英単語で「2」「Part 2」などの表記が違っても同じPartとして扱う。
 function normalizedPart(value){
  return String(value??'').trim().replace(/^part\s*/i,'').trim();
@@ -1829,10 +1854,10 @@ function naturalCompare(a,b){
  return String(a).localeCompare(String(b),'ja',{numeric:true,sensitivity:'base'});
 }
 function chooseSubject(s){
- finishLogicSession();
+ finishLogicSession();finishTextReorder();
  document.body.classList.remove('yoshi-game-started');
  subject=s;unit=null;selectedLessonId='';selectedStudyMode='';studioPractice=false;
- show('ronpyoPractice',false);
+ show('ronpyoPractice',false);show('textReorderPractice',false);
  show('modePicker',true);show('vocabPractice',false);show('subjects',false);show('units',false);show('parts',false);show('lessonNav',false);show('practice',false);
  $('modeHeading').textContent=s+'｜学習内容を選ぼう';
  const vocabLabel=s==='論表'?'単語・熟語チェック':'単語チェック';
@@ -1845,6 +1870,9 @@ function chooseSubject(s){
  $('pickTextReview').hidden=s!=='論表';
  show('pickTextReview',s==='論表');
  $('pickTextReview').disabled=!logicGroups.length;
+ $('pickTextReorder').hidden=s!=='英C';
+ show('pickTextReorder',s==='英C');
+ $('pickTextReorder').disabled=!practiceGroups('textReorder').length;
  $('modeNotice').textContent=s==='論表'&&logicLoadState==='error'?'公開教材を読み込めませんでした。教科書の問題は引き続き練習できます。':'';
  $('pageTitle').textContent='何を練習する？';$('pageSub').textContent='学習内容を選んでね';
  return;
@@ -1852,8 +1880,8 @@ function chooseSubject(s){
 
 }
 function chooseStudyMode(mode,useStudio=studioPractice){
- finishLogicSession();
- studioPractice=useStudio;selectedStudyMode=mode;show('ronpyoPractice',false);
+ finishLogicSession();finishTextReorder();
+ studioPractice=useStudio;selectedStudyMode=mode;show('ronpyoPractice',false);show('textReorderPractice',false);
  show('modePicker',false);show('units',true);show('parts',false);
  const s=subject;
  $('pageTitle').textContent=s+'｜Lessonを選ぼう';$('pageSub').textContent='学習したいLessonを選んでね';
@@ -1871,9 +1899,9 @@ function chooseStudyMode(mode,useStudio=studioPractice){
  });
 }
 function chooseLesson(id){
- finishLogicSession();
+ finishLogicSession();finishTextReorder();
  selectedLessonId=id;
- show('ronpyoPractice',false);
+ show('ronpyoPractice',false);show('textReorderPractice',false);
  if(subject==='論表'&&selectedStudyMode===logicReviewMode){openLogicLesson(id);return;}
  if(subject==='論表'&&!studioPractice){chooseMode('1');return;}show('modePicker',false);show('vocabPractice',false);show('units',false);show('parts',true);show('lessonNav',false);show('practice',false);
  $('pageTitle').textContent=lessonLabel(id)+'｜Partを選ぼう';
@@ -1942,7 +1970,9 @@ function chooseMode(name){
   selectedVocabulary=words.length?{subject,id:selectedLessonId,name:'全部（Part1～Part4）',words}:null;
  }else{unit=groups.find(match)||null;selectedVocabulary=vocabularyGroups.find(match)||null;}
  show('units',false);show('parts',false);show('modePicker',false);
- if(!selectedStudyMode.startsWith('vocab')){
+ if(selectedStudyMode==='textReorder'){
+  openTextReorder({name:allParts?'全部':normalizedPart(name),cards:practiceGroups('textReorder').filter(match).flatMap(g=>g.cards)});
+ }else if(!selectedStudyMode.startsWith('vocab')){
   if(unit?.cards?.length)chooseUnit(unit);
   else {alert('この単元には本文問題がありません');chooseStudyMode(selectedStudyMode);}
  }else{
@@ -1978,6 +2008,115 @@ function selectVocabularySource(){
  if(!additional)void refreshPracticeAttemptCount();
 }
 $('vocabSource').onchange=selectVocabularySource;
+let textReorderSession=null;
+function finishTextReorder(){
+ const session=textReorderSession;
+ textReorderSession=null;
+ if(session?.answered)return saveSoloRecord('text',session.right,session.answered,session.best,
+  (Date.now()-session.started)/1000,session.answered===session.questions.length,true,session);
+}
+function openTextReorder(group){
+ const questions=YoshiTextReorder.questions(group.cards);
+ if(!questions.length){chooseLesson(selectedLessonId);return;}
+ textReorderSession={id:crypto.randomUUID(),subject:'英C',xpMode:'textReorder',lesson:selectedLessonId,
+  part:group.name,questions,answered:0,right:0,streak:0,best:0,started:Date.now()};
+ $('textReorderHeading').textContent=lessonLabel(selectedLessonId)+' / '+(group.name==='全部'?'全Part':partLabel(group.name))+'｜本文並べ替え';
+ $('textReorderResult').textContent='';
+ $('pageTitle').textContent='本文並べ替え';
+ $('pageSub').textContent='単語をタップして英文を作ろう';
+ show('textReorderPractice',true);show('textReorderCard',true);
+ showTextReorderQuestion();
+ $('textReorderPractice').scrollIntoView({block:'start',behavior:'instant'});
+}
+function showTextReorderQuestion(){
+ const session=textReorderSession;
+ const question=session.questions[session.answered];
+ const tiles=YoshiTextReorder.shuffle(question.words);
+ const picked=[];
+ let judged=false;
+ const pool=$('textReorderPool'),answer=$('textReorderAnswer');
+ const resetButton=$('textReorderReset'),submit=$('textReorderSubmit'),nextButton=$('textReorderNext');
+ $('textReorderProgress').textContent=(session.answered+1)+' / '+session.questions.length+' 問';
+ $('textReorderTranslation').textContent=question.translation;
+ $('textReorderFeedback').textContent='';
+ $('textReorderModel').textContent='';
+ show('textReorderReset',true);show('textReorderSubmit',true);show('textReorderNext',false);
+ answer.replaceChildren();
+ const updateActions=()=>{
+  resetButton.disabled=!picked.length;
+  submit.disabled=picked.length!==tiles.length;
+ };
+ const buttons=tiles.map(tile=>{
+  const button=document.createElement('button');
+  button.type='button';
+  button.textContent=tile.label;
+  button.onclick=()=>{
+   if(judged||session!==textReorderSession)return;
+   const position=picked.indexOf(tile);
+   if(position===-1){
+    const focusTarget=button.nextElementSibling||button.previousElementSibling||submit;
+    picked.push(tile);
+    answer.append(button);
+    updateActions();
+    focusTarget.focus({preventScroll:true});
+   }else{
+    picked.splice(position,1);
+    const following=buttons.slice(tiles.indexOf(tile)+1).find(candidate=>candidate.parentElement===pool);
+    pool.insertBefore(button,following||null);
+    updateActions();
+    button.focus({preventScroll:true});
+   }
+  };
+  return button;
+ });
+ pool.replaceChildren(...buttons);
+ updateActions();
+ resetButton.onclick=()=>{
+  if(judged||session!==textReorderSession)return;
+  picked.length=0;
+  pool.replaceChildren(...buttons);
+  updateActions();
+  buttons[0].focus({preventScroll:true});
+ };
+ submit.onclick=()=>{
+  if(judged||session!==textReorderSession||picked.length!==tiles.length)return;
+  judged=true;
+  const correct=YoshiTextReorder.matches(question,picked);
+  session.answered++;
+  if(correct){
+   session.right++;
+   session.best=Math.max(session.best,++session.streak);
+  }else session.streak=0;
+  for(const button of buttons)button.disabled=true;
+  $('textReorderFeedback').textContent=correct?'○ 正解！ +5 XP（条件達成時に反映）':'× 不正解';
+  $('textReorderModel').textContent=question.model;
+  show('textReorderReset',false);show('textReorderSubmit',false);show('textReorderNext',true);
+  nextButton.textContent=session.answered===session.questions.length?'結果を見る →':'次の問題へ →';
+  nextButton.focus({preventScroll:true});
+ };
+ nextButton.onclick=()=>{
+  if(!judged||session!==textReorderSession)return;
+  if(session.answered<session.questions.length){
+   showTextReorderQuestion();
+   $('textReorderTranslation').focus();
+   return;
+  }
+  const saved=finishTextReorder();
+  show('textReorderCard',false);
+  const summary='正解 '+session.right+' / '+session.answered+' 問';
+  const result=$('textReorderResult');
+  result.textContent=summary+' ／ XPを確認中…';
+  $('textReorderHeading').focus();
+  void saved.then(earned=>{
+   if(result.textContent===summary+' ／ XPを確認中…'){
+    result.textContent=summary+(Number.isFinite(earned)?' ／ 獲得XP '+earned:' ／ XPを確認できませんでした');
+   }
+  });
+ };
+}
+$('pickTextReorder').onclick=()=>chooseStudyMode('textReorder',false);
+$('textReorderBack').onclick=()=>chooseLesson(selectedLessonId);
+
 function openLogicLesson(id){
  const parts=logicGroups.filter(g=>g.subject==='論表'&&g.id===id).sort((a,b)=>naturalCompare(a.name,b.name));
  const questions={};
@@ -2253,8 +2392,8 @@ function leaveUnit(){
 $('toUnits').onclick=leaveUnit;
 $('toLessons').onclick=()=>chooseStudyMode(selectedStudyMode);
 $('toSubjects').onclick=()=>{
- finishLogicSession();
- show('ronpyoPractice',false);
+ finishLogicSession();finishTextReorder();
+ show('ronpyoPractice',false);show('textReorderPractice',false);
  if(subject && selectedStudyMode){selectedStudyMode='';chooseSubject(subject);return;}
  subject='';unit=null;selectedLessonId='';
  show('modePicker',false);show('vocabPractice',false);show('subjects',true);show('units',false);show('parts',false);show('lessonNav',false);show('practice',false);
@@ -2275,6 +2414,7 @@ async function fetchLessons(){
     finally{clearTimeout(timeout);}
     if(!response.ok)throw new Error('問題データがありません（HTTP '+response.status+'）。Apps Scriptで最初の同期を実行してください');
     loaded(await response.json());
+    if(subject==='英C'&&!$('modePicker').classList.contains('hidden'))chooseSubject(subject);
   }catch(e){failed(e)}
 }
 async function fetchVocabulary(){
@@ -2314,7 +2454,7 @@ const studioReady=studioFeed.then(data=>{
 const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabulary()]).then(fetchRonpyo),studioReady]);
 // v28: browser Back/Forward only. No reload restoration or interception of app buttons.
 (function setupBrowserBack(){
- const panels=['subjects','modePicker','units','parts','practice','vocabPractice','ronpyoPractice'];
+ const panels=['subjects','modePicker','units','parts','practice','vocabPractice','ronpyoPractice','textReorderPractice'];
  const current=()=>panels.find(id=>!$(id).classList.contains('hidden'))||'subjects';
  const route=()=>({page:current(),subject:subject||'',studioPractice,mode:selectedStudyMode||'',lesson:selectedLessonId||'',part:selectedStudyMode===logicReviewMode?'':unit?.name||selectedVocabulary?.name||''});
  const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -2323,8 +2463,8 @@ const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabu
  const reloadRoute=window.history.state?.yoshiScreen;
  // Always use window.history: this app already has a separate `history` array for answers.
  window.history.replaceState({...window.history.state,yoshiScreen:reloadRoute||route()},'');
- const navigators=['modeBack','toSubjects','toLessons','toUnits','vocabBack','ronpyoBack'];
- const isNavClick=el=>Boolean(el.closest('[data-subject],#pickText,#pickTyping,#pickVocab,#pickVocabTyping,#pickTextReview,#unitList button,#partList button,'+navigators.map(id=>'#'+id).join(',')+ ',#backToLessons'));
+ const navigators=['modeBack','toSubjects','toLessons','toUnits','vocabBack','ronpyoBack','textReorderBack'];
+ const isNavClick=el=>Boolean(el.closest('[data-subject],#pickText,#pickTyping,#pickVocab,#pickVocabTyping,#pickTextReview,#pickTextReorder,#unitList button,#partList button,'+navigators.map(id=>'#'+id).join(',')+ ',#backToLessons'));
  document.addEventListener('click',event=>{
   if(restoring||!event.target.closest||!isNavClick(event.target))return;
   // Run after the existing button onclick; do not replace or block it.
@@ -2344,10 +2484,10 @@ const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabu
   window.scrollTo(0,0);
  });
  function home(){
-  finishLogicSession();
+  finishLogicSession();finishTextReorder();
   document.body.classList.remove('yoshi-game-started');
   subject='';studioPractice=false;selectedStudyMode='';selectedLessonId='';unit=null;selectedVocabulary=null;
-  ['modePicker','vocabPractice','units','parts','lessonNav','practice','ronpyoPractice'].forEach(id=>show(id,false));
+  ['modePicker','vocabPractice','units','parts','lessonNav','practice','ronpyoPractice','textReorderPractice'].forEach(id=>show(id,false));
   show('subjects',true);
   $('pageTitle').textContent='科目を選ぼう ⚡';
   $('pageSub').textContent='英C・論表から学習をスタート！';
@@ -2362,7 +2502,7 @@ const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabu
   if(r.page==='units')return;
   if(!r.lesson)return;
   chooseLesson(r.lesson);
-  if(mode===logicReviewMode||r.page==='parts')return;
+  if(mode===logicReviewMode||r.page==='parts'||mode==='textReorder')return;
   if(r.page==='practice'||r.page==='vocabPractice'){
    const part=r.part.startsWith('全部')?'__ALL_PARTS__':(r.part||'1');
    chooseMode(part);
