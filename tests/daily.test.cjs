@@ -135,3 +135,49 @@ test('KNOWN GAP: completion API accepts XP unrelated to score; aggregation clamp
   assert.equal((await h.api.records())[0].dailyDeltaXP, 999);
   assert.equal((await h.api.syncXP()).totalXP, 500);
 });
+
+test('Daily offers only materials from an introduced Season 2 lesson, including its answer choices', async () => {
+  const eligible = { subject: '論表', id: 'Lesson 17 比較', name: '1',
+    words: ['alpha', 'beta', 'delta', 'gamma', 'epsilon', 'zeta'].map(word=>({word, meaning: '新 '+word})),
+    cards: ['walk', 'fly', 'run', 'jump'].map(verb=>['I ('+verb+').', '新 '+verb]),
+  };
+  const old = { subject: '論表', id: '16', name: '1',
+    words: [{word:'old', meaning:'旧'}], cards: [['It (ended).', '旧']],
+  };
+  const unknown = {...old, id:'18'};
+  const wrongSubject = {...old, id:'17', subject:'英C'};
+  const sources = [old, unknown, wrongSubject, eligible];
+  const h = dailyHarness({useProductionDailyCatalog:true, dailySources:{
+    'ronpyo_vocab.json':sources, 'ronpyo_text.json':sources,
+  }});
+  await h.ready();
+  h.evaluate("chooseSubject('rp')");
+  assert.equal(h.elements.get('start').disabled, false);
+  await h.evaluate('start()');
+  const deck = JSON.parse(h.evaluate('JSON.stringify(deck)'));
+  assert.equal(deck.length,10);
+  for(const question of deck) {
+    const word = eligible.words.find(row=>row.word===question.prompt || row.word===question.correct);
+    if(question.type==='choice'){
+      assert.ok(word);
+      assert.equal(question.options.length,4);
+      assert.ok(question.options.every(option=>option.startsWith('新 ')));
+    }else if(question.type==='word'){
+      assert.ok(word);
+    }else{
+      assert.ok(eligible.cards.some(([english])=>english===question.prompt));
+    }
+  }
+});
+
+test('Daily with no eligible materials disables start and leaves attempt counts intact', async () => {
+  const h = dailyHarness({useProductionDailyCatalog:true});
+  await h.ready();
+  for(const subject of ['ec','rp']){
+    h.evaluate(`chooseSubject('${subject}')`);
+    assert.equal(h.elements.get('start').disabled,true);
+    assert.match(h.elements.get('status').textContent,/SEASON 2.*問題数が足りません/);
+    await h.evaluate('start()');
+  }
+  assert.equal((await h.api.records()).length,0);
+});
