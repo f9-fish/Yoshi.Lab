@@ -2,8 +2,9 @@
 globalThis.YoshiLessonSeasons=(()=>{
  const catalog={
   '英C':[
-   // Published during the 2026 autumn Season 1: 43e5141a (7), 7184114b (8).
-   {season:1,lessons:['7','8']},
+   // Lesson 8 is shown in Season 2; its Part 1 was introduced earlier.
+   {season:1,lessons:['7']},
+   {season:2,lessons:['8'],firstParts:{'8':2}},
   ],
   '論表':[
    {season:1,lessons:['12','13','14','15','16','extra:1']},
@@ -34,6 +35,15 @@ globalThis.YoshiLessonSeasons=(()=>{
   if(unknown.length)result.push({season:null,ids:unknown});
   return result;
  }
+ function partsInSeason(subject,season,id,part){
+  const lesson=key(String(id??'').trim());
+  const rule=Object.hasOwn(catalog,subject)&&catalog[subject].find(entry=>entry.season===season);
+  if(!rule?.lessons.includes(lesson))return false;
+  const first=rule.firstParts?.[lesson];
+  if(first===undefined)return true;
+  const partNumber=String(part??'').trim().match(/^(?:part\s*)?(\d+)$/i);
+  return Boolean(partNumber&&Number(partNumber[1])>=first);
+ }
  function render(root,subject,ids,makeButton){
   root.classList.add('lesson-season-list');
   root.replaceChildren();
@@ -57,6 +67,6 @@ globalThis.YoshiLessonSeasons=(()=>{
    root.append(section);
   }
  }
- return Object.freeze({groups,label,render});
+ return Object.freeze({groups,label,partsInSeason,render});
 })();
 if(typeof module==='object')module.exports=globalThis.YoshiLessonSeasons;

@@ -68,7 +68,8 @@ with sync_playwright() as p:
             expect(units.locator('h3').first).to_have_text('SEASON 01')
             if mode in ('pickText', 'pickTyping', 'pickTextReorder'):
                 expect(units.locator('h3').last).to_have_text('未分類')
-            units.get_by_text('Lesson 8', exact=True).click()
+            season_two = units.locator('section').filter(has=page.get_by_role('heading', name='SEASON 02', exact=True))
+            season_two.get_by_text('Lesson 8', exact=True).click()
             expect(page.locator('#partList button').first).to_be_visible()
         for mode, destination in (
             ('pickText', '#practice'), ('pickTyping', '#practice'),

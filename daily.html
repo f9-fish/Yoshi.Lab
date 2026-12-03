@@ -241,7 +241,7 @@ html body:not(.unused-yoshilab-selector) {
   <button type="button" id="dailyExitStay" class="daily-exit-stay">チャレンジを続ける</button>
   <button type="button" id="dailyExitLeave" class="daily-exit-leave">終了して移動する</button>
  </div>
-</div><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./lesson-seasons.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=question-favorites-1"></script>
+</div><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./lesson-seasons.js"></script><script src="./studio-practice.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=question-favorites-1"></script>
 <script>
 
 const $=id=>document.getElementById(id);
@@ -363,7 +363,7 @@ const normalize=s=>String(s||'').toLowerCase().replace(/[’‘]/g,"'").replace(
 async function json(name){const r=await fetch('./'+name,{cache:'no-store'});if(!r.ok)throw Error(name+' HTTP '+r.status);return r.json()}
 async function load(){
  try{
-  const sources=await Promise.allSettled(['vocabulary.json','ronpyo_vocab.json','lessons.json','ronpyo_text.json'].map(json));
+  const sources=await Promise.allSettled([...['vocabulary.json','ronpyo_vocab.json','lessons.json','ronpyo_text.json'].map(json),YoshiStudioPractice.load()]);
   loadedData=sources;applySubjectData();
  }catch(e){$('status').textContent='問題データを読み込めませんでした：'+e.message}
 }
@@ -374,19 +374,20 @@ function applySubjectData(){
   const subject=selectedSubject==='ec'?'英C':'論表';
   const wordMap=new Map(),sentenceMap=new Map();
   for(let i=0;i<sources.length;i++){
-   if((selectedSubject==='ec'&&i%2!==0)||(selectedSubject==='rp'&&i%2!==1))continue;
+   if(i<4&&((selectedSubject==='ec'&&i%2!==0)||(selectedSubject==='rp'&&i%2!==1)))continue;
    if(sources[i].status!=='fulfilled')continue;
    const groups=sources[i].value;
    if(!Array.isArray(groups))continue;
-   const seasonLessons=new Set(YoshiLessonSeasons.groups(subject,groups.map(group=>String(group?.id??'')))
-    .find(group=>group.season===2)?.ids||[]);
    for(const group of groups){
-    if(group?.subject!==subject||!seasonLessons.has(String(group.id)))continue;
+    if(group?.subject!==subject||!YoshiLessonSeasons.partsInSeason(subject,2,group.id,group.name))continue;
     const sourceGroup=String(group.id);
-    if(i<2){
+    if(i<2||i===4){
      for(const w of group.words||[]){
       const word=String(w.word||'').trim(),meaning=String(w.meaning||'').trim();
-      if(word&&meaning&&YoshiAnswers.lines(word).length&&YoshiAnswers.lines(word).every(v=>/^[a-zA-Z][a-zA-Z\s'-]*$/.test(v)))wordMap.set(normalize(YoshiAnswers.primary(word)),{word,meaning,sourceGroup});
+      if(word&&meaning&&YoshiAnswers.lines(word).length&&YoshiAnswers.lines(word).every(v=>/^[a-zA-Z][a-zA-Z\s'-]*$/.test(v))){
+       const key=normalize(YoshiAnswers.primary(word));
+       if(!wordMap.has(key))wordMap.set(key,{word,meaning,sourceGroup});
+      }
      }
     }else{
      for(const card of group.cards||[]){
