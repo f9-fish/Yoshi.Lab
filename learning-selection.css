@@ -139,9 +139,19 @@ body.learning-selection:not(.welcome-active) #modePicker .mode-card-icon svg{dis
 /* On Logic, place the review card after the two text and two vocabulary cards. */
 #modePicker #pickTextReview{--mode-tone:#dfd2ff;--mode-surface:#453166f2;--mode-edge:#a78ed4}
 body.learning-selection:not(.welcome-active) #modePicker #pickTextReview[hidden]{display:none!important}
-@media(min-width:901px){
- body.learning-selection:not(.welcome-active) #modePicker .mode-grid:has(#pickTextReview:not([hidden])){grid-template-columns:repeat(5,minmax(0,1fr))}
+body.learning-selection:not(.welcome-active) #modePicker #pickTextReview:not([hidden]){
+ grid-column:1/-1;display:grid!important;
+ grid-template-columns:auto auto minmax(0,1fr) auto;
+ justify-items:start;column-gap:18px;height:auto;min-height:100px!important;
+ padding:16px clamp(14px,3vw,30px)!important;text-align:left;
 }
-@media(max-width:900px){
- body.learning-selection:not(.welcome-active) #modePicker #pickTextReview{grid-column:1/-1;justify-self:center;width:min(60%,20rem)}
+body.learning-selection:not(.welcome-active) #modePicker #pickTextReview .mode-card-desc{
+ justify-content:flex-start;text-align:left;min-height:0;
+}
+@media(max-width:540px){
+ body.learning-selection:not(.welcome-active) #modePicker #pickTextReview:not([hidden]){
+  grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:12px 16px!important;
+ }
+ #modePicker #pickTextReview .mode-card-icon{grid-row:1/4;align-self:center}
+ #modePicker #pickTextReview :is(.mode-card-name,.mode-card-desc,.mode-card-xp){grid-column:2}
 }

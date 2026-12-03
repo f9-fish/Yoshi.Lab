@@ -39,6 +39,11 @@ with sync_playwright() as p:
         expect(page.locator('#modePicker .mode-choice:visible')).to_have_count(5)
         review=page.get_by_role('button',name='テキスト問題復習',exact=False)
         expect(review).to_contain_text('+10 XP')
+        cards=page.locator('#modePicker .mode-choice:visible').evaluate_all(
+            "nodes=>nodes.map(node=>{const box=node.getBoundingClientRect();return {top:box.top,bottom:box.bottom,width:box.width,height:box.height}})")
+        assert cards[-1]['top']>=max(card['bottom'] for card in cards[:-1])
+        assert cards[-1]['width']>2*cards[-1]['height']
+        assert cards[-1]['width']>max(card['width'] for card in cards[:-1])
         assert review.evaluate("el => getComputedStyle(el).transform.split(',')[2].trim() !== '0'")
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         review.click()
