@@ -31,7 +31,6 @@
   return [...slots.values()];
  }
  // Legacy cards contain English answers in parentheses and Japanese prompts.
- // Collapse adjacent blanks so alternate phrasings can have different word counts.
  function integrate(published,legacy){
   const slots=new Map(),aliases=new Map(),unclassified=[];
   for(const group of legacy){
@@ -45,19 +44,23 @@
    for(const [english,japanese] of group.cards||[]){
     const variants=english.replace(/[\u200B\uFEFF]/g,'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
     const instruction=japanese.replace(/[()（）\u200B\uFEFF]/g,'').trim();
-    const targets=/\([^()]+\)(?:\s+\([^()]+\))*/g;
-    const templates=variants.map(x=>x.replace(targets,'( )'));
-    const hasBlanks=templates.map(x=>format.blankCount(x)>0);
-    const uniform=templates.every(x=>format.normalize(x)===format.normalize(templates[0]));
-    if(!variants.length||!instruction||hasBlanks.some(Boolean)&&(!uniform||!hasBlanks.every(Boolean))){
-     unclassified.push(group.id);continue;
+    const targets=/\(([^()]+)\)|（([^（）]+)）/g;
+    if(!variants.length||!instruction){unclassified.push(group.id);continue;}
+    const forms=new Map();
+    for(const line of variants){
+     const answers=[...line.matchAll(targets)].map(match=>match[1]??match[2]);
+     if(!answers.length)continue;
+     const template=line.replace(targets,'( )');
+     const key=format.normalize(template),form=forms.get(key)||{template,answers:[]};
+     form.answers.push(answers);forms.set(key,form);
     }
-    const type=hasBlanks[0]?'cloze':'composition';
-    const answer=type==='cloze'?variants.map(line=>[...line.matchAll(targets)].map(match=>
-      [...match[0].matchAll(/\(([^()]+)\)/g)].map(m=>m[1]).join(' ')).join(' / ')).join('\n'):variants.join('\n');
-    const question=type==='cloze'?templates[0]+'\n'+instruction:instruction;
+    if(forms.size&&variants.some(line=>![...line.matchAll(targets)].length)){unclassified.push(group.id);continue;}
+    const type=forms.size?'cloze':'composition';
+    const legacyForms=[...forms.values()];
+    const answer=type==='cloze'?legacyForms.flatMap(form=>form.answers.map(row=>row.join(' / '))).join('\n'):variants.join('\n');
+    const question=type==='cloze'?legacyForms[0].template+'\n'+instruction:instruction;
     const rows=slot.questions[type]??=[];
-    rows.push({question,answer,translation:instruction});
+    rows.push({question,answer,translation:instruction,...(forms.size?{legacyForms}: {})});
    }
   }
   for(const group of published){
@@ -90,12 +93,30 @@
   return mixed;
  }
  function prompt(q,type){
-  return type==='cloze'&&!format.blankCount(q.question)?q.question.replace(/\([^()]+\)/g,'（　　）'):q.question;
+  const spaced='（　　　）';
+  if(type==='cloze'&&!format.blankCount(q.question))return q.question.replace(/\([^()]+\)/g,spaced);
+  return q.question.replace(format.blanks,spaced);
  }
  function model(q,type){
   return type==='cloze'&&!format.blankCount(q.question)?q.question.replace(/\(([^()]*)\)/g,'$1')+'\n'+q.answer:q.answer;
  }
-function showInputs(q,type,{root,feedback,isShown,reveal}){
+function showInputs(q,type,{root,feedback,promptElement,isShown,reveal}){
+ if(q.legacyForms?.length>1&&promptElement){
+  const label=document.createElement('label');label.textContent='空欄の形式';
+  const select=document.createElement('select');
+  const inputs=document.createElement('div');inputs.className='ronpyo-variant-inputs';
+  q.legacyForms.forEach((form,index)=>select.add(new Option('形式 '+(index+1)+'（'+format.blankCount(form.template)+'空欄）',String(index))));
+  label.append(select);root.append(label,inputs);
+  const render=()=>{
+   const form=q.legacyForms[Number(select.value)];
+   const variant={...q,question:form.template+'\n'+q.translation,legacyForms:[form]};
+   promptElement.textContent=prompt(variant,type);
+   inputs.replaceChildren();
+   showInputs(variant,type,{root:inputs,feedback,isShown,reveal:result=>{select.disabled=true;reveal(result);}});
+  };
+  select.onchange=render;render();
+  return;
+ }
  const placeholders=format.blankCount(q.question);
  const legacy=type==='cloze'&&!placeholders?[...q.question.matchAll(/\(([^()]+)\)/g)].map(match=>match[1]):[];
  const count=placeholders||legacy.length,group=type==='reorder'?format.reorder(q.question):null;
@@ -118,6 +139,8 @@ function showInputs(q,type,{root,feedback,isShown,reveal}){
   for(let i=0;i<(count||1);i++){
    const label=document.createElement('label');label.textContent=count?'空欄 '+(i+1):'自分の英文';
    const input=document.createElement(count?'input':'textarea');input.lang='en';input.autocomplete='off';
+   input.className=selfCheck?'ronpyo-composition-input':'ronpyo-short-input';
+   if(selfCheck&&!count)input.rows=4;
    label.append(input);root.append(label);fields.push(input);
   }
  }
@@ -127,7 +150,7 @@ function showInputs(q,type,{root,feedback,isShown,reveal}){
  submit.onclick=()=>{
   if(isShown()||(!group&&fields.some(field=>!field.value.trim())))return;
   const entered=group?[group.before+chosen.join(' ')+group.after]:fields.map(field=>field.value);
-  const candidates=legacy.length?[legacy]:q.answer.split(/\r?\n/).map(line=>count?format.answers(line):[line]);
+  const candidates=q.legacyForms?.[0]?.answers||(legacy.length?[legacy]:q.answer.split(/\r?\n/).map(line=>count?format.answers(line):[line]));
   const match=candidates.some(expected=>{
    return expected.length===entered.length&&expected.every((value,i)=>format.normalize(value)===format.normalize(entered[i]));
   });

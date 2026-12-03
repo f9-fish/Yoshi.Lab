@@ -81,8 +81,18 @@ test('the existing Logic text catalog keeps IDs, and alternate blank groupings s
   const slot=converted.groups.find(g=>g.id===group.id&&g.name===group.name);
   assert.equal(Object.values(slot.questions).flat().length,group.cards.length);
  }
- const alternate=converted.groups.flatMap(g=>g.questions.cloze||[]).find(q=>q.question.includes('Tom ( ) the window'));
- assert.match(alternate.answer,/denied having broken\ndenied breaking/);
+ const alternate=converted.groups.flatMap(g=>g.questions.cloze||[]).find(q=>q.question.includes('Tom ( ) ( ) ( ) the window'));
+ assert.deepEqual(JSON.parse(JSON.stringify(alternate.legacyForms.map(form=>form.answers))),[[['denied','having','broken']],[['denied','breaking']]]);
+ const real=converted.groups.flatMap(g=>g.questions.cloze||[]).find(q=>q.question.includes('plastic ( ) ( ) ( )'));
+ assert.equal(api.prompt(real,'cloze').split('（　　　）').length-1,4);
+ assert.deepEqual(JSON.parse(JSON.stringify(real.legacyForms[0].answers)),[['Reducing','waste','is','necessary']]);
+ for(const slot of converted.groups)for(const q of slot.questions.cloze||[]){
+  for(const form of q.legacyForms)for(const row of form.answers){
+   assert.equal(ctx.YoshiRonpyoFormat.blankCount(form.template),row.length);
+  }
+ }
+ const [grouped]=api.integrate([],[{subject:'論表',id:'8',name:'1',cards:[['We (went)(out) （in spite of） the rain.','雨にもかかわらず外出した。']]}]).groups;
+ assert.deepEqual(JSON.parse(JSON.stringify(grouped.questions.cloze[0].legacyForms[0].answers)),[['went','out','in spite of']]);
  const known=converted.groups.find(g=>g.id.startsWith('12 '));
  const sameSlot={...published,subject:'論表',id:'12',questions:{composition:[known.questions.composition[0]]}};
  const merged=api.integrate(api.groups([sameSlot,{...sameSlot,name:'2',publishedAt:null}]),legacy);
