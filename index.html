@@ -1196,14 +1196,30 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
  #subjects+.quest-rewards{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 }
 #ronpyoPractice {border-color:#8570bb}
-#ronpyoInput, .ronpyo-variant-inputs {display:grid;min-width:0;gap:12px;margin:12px 0}
-#ronpyoInput label {display:grid;gap:6px}
-#ronpyoInput :is(input,textarea) {width:100%;border-radius:8px;color:inherit;background:#101f3c;border:1px solid #a299d6;padding:9px;font:inherit}
-#ronpyoInput .ronpyo-short-input{width:min(100%,24ch);min-height:44px}
-#ronpyoInput .ronpyo-composition-input{width:100%;min-height:48px}
-#ronpyoInput textarea.ronpyo-composition-input{min-height:110px;resize:vertical}
-#ronpyoInput .choices {display:flex;flex-wrap:wrap;gap:8px}
-#ronpyoPractice :is(.prompt,.answer) {white-space:pre-wrap;overflow-wrap:anywhere}
+#ronpyoPractice .ronpyo-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}
+#ronpyoPractice .ronpyo-head h2{margin:0;font-size:clamp(17px,2.3vw,22px)}
+#ronpyoPractice .ronpyo-xp{margin:8px 0 12px;font-size:12px}
+#ronpyoQuestion.card{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;align-items:stretch;justify-content:stretch;justify-items:stretch;gap:12px;min-height:0;padding:clamp(14px,2.4vw,24px);text-align:left}
+#ronpyoQuestion .ronpyo-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+#ronpyoQuestion .ronpyo-meta p,#ronpyoQuestion #ronpyoPrompt,#ronpyoQuestion #ronpyoFeedback{margin:0}
+#ronpyoQuestion #ronpyoPrompt{min-height:0;padding:0;font-size:clamp(18px,2.5vw,28px);font-weight:700;line-height:1.48;white-space:pre-line;word-break:normal;overflow-wrap:anywhere;text-align:left}
+#ronpyoQuestion .ronpyo-blank{display:inline-block;font-size:.78em;letter-spacing:-.19em;padding-right:.12em;white-space:nowrap;color:#d8ceff}
+#ronpyoQuestion .ronpyo-instruction{display:block;margin-top:5px;color:#c9d5ee;font-size:.66em;font-weight:500;line-height:1.5}
+#ronpyoInput,#ronpyoInput .ronpyo-variant-inputs{display:grid;min-width:0;gap:8px}
+#ronpyoInput label{display:grid;min-width:0;gap:4px;font-size:13px}
+#ronpyoInput :is(input,textarea){box-sizing:border-box;width:100%;min-width:0;max-width:none;border-radius:8px;color:inherit;background:#101f3c;border:1px solid #a299d6;padding:8px 10px;font:inherit;font-size:16px}
+#ronpyoInput .ronpyo-blank-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;max-width:50rem}
+#ronpyoInput .ronpyo-single-field{width:min(100%,24ch)}
+#ronpyoInput .ronpyo-short-input{min-height:44px}
+#ronpyoInput .ronpyo-composition-input{width:100%;min-height:44px}
+#ronpyoInput textarea.ronpyo-composition-input{min-height:86px;resize:vertical}
+#ronpyoInput .choices,#ronpyoQuestion .ronpyo-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#ronpyoQuestion .ronpyo-actions button{min-height:44px}
+#ronpyoQuestion #ronpyoFeedback:empty{display:none}
+#ronpyoModel{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:600px){
+ #ronpyoInput .ronpyo-blank-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 </style><link rel="stylesheet" href="./home-neon.css?v=8"><link rel="stylesheet" href="./learning-selection.css?v=171"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=3"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
   <div class="welcome-hero"><a class="welcome-hero-link welcome-hero-link-mypage" href="mypage.html" aria-label="MY PAGE"></a><a class="welcome-hero-link welcome-hero-link-home" href="./" aria-label="HOME"></a><div class="welcome-crown" aria-hidden="true">♕</div><div class="welcome-logo">Yoshi<span>.Lab</span></div><div class="welcome-tagline">YOUR ENGLISH<br>PRACTICE SPACE</div><div class="welcome-motto">LEARN × LEVEL UP</div><div class="welcome-line"></div></div>
   <section aria-label="使い方"><h2 class="welcome-how">🎮 HOW TO USE <span>学び方を選ぼう！</span></h2><div class="welcome-steps">
@@ -1277,17 +1293,15 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <section class="panel hidden" id="vocabPractice"><button class="outline back" id="vocabBack">← 学習モードに戻る</button><h2 id="vocabHeading">英単語チャレンジ</h2><aside class="repeat-xp-notice" aria-label="XP獲得ルール"><div class="practice-attempt-count" aria-live="polite"><span>今回の挑戦</span><b>確認中…</b></div><strong>⚡ XP獲得ルール</strong><p>同じ問題セットの<strong style="display:inline;color:inherit;font-size:inherit">1〜4回目</strong>はこれまでどおりXP獲得。</p><p class="repeat-xp-emphasis">5回目以降は、全問題を最後まで解答するとXP獲得！</p><small>途中終了でも学習記録は残りますが、XPは加算されません。※デイリーチャレンジは対象外</small></aside><div class="controls"><label id="vocabSourceField" class="hidden">問題セット <select id="vocabSource"><option value="regular">教科書の問題</option><option value="studio">追加問題（XPなし）</option></select></label><select id="vocabType" class="hidden" aria-label="問題形式"><option value="choice">意味を選ぶ（4択）</option><option value="typing">英単語を入力する</option></select><button class="primary" id="vocabStart">▶ ゲームスタート！</button></div><div id="vocabGame" class="hidden"><div style="margin-top:15px;text-align:right"><span class="streak-chip" id="vocabStreakChip">🔥 0 STREAK</span></div><div class="statrow" style="margin-top:18px"><div class="stat"><strong id="vocabProgress">0 / 0</strong><span>進行状況</span></div><div class="stat"><strong id="vocabScore">0</strong><span>正解数</span></div><div class="stat"><strong id="vocabStreak">0</strong><span>連続正解</span></div><div class="stat"><strong id="vocabPoints">0</strong><span>ポイント</span></div></div><div class="card" style="margin-top:16px;min-height:180px"><div class="hint" id="vocabPrompt">英単語の意味は？</div><div class="question-hint-row"><div class="vocab-word-wrap"><button type="button" id="vocabReadingToggle" class="vocab-reading-toggle hidden">🔊 読み方表示</button><div id="vocabReadingText" class="vocab-reading-text hidden" aria-live="polite"></div><div class="vocab-word" id="vocabWord"></div></div><div class="hint-button-stack"><button type="button" class="question-hint-button" id="vocabInitialHint">💡 ヒント</button><small class="hint-button-caption" id="vocabHintCaption">選択肢を2つにする</small></div></div><div id="vocabInitialText" class="question-hint-output" aria-live="polite"></div></div><div class="space"></div><div id="vocabOptions" class="vocab-options"></div><div id="vocabInputArea" class="hidden"><input id="vocabInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英単語を入力" style="width:100%"><button id="vocabSubmit" class="primary" style="width:100%;margin-top:10px">回答する</button></div><div class="vocab-feedback" id="vocabFeedback" aria-live="polite"></div><div id="vocabPronunciation" class="hidden" style="margin:12px 0;padding:12px;background:#253E6D;border:1px solid #45659B;border-radius:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong id="vocabPronunciationWord" style="font-size:21px;color:#FFE066;overflow-wrap:anywhere;flex:1"></strong><button type="button" id="vocabSpeak" class="primary" aria-label="英単語の発音を聞き直す">🔊 もう一度聞く</button><button type="button" id="vocabSpeechSpeed" aria-label="発音速度を切り替える">通常速度</button></div><p class="muted" id="vocabHint"></p><button class="practice-next primary hidden" id="vocabNext" style="width:100%">次の問題へ →</button></div></section>
 <section class="panel hidden" id="lessonNav"><button class="outline back" id="toUnits">← Part選択に戻る</button><h2 id="selectedLesson"></h2></section>
 <section class="panel hidden" id="ronpyoPractice">
- <button type="button" class="outline" id="ronpyoBack">← Part選択に戻る</button>
- <h2 id="ronpyoHeading"></h2>
- <p class="muted">正解1問につき10 XP。5回目以降は全問に解答するとXPの対象になります。</p>
+ <div class="ronpyo-head"><button type="button" class="outline" id="ronpyoBack">← Part選択に戻る</button><h2 id="ronpyoHeading"></h2></div>
+ <p class="muted ronpyo-xp">正解1問につき10 XP。5回目以降は全問に解答するとXPの対象になります。</p>
  <div class="card hidden" id="ronpyoQuestion">
-  <p class="hint" id="ronpyoProgress"></p>
-  <p class="hint" id="ronpyoQuestionType"></p>
+  <div class="ronpyo-meta"><p class="hint" id="ronpyoQuestionType"></p><p class="hint" id="ronpyoProgress"></p></div>
   <p class="prompt" id="ronpyoPrompt"></p>
   <div id="ronpyoInput"></div>
+  <div class="ronpyo-actions"><span id="ronpyoSubmit"></span><button type="button" class="outline" id="ronpyoReveal">答え・解説を見る</button></div>
   <p id="ronpyoFeedback" role="status"></p>
   <div id="ronpyoModel" class="answer hidden"></div>
-  <button type="button" class="outline" id="ronpyoReveal">答え・解説を見る</button>
   <button type="button" class="primary practice-next hidden" id="ronpyoNext">次の問題へ →</button>
  </div>
  <p id="ronpyoStatus" role="status"></p>
@@ -1300,7 +1314,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <section class="panel"><h2>🏆 スコアボード</h2><div class="grid2"><div class="stat"><strong id="scoreA">0 / 0</strong><span>生徒A（正解 / 回答）</span></div><div class="stat"><strong id="scoreB">0 / 0</strong><span>生徒B（正解 / 回答）</span></div></div><div class="space"></div><button class="outline" id="export">結果をCSV保存</button></section>
 <section class="panel hidden"><details id="editor"><summary>✏️ 先生用：熟語リストを編集する</summary><div><p class="muted">1行に「英語 | 日本語」を入力。タブ区切りもOK。保存した内容はこの端末のブラウザに記憶されます。生徒の端末へ共有する場合は、下の「共有用HTMLを保存」を使ってください。</p><textarea id="terms" spellcheck="false"></textarea><div class="space"></div><div class="controls"><button class="primary" id="save">この端末に保存</button><button id="restore">初期リストに戻す</button><button id="share">共有用HTMLを保存</button></div><p id="editMessage" class="notice"></p></div></details></section></div><div class="footer">Yoshi<span class="brand-accent">.Lab</span></div></div>
 <div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire" id="streakFire">🔥</div><div class="streak-count"><b id="streakNumber">5</b> <span>STREAK!</span></div><div class="streak-praise" id="streakPraise">AWESOME!</div></div></div>
-<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=independent-blanks"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=ronpyo-xp-169" id="homeAccountModule"></script>
+<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=compact"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=ronpyo-xp-169" id="homeAccountModule"></script>
 <script>
 const $=id=>document.getElementById(id);
 let accountAttached=false;
@@ -1955,6 +1969,7 @@ function openLogicPart(name){
  $('ronpyoHeading').textContent=lessonLabel(group.id)+' / '+partLabel(group.name);
  $('ronpyoStatus').textContent='';
  showLogicQuestion();
+ $('ronpyoPractice').scrollIntoView({block:'start',behavior:'instant'});
 }
 function finishLogicSession(){
  const session=logicSession;logicSession=null;
@@ -1966,10 +1981,10 @@ function showLogicQuestion(){
  logicShown=false;
  $('ronpyoProgress').textContent=(logicIndex+1)+' / '+logicQueue.length+' 問';
  $('ronpyoQuestionType').textContent=YoshiRonpyoPractice.labels[type];
- $('ronpyoPrompt').textContent=YoshiRonpyoPractice.prompt(q,type);
+ YoshiRonpyoPractice.renderPrompt($('ronpyoPrompt'),q,type);
  $('ronpyoInput').replaceChildren();$('ronpyoFeedback').textContent='';
  show('ronpyoQuestion',true);show('ronpyoModel',false);show('ronpyoNext',false);show('ronpyoReveal',true);
- YoshiRonpyoPractice.showInputs(q,type,{root:$('ronpyoInput'),feedback:$('ronpyoFeedback'),promptElement:$('ronpyoPrompt'),isShown:()=>logicShown,reveal:revealLogicQuestion});
+ YoshiRonpyoPractice.showInputs(q,type,{root:$('ronpyoInput'),feedback:$('ronpyoFeedback'),promptElement:$('ronpyoPrompt'),submitMount:$('ronpyoSubmit'),isShown:()=>logicShown,reveal:revealLogicQuestion});
 }
 function revealLogicQuestion(result){
  if(logicShown)return;
@@ -1983,14 +1998,20 @@ function revealLogicQuestion(result){
  for(const field of $('ronpyoInput').querySelectorAll('input,textarea,button,select'))field.disabled=true;
  $('ronpyoModel').textContent='答え・解答例：'+YoshiRonpyoPractice.model(q,type)+'\n解説：'+q.translation;
  $('ronpyoNext').textContent=logicIndex+1===logicQueue.length?'練習を終える':'次の問題へ →';
- show('ronpyoModel',true);show('ronpyoNext',true);show('ronpyoReveal',false);
+ show('ronpyoModel',true);show('ronpyoNext',true);show('ronpyoReveal',false);$('ronpyoSubmit').replaceChildren();
 }
 $('pickTextReview').onclick=()=>chooseStudyMode(logicReviewMode,false);
 $('ronpyoBack').onclick=()=>chooseLesson(selectedLessonId);
 $('ronpyoReveal').onclick=revealLogicQuestion;
 $('ronpyoNext').onclick=()=>{
  if(!logicShown||!logicSession)return;
- if(++logicIndex<logicQueue.length){showLogicQuestion();return;}
+ if(++logicIndex<logicQueue.length){
+  showLogicQuestion();
+  const card=$('ronpyoQuestion');
+  const top=card.getBoundingClientRect().top;
+  if(top<0||top>=window.innerHeight)card.scrollIntoView({block:'start',behavior:'instant'});
+  return;
+ }
  finishLogicSession();
  show('ronpyoQuestion',false);show('ronpyoNext',false);$('ronpyoStatus').textContent='練習完了！';
 };
