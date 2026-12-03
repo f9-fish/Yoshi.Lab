@@ -43,7 +43,7 @@ const api={get user(){return current},get authReady(){return authReady},subscrib
  const row={...entry,createdAt:Date.now(),source:'solo'};
  if(sessionId===undefined){await set(push(ref(db,'learningRecords/'+u.uid)),row);return row;}
  const isRonpyo=row.subject==='論表'&&row.mode==='text'&&row.xpMode==='textTyping';
- const isTextReorder=row.subject==='英C'&&row.mode==='text'&&row.xpMode==='textReorder'&&row.xpPolicyV2===true&&row.repeatPolicyV1===true;
+ const isTextReorder=row.subject==='英C'&&row.mode==='text'&&row.xpMode==='textReorder'&&row.xpPolicyV2===true&&typeof row.completedSet==='boolean';
  if(current?.uid!==u.uid||typeof sessionId!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(sessionId)||(!isRonpyo&&!isTextReorder)||
     !Number.isInteger(row.total)||row.total<1||!Number.isInteger(row.right)||row.right<0||row.right>row.total)
   throw Error('学習セットの保存内容を確認してください');
