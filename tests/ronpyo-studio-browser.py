@@ -10,7 +10,7 @@ def item(question,answer):
     return dict(question=question,answer=answer,translation='説明')
 group=dict(subject='論表',id='8',name='2',publishedAt='2026-12-02T00:00:00Z',questions={
     'wordForm':[item('The movie was ( ), but I was ( ). [excite, disappoint]','exciting / disappointed')],
-    'cloze':[item('Please ( ) your seat.','take')],
+    'cloze':[item('We ( ) ( ) ( ) ( ) the park every weekend.','are / proud / of / cleaning')],
     'reorder':[item('This notebook (paper, is, recycled, made of).','This notebook is made of recycled paper.')],
     'composition':[item('Bags ( ) are generally expensive.','made in Italy'),item('アオイは雨の中走り続けた。','Aoi kept running in the rain.')],
 })
@@ -53,8 +53,19 @@ with sync_playwright() as p:
         expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('穴埋め')
-        page.get_by_label('空欄 1').fill('take')
-        page.get_by_role('button',name='答え合わせ').click()
+        assert '（　　　）（　　　）（　　　）（　　　）' in page.locator('#ronpyoPrompt').inner_text()
+        boxes=[page.get_by_label(f'空欄 {i}').bounding_box() for i in range(1,5)]
+        assert len({box['y'] for box in boxes})==(2 if width==390 else 1)
+        assert page.locator('#ronpyoQuestion').bounding_box()['height']<400
+        if width==1366:
+            prompt=page.locator('#ronpyoPrompt')
+            assert prompt.bounding_box()['height']<=30*1.48+2
+        page.locator('#ronpyoQuestion').screenshot(path=f'/tmp/yoshilab-compact-blanks-{width}.png')
+        for i,answer in enumerate(['are','proud','of','cleaning'],1):
+            page.get_by_label(f'空欄 {i}').fill(answer)
+        page.get_by_label('空欄 1').press('Enter')
+        expect(page.get_by_label('空欄 2')).to_be_focused()
+        page.get_by_label('空欄 4').press('Enter')
         expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')
         page.locator('#ronpyoNext').click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('並べ替え')
@@ -69,7 +80,10 @@ with sync_playwright() as p:
         page.get_by_role('button',name='解答例で確認する').click()
         expect(page.locator('#ronpyoFeedback')).to_contain_text('自己確認')
         page.locator('#ronpyoNext').click()
-        assert page.get_by_label('自分の英文').bounding_box()['height']>=110
+        writing=page.get_by_label('自分の英文').bounding_box()
+        assert writing['width']>=page.locator('#ronpyoQuestion').bounding_box()['width']*.85
+        assert writing['height']>=86
+        page.locator('#ronpyoQuestion').screenshot(path=f'/tmp/yoshilab-compact-writing-{width}.png')
         page.get_by_label('自分の英文').fill('Aoi kept running in the rain.')
         page.get_by_role('button',name='解答例で確認する').click()
         expect(page.locator('#ronpyoFeedback')).to_have_text('正解！')

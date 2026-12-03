@@ -94,13 +94,33 @@
  }
  function prompt(q,type){
   const spaced='（　　　）';
-  if(type==='cloze'&&!format.blankCount(q.question))return q.question.replace(/\([^()]+\)/g,spaced);
-  return q.question.replace(format.blanks,spaced);
+  const displayed=type==='cloze'&&!format.blankCount(q.question)?
+   q.question.replace(/\([^()]+\)/g,spaced):q.question.replace(format.blanks,spaced);
+  return displayed.split(/\r?\n/).map(line=>line.trim().replace(/[ \t]+/g,' ').replace(/（　　　）[ \t]+(?=（　　　）)/g,spaced)).join('\n');
+ }
+ function renderPrompt(element,q,type){
+  let text=prompt(q,type),instruction='';
+  if(q.legacyForms?.length){
+   const [english,...lines]=text.split('\n');
+   text=english;instruction=lines.join('\n');
+  }
+  element.replaceChildren();
+  for(const [i,part] of text.split('（　　　）').entries()){
+   if(i){
+    const blank=document.createElement('span');blank.className='ronpyo-blank';blank.textContent='（　　　）';
+    element.append(blank);
+   }
+   element.append(document.createTextNode(part));
+  }
+  if(instruction){
+   const help=document.createElement('span');help.className='ronpyo-instruction';help.textContent=instruction;
+   element.append(help);
+  }
  }
  function model(q,type){
   return type==='cloze'&&!format.blankCount(q.question)?q.question.replace(/\(([^()]*)\)/g,'$1')+'\n'+q.answer:q.answer;
  }
-function showInputs(q,type,{root,feedback,promptElement,isShown,reveal}){
+function showInputs(q,type,{root,feedback,promptElement,submitMount=root,isShown,reveal}){
  if(q.legacyForms?.length>1&&promptElement){
   const label=document.createElement('label');label.textContent='空欄の形式';
   const select=document.createElement('select');
@@ -110,9 +130,9 @@ function showInputs(q,type,{root,feedback,promptElement,isShown,reveal}){
   const render=()=>{
    const form=q.legacyForms[Number(select.value)];
    const variant={...q,question:form.template+'\n'+q.translation,legacyForms:[form]};
-   promptElement.textContent=prompt(variant,type);
+   renderPrompt(promptElement,variant,type);
    inputs.replaceChildren();
-   showInputs(variant,type,{root:inputs,feedback,isShown,reveal:result=>{select.disabled=true;reveal(result);}});
+   showInputs(variant,type,{root:inputs,feedback,submitMount,isShown,reveal:result=>{select.disabled=true;reveal(result);}});
   };
   select.onchange=render;render();
   return;
@@ -136,12 +156,15 @@ function showInputs(q,type,{root,feedback,promptElement,isShown,reveal}){
   reset.onclick=()=>{if(isShown())return;chosen.length=0;for(const button of available.children)button.disabled=false;update();submit.disabled=true;};
   root.append(available,ordered,reset);update();
  }else{
+  const fieldGrid=document.createElement('div');
+  fieldGrid.className=selfCheck?'ronpyo-writing-fields':count>1?'ronpyo-blank-fields':'ronpyo-single-field';
+  root.append(fieldGrid);
   for(let i=0;i<(count||1);i++){
    const label=document.createElement('label');label.textContent=count?'空欄 '+(i+1):'自分の英文';
    const input=document.createElement(count?'input':'textarea');input.lang='en';input.autocomplete='off';
    input.className=selfCheck?'ronpyo-composition-input':'ronpyo-short-input';
    if(selfCheck&&!count)input.rows=4;
-   label.append(input);root.append(label);fields.push(input);
+   label.append(input);fieldGrid.append(label);fields.push(input);
   }
  }
  const submit=document.createElement('button');submit.type='button';submit.className='primary';
@@ -157,9 +180,20 @@ function showInputs(q,type,{root,feedback,promptElement,isShown,reveal}){
   feedback.textContent=match?'正解！':selfCheck?'解答例と比べて自己確認しよう。別の表現でも正解の場合があります。':'解答と解説を確認しよう。';
   feedback.className='feedback '+(match?'good':selfCheck?'':'error');
   for(const field of root.querySelectorAll('input,textarea,button'))field.disabled=true;
+  submit.disabled=true;
   reveal({correct:match});
  };
- root.append(submit);
+ for(const [i,field] of fields.entries()){
+  if(field.tagName==='TEXTAREA')continue;
+  field.addEventListener('keydown',event=>{
+   if(event.key!=='Enter'||event.isComposing||isShown())return;
+   event.preventDefault();
+   if(fields[i+1])fields[i+1].focus();
+   else submit.click();
+  });
+ }
+ if(submitMount===root)root.append(submit);
+ else submitMount.replaceChildren(submit);
 }
- root.YoshiRonpyoPractice={groups,integrate,mixedQuestions,labels,valid,prompt,model,showInputs};
+ root.YoshiRonpyoPractice={groups,integrate,mixedQuestions,labels,valid,prompt,renderPrompt,model,showInputs};
 })(window);
