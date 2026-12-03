@@ -113,7 +113,7 @@
  }
  function compositionWordCounts(q,index){
   return [...new Set(q.answer.split(/\r?\n/).map(line=>{
-   const answer=format.answers(line)[index]||'';
+   const answer=index===undefined?line:format.answers(line)[index]||'';
    return (answer.match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu)||[]).length;
   }).filter(Boolean))].sort((a,b)=>a-b);
  }
@@ -148,6 +148,15 @@
     element.append(blank);
    }
    element.append(document.createTextNode(part));
+  }
+  if(type==='composition'&&!format.blankCount(q.question)){
+   const counts=compositionWordCounts(q);
+   if(counts.length){
+    const hint=document.createElement('small');
+    hint.className='ronpyo-composition-count';
+    hint.textContent=counts.join('・')+'語';
+    element.append(hint);
+   }
   }
   if(instruction){
    const help=document.createElement('span');help.className='ronpyo-instruction';help.textContent=instruction;
