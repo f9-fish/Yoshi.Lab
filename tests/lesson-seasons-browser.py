@@ -1,0 +1,116 @@
+"""Check compact Lesson selection and navigation without contacting production."""
+import json
+import mimetypes
+from pathlib import Path
+from urllib.parse import urlparse
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+FIREBASE = {
+    'firebase-app.js': 'export const initializeApp=()=>({});',
+    'firebase-auth.js': '''export const getAuth=()=>({currentUser:{uid:"mock",isAnonymous:true}}),
+        signInAnonymously=async()=>{}, onAuthStateChanged=()=>{}, inMemoryPersistence="memory",
+        browserSessionPersistence="session", setPersistence=async()=>{};''',
+    'firebase-database.js': '''export const getDatabase=()=>({}), ref=(_,path)=>path,
+        onValue=(_,fn)=>{fn({val:()=>0});return ()=>{};}, runTransaction=async()=>{}, set=async()=>{};''',
+}
+
+
+def route(request):
+    url = urlparse(request.request.url)
+    filename = url.path.rsplit('/', 1)[-1]
+    if url.hostname == 'www.gstatic.com' and filename in FIREBASE:
+        request.fulfill(body=FIREBASE[filename], content_type='text/javascript')
+    elif url.hostname != 'local.test':
+        request.abort()
+    elif url.path == '/account.js':
+        request.fulfill(body='''window.YoshiAccount={user:null,subscribe:()=>()=>{}};''',
+                        content_type='text/javascript')
+    elif url.path == '/lessons.json':
+        lessons = json.loads((ROOT / 'lessons.json').read_text())
+        lessons.append(dict(subject='英C', id='99 An unusually long lesson title for a narrow smartphone layout',
+                            name='1', cards=[['I (see) it.', '見えます。']]))
+        request.fulfill(json=lessons)
+    elif (path := ROOT / url.path.lstrip('/')).is_file():
+        request.fulfill(body=path.read_bytes(),
+                        content_type=mimetypes.guess_type(path)[0] or 'application/octet-stream')
+    else:
+        request.fulfill(status=404)
+
+
+def assert_layout(page, selector, width, minimum=None):
+    root = page.locator(selector)
+    expect(root.locator('.lesson-season-group').first).to_be_visible()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    for group in root.locator('.lesson-season-group').all():
+        heading = group.locator('h3').bounding_box()
+        buttons = group.locator('button').all()
+        assert heading['x'] + heading['width'] < buttons[0].bounding_box()['x']
+        assert all(button.bounding_box()['height'] >= (minimum or (44 if width == 390 else 40))
+                   for button in buttons)
+        assert buttons[0].evaluate("el=>getComputedStyle(el).transform!=='none'")
+    return root
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(executable_path='/usr/bin/chromium', args=['--no-sandbox'])
+    for width in (390, 1366):
+        page = browser.new_page(viewport={'width': width, 'height': 900})
+        page.set_default_timeout(8000)
+        page.route('**/*', route)
+        for mode in ('pickText', 'pickTyping', 'pickVocab', 'pickVocabTyping', 'pickTextReorder'):
+            page.goto('https://local.test/index.html?view=subjects&case='+mode)
+            page.evaluate("document.getElementById('welcomeCover')?.remove()")
+            page.locator('#subjects [data-subject="英C"]').click()
+            page.locator('#'+mode).click()
+            units = assert_layout(page, '#unitList', width)
+            expect(units.locator('h3').first).to_have_text('SEASON 01')
+            if mode in ('pickText', 'pickTyping', 'pickTextReorder'):
+                expect(units.locator('h3').last).to_have_text('未分類')
+            units.get_by_text('Lesson 8', exact=True).click()
+            expect(page.locator('#partList button').first).to_be_visible()
+        for mode, destination in (
+            ('pickText', '#practice'), ('pickTyping', '#practice'),
+            ('pickVocab', '#vocabPractice'), ('pickVocabTyping', '#vocabPractice'),
+        ):
+            page.goto('https://local.test/index.html?view=subjects&case=logic-'+mode)
+            page.evaluate("document.getElementById('welcomeCover')?.remove()")
+            page.locator('#subjects [data-subject="論表"]').click()
+            page.locator('#'+mode).click()
+            units = assert_layout(page, '#unitList', width)
+            expect(units.locator('h3').first).to_have_text('SEASON 01')
+            units.locator('button').first.click()
+            expect(page.locator(destination)).to_be_visible()
+
+        page.goto('https://local.test/index.html?view=subjects&case=logic-review')
+        page.evaluate("document.getElementById('welcomeCover')?.remove()")
+        page.locator('#subjects [data-subject="論表"]').click()
+        page.locator('#pickTextReview').click()
+        logic = assert_layout(page, '#unitList', width)
+        expect(logic.locator('h3')).to_have_text(['SEASON 01', 'SEASON 02'])
+        titles = logic.locator('section').first.locator('button').all_text_contents()
+        assert len(titles) == 6
+        assert all(title.startswith(f'Lesson {number} ') for title, number in zip(titles, range(12, 17)))
+        assert titles[-1].startswith('Extra Lesson 1 ')
+        logic.screenshot(path=f'/tmp/yoshi189-lessons-{width}.png')
+        logic.get_by_text('Lesson 17', exact=True).click()
+        expect(page.locator('#ronpyoOrder')).to_be_visible()
+
+        page.goto('https://local.test/writing.html')
+        page.locator('[data-writing-subject="英C"]').click()
+        writing = assert_layout(page, '#lessonList', width, 44)
+        expect(writing.locator('h3').first).to_have_text('SEASON 01')
+        writing.get_by_text('Lesson 7', exact=True).click()
+        expect(page.locator('#quizScreen')).to_be_visible()
+
+        page.goto('https://local.test/pair.html')
+        page.locator('#stepChoices button').filter(has_text='英C').click()
+        page.locator('#stepChoices button[data-kind="cloze"]').click()
+        pair = assert_layout(page, '#stepChoices', width, 52)
+        expect(pair.locator('h3').first).to_have_text('SEASON 01')
+        pair.get_by_text('Lesson 8', exact=True).click()
+        expect(page.locator('#stepTitle')).to_have_text('Partを選ぼう')
+        expect(page.locator('#stepChoices .lesson-season-group')).to_have_count(0)
+        print(f'PASS Lesson selection and navigation at {width}px', flush=True)
+        page.close()

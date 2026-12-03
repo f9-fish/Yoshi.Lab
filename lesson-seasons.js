@@ -1,0 +1,62 @@
+/* Textbook introduction seasons. This catalog is independent of ranking seasons. */
+globalThis.YoshiLessonSeasons=(()=>{
+ const catalog={
+  '英C':[
+   // Published during the 2026 autumn Season 1: 43e5141a (7), 7184114b (8).
+   {season:1,lessons:['7','8']},
+  ],
+  '論表':[
+   {season:1,lessons:['12','13','14','15','16','extra:1']},
+   {season:2,lessons:['17']},
+  ],
+ };
+ const compare=(a,b)=>a.localeCompare(b,'ja',{numeric:true,sensitivity:'base'});
+ function key(id){
+  const extra=id.match(/^extra\s+(?:lesson\s+)?(\d+)(?=\s|$)/i);
+  if(extra)return 'extra:'+Number(extra[1]);
+  const lesson=id.match(/^(?:lesson\s+)?(\d+)(?=\s|$)/i);
+  return lesson?String(Number(lesson[1])):id;
+ }
+ function label(id){
+  if(/^extra\s+\d/i.test(id))return id.replace(/^extra\s+/i,'Extra Lesson ');
+  return /^(?:extra|lesson)\b/i.test(id)?id:'Lesson '+id;
+ }
+ function groups(subject,ids){
+  const available=[...new Set(ids.filter(id=>typeof id==='string'&&id.trim()))].sort(compare);
+  const result=[];
+  const used=new Set();
+  for(const {season,lessons} of Object.hasOwn(catalog,subject)?catalog[subject]:[]){
+   const matched=lessons.flatMap(lesson=>available.filter(id=>key(id.trim())===lesson&&!used.has(id)));
+   matched.forEach(id=>used.add(id));
+   if(matched.length)result.push({season,ids:matched});
+  }
+  const unknown=available.filter(id=>!used.has(id));
+  if(unknown.length)result.push({season:null,ids:unknown});
+  return result;
+ }
+ function render(root,subject,ids,makeButton){
+  root.classList.add('lesson-season-list');
+  root.replaceChildren();
+  for(const {season,ids:items} of groups(subject,ids)){
+   const section=document.createElement('section');
+   section.className='lesson-season-group';
+   const heading=document.createElement('h3');
+   heading.className='lesson-season-heading';
+   if(season===null){
+    heading.textContent='未分類';
+   }else{
+    heading.append('SEASON ');
+    const number=document.createElement('strong');
+    number.textContent=String(season).padStart(2,'0');
+    heading.append(number);
+   }
+   const buttons=document.createElement('div');
+   buttons.className='lesson-season-buttons';
+   for(const id of items)makeButton(buttons,id,label(id.trim()));
+   section.append(heading,buttons);
+   root.append(section);
+  }
+ }
+ return Object.freeze({groups,label,render});
+})();
+if(typeof module==='object')module.exports=globalThis.YoshiLessonSeasons;
