@@ -98,6 +98,19 @@
    q.question.replace(/\([^()]+\)/g,spaced):q.question.replace(format.blanks,spaced);
   return displayed.split(/\r?\n/).map(line=>line.trim().replace(/[ \t]+/g,' ').replace(/（　　　）[ \t]+(?=（　　　）)/g,spaced)).join('\n');
  }
+ function splitPrompt(question){
+  const match=/^([\s\S]*?[。！？])\s*(?=(?:[A-Za-z]|[（(]))([\s\S]+)$/.exec(question);
+  return match&&/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u.test(match[1])?
+   {japanese:match[1].trim(),english:match[2].trim()}:{japanese:'',english:question};
+ }
+ function directions(type,q){
+  return {
+   wordForm:'与えられた語を適切な形に変えて、空欄に入れなさい。',
+   cloze:'空欄に入る英語を書きなさい。',
+   reorder:'語句を選んで、意味の通る英文に並べ替えなさい。',
+   composition:format.blankCount(q.question)?'日本語の意味に合うように、空欄に英語を書きなさい。':'日本語の意味に合う英文を書きなさい。',
+  }[type];
+ }
  function renderPrompt(element,q,type){
   let text=prompt(q,type),instruction='';
   if(q.legacyForms?.length){
@@ -105,6 +118,13 @@
    text=english;instruction=lines.join('\n');
   }
   element.replaceChildren();
+  if(!q.legacyForms?.length){
+   const {japanese,english}=splitPrompt(text);
+   if(japanese){
+    const line=document.createElement('span');line.className='ronpyo-japanese';line.lang='ja';line.textContent=japanese;
+    element.append(line);text=english;
+   }
+  }
   for(const [i,part] of text.split('（　　　）').entries()){
    if(i){
     const blank=document.createElement('span');blank.className='ronpyo-blank';blank.textContent='（　　　）';
@@ -139,15 +159,16 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,isShown
  }
  const placeholders=format.blankCount(q.question);
  const legacy=type==='cloze'&&!placeholders?[...q.question.matchAll(/\(([^()]+)\)/g)].map(match=>match[1]):[];
- const count=placeholders||legacy.length,group=type==='reorder'?format.reorder(q.question):null;
+ const count=placeholders||legacy.length,group=type==='reorder'?format.reorder(splitPrompt(q.question).english):null;
  const selfCheck=type==='composition';
  const fields=[];
  const chosen=[];
  if(group){
   const available=document.createElement('div');available.className='choices';
-  const ordered=document.createElement('p');ordered.className='question';ordered.setAttribute('aria-live','polite');
+  const ordered=document.createElement('p');ordered.className='ronpyo-ordered-answer';ordered.lang='en';ordered.setAttribute('aria-live','polite');
   const reset=document.createElement('button');reset.type='button';reset.textContent='並べ直す';
-  const update=()=>ordered.textContent=group.before+chosen.join(' ')+group.after;
+  const sentence=()=>group.before+chosen.join(' ')+group.after;
+  const update=()=>ordered.textContent=chosen.length?sentence():group.before+' … '+group.after;
   for(const chunk of group.chunks){
    const button=document.createElement('button');button.type='button';button.textContent=chunk;
    button.onclick=()=>{if(isShown())return;chosen.push(chunk);button.disabled=true;update();submit.disabled=chosen.length!==group.chunks.length;};
@@ -195,5 +216,5 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,isShown
  if(submitMount===root)root.append(submit);
  else submitMount.replaceChildren(submit);
 }
- root.YoshiRonpyoPractice={groups,integrate,mixedQuestions,labels,valid,prompt,renderPrompt,model,showInputs};
+ root.YoshiRonpyoPractice={groups,integrate,mixedQuestions,labels,valid,prompt,renderPrompt,directions,model,showInputs};
 })(window);
