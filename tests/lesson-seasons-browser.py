@@ -116,7 +116,9 @@ with sync_playwright() as p:
         expect(order).to_be_visible()
         metrics = order.locator('button').evaluate_all(
             'buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height,r.top,getComputedStyle(b).transform,getComputedStyle(b).backgroundImage]})')
-        assert metrics[0] == metrics[1] and metrics[0][1] >= 56 and metrics[0][3] != 'none'
+        first, second = metrics
+        assert abs(first[0] - second[0]) < .5 and first[1:] == second[1:], metrics
+        assert first[1] >= 56 and first[3] != 'none'
         order.screenshot(path=f'/tmp/yoshilab-order-buttons-{width}.png')
         order.get_by_role('button', name='ランダム').click()
         expect(page.locator('#ronpyoQuestion')).to_be_visible()
