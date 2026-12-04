@@ -47,6 +47,16 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9
 <label>Lesson <input id="lesson" maxlength="80" placeholder="例：8 / 12 不定詞(1)"></label>
 <label>Part <input id="part" maxlength="30" value="1"></label>
 </div>
+<section class="fieldset" aria-labelledby="reflectSheetHeading">
+<h3 id="reflectSheetHeading">公開済み問題の修正</h3>
+<p class="help">上の科目・Lesson・Partを指定し、問題マスターで編集した問題文・解答・日本語訳の差分を確認できます。</p>
+<div class="actions"><button type="button" id="reflectSheet">シートの編集内容を反映</button></div>
+<div id="reflectSheetSelection" hidden>
+ <label>公開元のタブ <select id="reflectSheetTab"></select></label>
+ <div class="actions"><a id="reflectSheetLink" target="_blank" rel="noopener noreferrer">対象シートを開く</a><button id="reflectSheetPreview" type="button">変更箇所を確認</button></div>
+</div>
+<p id="reflectSheetStatus" role="status"></p>
+</section>
 <fieldset id="ronpyoSettings" class="fieldset" hidden><legend>論表の教材作成</legend>
 <label>文法項目 <input id="grammarTopic" maxlength="200" placeholder="例：分詞の形容詞的用法"></label>
 <label>作成方法 <select id="ronpyoAction"><option value="generate">参考問題から類題を生成</option><option value="register">既存問題の解答・解説を補完</option></select></label>
@@ -573,7 +583,7 @@ $('historyForm').addEventListener('input',()=>{
 });
 $('historyNext').addEventListener('click',()=>void loadHistory(true));
 const storageKey='yoshilab.studio.draft.v1';
-let draft=null,busy=false,authSerial=0;
+let draft=null,busy=false,authSerial=0,resetSheetReflection=()=>{};
 let pendingShared=null, sharedSaving=false,sharedBatchId='',sharedReview=null;
 $('openSharedBatch').addEventListener('click',()=>{
  if(!sharedBatchId)return;
@@ -668,6 +678,100 @@ const msg=(value,error=false)=>{$('message').textContent=value;$('message').clas
 function setBusy(value){busy=value;for(const id of ['generate','publish','save','restore'])$(id).disabled=value}
 function clean(s){return String(s??'').trim()}
 function validInput(){const subject=$('subject').value,lesson=clean($('lesson').value),part=clean($('part').value),source=clean($('source').value);if(!['英C','論表'].includes(subject)||!lesson||!part||!source)throw Error('科目・Lesson・Part・英文・問題数を確認してください');if(source.length>20000)throw Error('本文は2万文字以内にしてください');return {subject,lesson,part,source,count:2}}
+{
+ const begin=$('reflectSheet'),tab=$('reflectSheetTab'),link=$('reflectSheetLink'),pick=$('reflectSheetSelection');
+ const status=$('reflectSheetStatus'),preview=$('reflectSheetPreview');
+ let selection=[],request=0,activeDialog;
+ resetSheetReflection=()=>{reset();if(activeDialog?.open)activeDialog.close();};
+ const slot=()=>({subject:$('subject').value,lesson:clean($('lesson').value),part:clean($('part').value)});
+ const reset=()=>{request++;selection=[];pick.hidden=true;status.textContent='';begin.disabled=preview.disabled=false;};
+ for(const id of ['subject','lesson','part'])$(id).addEventListener('input',reset);
+ const selected=()=>selection.find(item=>item.batchId===tab.value);
+ function showLink(){
+  const item=selected();
+  link.hidden=!item;
+  if(item)link.href=item.url;
+  else link.removeAttribute('href');
+ }
+ tab.onchange=showLink;
+ function renderDiff(result,payload,serial,sequence){
+  const dialog=document.createElement('dialog'),heading=document.createElement('h3'),message=document.createElement('p');
+  activeDialog=dialog;
+  heading.textContent='シートの変更を公開する';
+  dialog.setAttribute('aria-label',heading.textContent);
+  message.textContent=result.changes.length+'問の変更を反映します。対象は '+payload.subject+' / '+payload.lesson+' / '+payload.part+' です。';
+  dialog.append(heading,message);
+  for(const {type,before,after} of result.changes){
+   const section=document.createElement('section');
+   section.className='fieldset';
+   const title=document.createElement('strong');
+   title.textContent=types.find(([key])=>key===type)?.[1]||type;section.append(title);
+   for(const [key,label] of [['question','問題文'],['answer','解答'],['translation','日本語訳']]){
+    if(before[key]===after[key])continue;
+    const line=document.createElement('p'),old=document.createElement('del'),next=document.createElement('ins');
+    old.textContent=before[key];next.textContent=after[key];
+    line.style.whiteSpace='pre-wrap';
+    line.append(label+'\n変更前　',old,'\n変更後　',next);section.append(line);
+   }
+   dialog.append(section);
+  }
+  const controls=document.createElement('div'),cancel=document.createElement('button'),publish=document.createElement('button');
+  const feedback=document.createElement('p');
+  controls.className='actions';feedback.setAttribute('role','status');
+  cancel.type=publish.type='button';
+  cancel.textContent='閉じる';publish.textContent='確認した変更を公開';publish.className='primary';
+  cancel.onclick=()=>dialog.close();
+  dialog.addEventListener('close',()=>{if(activeDialog===dialog)activeDialog=null;dialog.remove();if(document.activeElement===document.body)begin.focus();},{once:true});
+  dialog.addEventListener('cancel',event=>{if(publish.disabled&&cancel.disabled)event.preventDefault();});
+  publish.onclick=async()=>{
+   if(serial!==authSerial||sequence!==request||JSON.stringify(slot())!==JSON.stringify({subject:payload.subject,lesson:payload.lesson,part:payload.part})){
+    dialog.close();return;
+   }
+   publish.disabled=cancel.disabled=true;feedback.textContent='確認した差分を公開しています…';
+   try{
+    const response=await api('question-master/republish/apply',{...payload,version:result.version,expectedSha:result.sha,previewToken:result.token});
+    if(serial===authSerial)status.textContent=response.updated+'問の変更を公開しました。';
+    dialog.close();
+   }catch(error){
+    feedback.textContent=error.message;
+    publish.textContent='同じ変更を再試行';
+    if(error.status!==409)publish.disabled=false;else status.textContent='シートと公開内容を確認し直してください。';
+   }finally{cancel.disabled=false;}
+  };
+  controls.append(cancel,publish);dialog.append(controls,feedback);document.body.append(dialog);dialog.showModal();cancel.focus();
+ }
+ async function inspect(){
+  const item=selected();if(!item)return;
+  const sequence=++request,serial=authSerial;
+  preview.disabled=begin.disabled=true;
+  status.textContent='公開中の問題とシートを照合しています…';
+  try{
+   const payload={...slot(),batchId:item.batchId};
+   const result=await api('question-master/republish/preview',payload);
+   if(sequence!==request||serial!==authSerial)return;
+   status.textContent=result.changes.length?'変更箇所を確認してください。':'公開済み問題に変更はありません。';
+   if(result.changes.length)renderDiff(result,payload,serial,sequence);
+  }catch(error){if(sequence===request&&serial===authSerial)status.textContent=error.message;}
+  finally{if(sequence===request)preview.disabled=begin.disabled=false;}
+ }
+ begin.onclick=async()=>{
+  reset();const sequence=request,serial=authSerial,payload=slot();
+  if(!payload.lesson||!payload.part){status.textContent='科目・Lesson・Partを確認してください。';return;}
+  begin.disabled=true;status.textContent='公開元のシートを検索しています…';
+  try{
+   const {tabs}=await api('question-master/republish/list',payload);
+   if(sequence!==request||serial!==authSerial)return;
+   selection=tabs;
+   if(!tabs.length){status.textContent='指定した単元に照合できる公開済み問題がありません。';return;}
+   tab.replaceChildren(...(tabs.length>1?[new Option('対象タブを選ぶ','')]:[]),...tabs.map(item=>new Option(item.title,item.batchId)));
+   pick.hidden=false;showLink();
+   if(tabs.length===1)await inspect();
+   else status.textContent='編集したタブを選び、変更箇所を確認してください。';
+  }catch(error){if(sequence===request&&serial===authSerial)status.textContent=error.message;}
+  finally{if(sequence===request)begin.disabled=false;}
+ };
+ preview.onclick=()=>{if(!selected())status.textContent='編集したタブを選んでください。';else void inspect();};
+}
 async function token(){const u=getAuth().currentUser;if(!u)throw Error('Googleログインが必要です');if(!await window.YoshiAccount.isTeacher())throw Error('教員権限がありません');return u.getIdToken()}
 async function api(action,payload){
  if(!endpoint)throw Error('教材スタジオAPIが未設定です。サーバーの構築・設定後に利用できます');
@@ -869,5 +973,5 @@ $('publish').addEventListener('click',async()=>{
   if(review&&!sharedReview&&serial===authSerial)$('publish').disabled=true;
  }
 });
-window.YoshiAccount.subscribe(async()=>{const serial=++authSerial;$('workflow').classList.add('hidden');setStep(1);generateButton.textContent=generateLabel;msg('');clearTimeout(quotaTimer);$('generationQuota').textContent='';$('questionMasterConnection').textContent='';$('checkQuestionMaster').disabled=false;$('history').classList.add('hidden');$('historyResults').replaceChildren();$('historyStatus').textContent='';$('historyNext').classList.add('hidden');pendingShared=null;sharedSaving=false;sharedBatchId='';sharedReview=null;selectedSharedBatch='';$('openSharedBatch').hidden=true;$('sharedStatus').textContent='';$('retryShared').classList.add('hidden');clearMaster();$('masterCheckStatus').textContent='';$('checkMaster').disabled=false;draft=null;$('review').classList.add('hidden');$('publishPanel').classList.add('hidden');$('questions').replaceChildren();$('source').value='';const a=window.YoshiAccount;if(!a)return;try{if(!a.user){$('authStatus').textContent='教員ダッシュボードでGoogleログインしてください';$('editor').classList.add('hidden');return}const allowed=await a.isTeacher();if(serial!==authSerial)return;$('authStatus').textContent=allowed?'教員権限を確認しました':'教員権限がありません';$('editor').classList.toggle('hidden',!allowed);$('history').classList.toggle('hidden',!allowed);if(allowed){$('workflow').classList.remove('hidden');void refreshQuota();}}catch(e){$('authStatus').textContent='教員権限を確認できません: '+e.message;$('editor').classList.add('hidden')}});
+window.YoshiAccount.subscribe(async()=>{const serial=++authSerial;resetSheetReflection();$('workflow').classList.add('hidden');setStep(1);generateButton.textContent=generateLabel;msg('');clearTimeout(quotaTimer);$('generationQuota').textContent='';$('questionMasterConnection').textContent='';$('checkQuestionMaster').disabled=false;$('history').classList.add('hidden');$('historyResults').replaceChildren();$('historyStatus').textContent='';$('historyNext').classList.add('hidden');pendingShared=null;sharedSaving=false;sharedBatchId='';sharedReview=null;selectedSharedBatch='';$('openSharedBatch').hidden=true;$('sharedStatus').textContent='';$('retryShared').classList.add('hidden');clearMaster();$('masterCheckStatus').textContent='';$('checkMaster').disabled=false;draft=null;$('review').classList.add('hidden');$('publishPanel').classList.add('hidden');$('questions').replaceChildren();$('source').value='';const a=window.YoshiAccount;if(!a)return;try{if(!a.user){$('authStatus').textContent='教員ダッシュボードでGoogleログインしてください';$('editor').classList.add('hidden');return}const allowed=await a.isTeacher();if(serial!==authSerial)return;$('authStatus').textContent=allowed?'教員権限を確認しました':'教員権限がありません';$('editor').classList.toggle('hidden',!allowed);$('history').classList.toggle('hidden',!allowed);if(allowed){$('workflow').classList.remove('hidden');void refreshQuota();}}catch(e){$('authStatus').textContent='教員権限を確認できません: '+e.message;$('editor').classList.add('hidden')}});
 </script></body></html>

@@ -11,8 +11,9 @@ const {
 }=require('./studio-core.cjs');
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
 
+const {execute:republishSheet}=require('./sheet-republish.cjs');
 const {createGenerationQuota}=require('./generation-quota.cjs');
-const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected}=require('./question-master.cjs');
+const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected,republishBatch,republishTabs}=require('./question-master.cjs');
 
 if(!getApps().length)initializeApp({databaseURL:'https://yoshi-lab-db3eb-default-rtdb.firebaseio.com'});
 const geminiKey=defineSecret('STUDIO_GEMINI_API_KEY');
@@ -474,6 +475,15 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
     return json(res,200,{headerVerified:true});
    }
    return json(res,200,await readTextbookMaster(req.body,options));
+  }
+  const reflect=/^question-master\/republish\/(list|preview|apply)$/.exec(action);
+  if(reflect){
+   if(!shared||pilotUid)throw fail(503,'問題マスターの共有公開設定を確認してください');
+   const options={config:process.env,fetcher:fetch,getRuntimeToken:async()=> (await applicationDefault().getAccessToken()).access_token};
+   return json(res,200,await republishSheet(req.body,reflect[1],{
+    currentContent,gh,readBatch:(id,write)=>republishBatch(id,options,{write}),
+    listTabs:ids=>republishTabs(ids,options),quota:()=>enforceQuota(user.uid,'publish'),branch:BRANCH,file:FILE,
+   }));
   }
   const editing=/^question-master\/sheet\/(open|preview|import)$/.exec(action);
   const withdrawing=/^question-master\/withdraw\/(preview|apply)$/.exec(action);

@@ -28,7 +28,7 @@ function harness({uid='teacher-test',teacher=true,provider='google.com',verified
  }};
  if(name==='firebase-admin/auth')return {getAuth:()=>({getUserByProviderUid:async(provider,sub)=>{
   assert.equal(provider,'google.com');assert.equal(sub,'google-sub');return {uid};
- },verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
+ },verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./sheet-republish.cjs')return require('../sheet-republish.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
  if(model===null)delete ctx.process.env.STUDIO_GEMINI_MODEL;
  vm.runInNewContext(fs.readFileSync(require.resolve('../index.js'),'utf8'),ctx);
  return {calls,reads,logs,quotaState,async send(action,body=input,{auth=true,origin='https://f9-fish.github.io',method='POST'}={}){const req={headers:{origin,...(auth?{authorization:'Bearer mock-token'}:{})},method,path:'/'+action,body,is:()=>true};let code=200,data;const res={set(){return this},status(c){code=c;return this},json(d){data=d;return this},end(){return this}};await handler(req,res);return {code,data};}};
@@ -1022,4 +1022,15 @@ test('Issue 163 uses exact Logic counts, preserves original prompts, and leaves 
   assert.match(JSON.parse(h.calls[0].opts.body).contents[0].parts[0].text,/unchanged, in order/);
   assert.equal(h.logs[0].timeoutMs,55000);
  }
+});
+
+test('sheet republish requires teacher authorization and a configured shared question master',async()=>{
+ const payload={subject:'英C',lesson:'8',part:'2'};
+ const unauthorized=harness({teacher:false});
+ assert.equal((await unauthorized.send('question-master/republish/list',payload)).code,403);
+ assert.equal(unauthorized.calls.length,0);
+ const disconnected=harness();
+ assert.equal((await disconnected.send('question-master/republish/apply',payload)).code,503);
+ assert.equal(disconnected.calls.length,0);
+ assert.equal(disconnected.quotaState.transactions.length,0);
 });
