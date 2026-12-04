@@ -90,3 +90,30 @@ test('approval, collisions and interrupted projection protect existing state and
  assert.deepEqual(db.state.get('leaderboard'),{seasonId:'2026-S4',seasonXP:500});
  assert.deepEqual(db.state.get('learningRecords'),{keep:true});
 });
+
+test('reported 123 in-season additions and 48 post-cutoff additions pass separately',()=>{
+ const {reportedAuditMismatches}=require('../scripts/recover-season-s3-badges.cjs');
+ const bucket=added=>({added,removed:0,modified:0});
+ const report={
+  before:{existingSeasonPath:false},
+  after:{existingSeasonPath:false,records:{inSeason:11964,afterCutoff:48}},
+  differences:{
+   profiles:{unchanged:186,added:0,removed:0,modified:0},
+   candidates:{maxAbsoluteXpDelta:13915},
+   records:{byRecordedPeriod:{beforeSeason:bucket(0),inSeason:bucket(123),afterCutoff:bucket(48),unknown:bucket(0)}},
+  },
+  candidates:{laterBackupWithTimestampCutoff:{
+   students:186,sumSeasonXp:1371986,
+   rankTiers:{Radiant:10,Master:26,Diamond:18,Platinum:26,Gold:32,Silver:29,Bronze:45},
+  }},
+ };
+ assert.deepEqual(reportedAuditMismatches(report),[]);
+ for(const [period,wrong] of Object.entries({beforeSeason:1,inSeason:122,afterCutoff:49,unknown:1})){
+  const changed=structuredClone(report);
+  changed.differences.records.byRecordedPeriod[period].added=wrong;
+  assert.deepEqual(reportedAuditMismatches(changed),['differences.records.'+period+'.added']);
+ }
+ report.differences.records.byRecordedPeriod.inSeason.removed=1;
+ report.after.existingSeasonPath=true;
+ assert.deepEqual(reportedAuditMismatches(report),['differences.records.removedOrModified','existingSeasonPath']);
+});

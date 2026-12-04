@@ -44,6 +44,28 @@ function explainScore(records, candidate) {
   return { ...totals, seasonXp:candidate.seasonXp };
 }
 
+function reportedAuditMismatches(report) {
+  const candidate=report.candidates.laterBackupWithTimestampCutoff;
+  const {profiles,records,candidates}=report.differences;
+  const byPeriod=records.byRecordedPeriod;
+  const checks={
+    'candidates.students':candidate.students===186,
+    'candidates.sumSeasonXp':candidate.sumSeasonXp===1371986,
+    'after.records.inSeason':report.after.records.inSeason===11964,
+    'after.records.afterCutoff':report.after.records.afterCutoff===48,
+    'differences.candidates.maxAbsoluteXpDelta':candidates.maxAbsoluteXpDelta===13915,
+    'differences.profiles':profiles.unchanged===186 &&
+      ['added','removed','modified'].every(key=>profiles[key]===0),
+    'differences.records.removedOrModified':Object.values(byPeriod).every(bucket=>bucket.removed===0&&bucket.modified===0),
+    'candidates.rankTiers':isDeepStrictEqual(candidate.rankTiers,reportedTiers),
+    'existingSeasonPath':!report.before.existingSeasonPath && !report.after.existingSeasonPath,
+  };
+  for (const [period,expected] of Object.entries({inSeason:123,afterCutoff:48,beforeSeason:0,unknown:0})) {
+    checks['differences.records.'+period+'.added']=byPeriod[period].added===expected;
+  }
+  return Object.keys(checks).filter(key=>!checks[key]);
+}
+
 function prepare(beforeBytes, afterBytes, now = Date.now()) {
   if (!Number.isSafeInteger(now) || now < capture.afterTime) throw Error('指定バックアップの取得日時より前には復元できません');
   const before = JSON.parse(beforeBytes),after = JSON.parse(afterBytes);
@@ -66,16 +88,8 @@ function prepare(beforeBytes, afterBytes, now = Date.now()) {
       maxDeltaBreakdowns.push(Object.fromEntries(Object.keys(earlier).map(key=>[key,later[key]-earlier[key]])));
     }
   }
-  const candidate=report.candidates.laterBackupWithTimestampCutoff;
-  const recordChanges=Object.values(report.differences.records.byRecordedPeriod);
-  const matchesReportedAudit = candidate.students===186 && candidate.sumSeasonXp===1371986 &&
-    report.after.records.inSeason===11964 && report.after.records.afterCutoff===48 && max===13915 &&
-    report.differences.profiles.unchanged===186 &&
-    ['added','removed','modified'].every(key=>report.differences.profiles[key]===0) &&
-    recordChanges.reduce((count,bucket)=>count+bucket.added,0)===123 &&
-    recordChanges.every(bucket=>bucket.removed===0&&bucket.modified===0) &&
-    isDeepStrictEqual(candidate.rankTiers,reportedTiers) &&
-    !report.before.existingSeasonPath && !report.after.existingSeasonPath;
+  const auditMismatches=reportedAuditMismatches(report);
+  const matchesReportedAudit=auditMismatches.length===0;
   const metadata={
     seasonId:season.id,cutoff:season.cutoff,schemaVersion:2,recovered:true,cutoffProven:false,policy,
     sourceHash:sourceHash(afterBytes),earlierSourceHash:sourceHash(beforeBytes),
@@ -85,7 +99,7 @@ function prepare(beforeBytes, afterBytes, now = Date.now()) {
   };
   const approvalSha256=sourceHash(JSON.stringify(canonical({projectId,databaseURL,metadata})));
   return {metadata,students,ranking:{badges,top10,recovered:true},details,
-    summary:{status:'dry-run-recovery',cutoffProven:false,backupTimeVerified:false,matchesReportedAudit,
+    summary:{status:'dry-run-recovery',cutoffProven:false,backupTimeVerified:false,matchesReportedAudit,auditMismatches,
       report,maxDeltaBreakdowns,sourceSha256:metadata.sourceHash,aggregateSha256:metadata.aggregateSha256,approvalSha256}};
 }
 
@@ -139,4 +153,4 @@ if(require.main===module)main().catch(()=>{
   console.error('復元処理は完了していません。原本順序・ロケール・照合値・既存のS1実績・管理者権限を確認してください。既に一部が保存された場合は同じ承認値で再実行できます。');
   process.exitCode=1;
 });
-module.exports={prepare,applyRecovery};
+module.exports={prepare,applyRecovery,reportedAuditMismatches};
