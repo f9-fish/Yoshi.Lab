@@ -44,3 +44,33 @@ test('four-choice attempts before the season boundary still count toward attempt
  assert.equal(totals.totalXP,4);
  assert.equal(totals.seasonXP,0);
 });
+
+test('Lesson 8 Part 2 vocabulary saves and syncs both modes without reinterpreting past records',async()=>{
+ const when=Date.parse('2026-12-04T00:00:00+09:00');
+ const {collect}=require('../studio-practice.js');
+ const published=collect(require('../studio-content.json')).find(row=>row.subject==='英C'&&row.id==='8'&&row.name==='2');
+ assert.equal(published.words.length,19);
+ const legacy={subject:'英C',lesson:'8',part:'1',mode:'vocab',right:2,total:2,createdAt:when-1000};
+ const h=accountHarness({now:when,records:{legacy}});
+ h.sandbox.push=(()=>{let id=0;return path=>path+'/run'+(++id);})();
+ const choice={subject:'英C',lesson:'8',part:'2',mode:'vocab',xpMode:'vocab',xpPolicyV2:true,repeatPolicyV2:true};
+ let total=2;
+ const scenarios=[
+  [2,3,false,2],[3,3,false,3],[1,2,false,1],[18,19,true,18],
+  [18,19,true,0],[18,18,false,0],[19,19,true,19],
+ ];
+ for(const [right,questions,completedSet,xp] of scenarios){
+  await h.api.save({...choice,right,total:questions,completedSet});
+  total+=xp;
+  const synced=await h.api.syncXP();
+  assert.equal(synced.totalXP,total);
+  assert.equal(synced.seasonXP,total);
+  assert.equal((await h.api.leaderboard())[h.api.user.uid].seasonXP,total);
+ }
+ await h.api.save({...choice,xpMode:'vocabTyping',repeatPolicyV2:false,right:2,total:2,completedSet:false});
+ total+=14;
+ assert.equal((await h.api.syncXP()).totalXP,total);
+ const history=await h.api.records();
+ assert.equal(history.filter(row=>row.lesson==='8'&&row.part==='2'&&row.mode==='vocab').length,8);
+ assert.deepEqual(history.find(row=>row.part==='1'),legacy);
+});
