@@ -1034,3 +1034,53 @@ test('sheet republish requires teacher authorization and a configured shared que
  assert.equal(disconnected.calls.length,0);
  assert.equal(disconnected.quotaState.transactions.length,0);
 });
+
+test('read-only preview and metadata-only apply reach Sheets and GitHub through existing credentials',async()=>{
+ const batchId='12345678-1234-4234-8234-123456789abc',slot={subject:'英C',lesson:'8',part:'2'};
+ const {HEADER,prepareBatch}=require('../question-master.cjs');
+ const original=questions();
+ const edited=structuredClone(original);
+ edited.qa[0].question='Did Mina protect the ocean?';
+ edited.qa[0].answer='Yes, she did.';
+ const {rows}=prepareBatch({...slot,source:'Mina protected the ocean.',count:1,batchId,questions:edited},'teacher','date');
+ const q=rows.find(row=>row[6]==='qa');
+ q[10]='公開済';q[16]='studio-content.json';
+ const snapshot=[{...slot,id:'8',name:'2',questions:{...original,qa:[{...original.qa[0],studioQuestionId:q[2]}]}}];
+ const changes=[];
+ const fileSha='a'.repeat(40),commit='b'.repeat(40);
+ const h=harness({masterConfig:{STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'independent-sheet-id-123456789',
+  STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@fixture.iam.gserviceaccount.com'},
+  masterResponse(url,opts){
+   const reply=value=>new Response(JSON.stringify(value));
+   if(url.includes(':generateAccessToken')){
+    changes.push(JSON.parse(opts.body).scope[0]);
+    return reply({accessToken:'fixture'});
+   }
+   if(url.includes('sheets(properties'))return reply(sheetMetadata(batchId,'英C_Lesson8_Part2'));
+   if(url.includes('values:batchGet?')){
+    assert.equal(opts.method,'GET');
+    assert.equal(new URL(url).searchParams.get('valueRenderOption'),'FORMULA');
+    return reply({valueRanges:[{values:[HEADER,...rows]}]});
+   }
+   assert.ok(url.endsWith(':batchUpdate'));
+   const writes=JSON.parse(opts.body).requests.filter(item=>item.updateCells).map(item=>item.updateCells);
+   assert.ok(writes.every(write=>[13,17,18].includes(write.start.columnIndex)));
+   assert.equal(writes.filter(write=>write.start.columnIndex===17).length,1);
+   return reply({});
+  },
+  githubResponse(_url,opts){
+   if(opts.method==='PUT')return new Response(JSON.stringify({commit:{sha:commit}}));
+   return new Response(JSON.stringify({sha:fileSha,type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(snapshot)).toString('base64')}));
+  },
+ });
+ const draft=await h.send('question-master/republish/preview',{...slot,batchId});
+ assert.equal(draft.code,200,JSON.stringify(draft.data));
+ assert.equal(draft.data.changes.length,1);
+ assert.deepEqual(changes,['https://www.googleapis.com/auth/spreadsheets.readonly']);
+ const applied=await h.send('question-master/republish/apply',{...slot,batchId,version:draft.data.version,
+  expectedSha:draft.data.sha,previewToken:draft.data.token});
+ assert.equal(applied.code,200,JSON.stringify(applied.data));
+ assert.equal(applied.data.commit,commit);
+ assert.ok(h.calls.every(call=>!call.url.includes('generativelanguage')));
+ assert.deepEqual(h.quotaState.transactions,['studioQuota/teacher-test/publish']);
+});

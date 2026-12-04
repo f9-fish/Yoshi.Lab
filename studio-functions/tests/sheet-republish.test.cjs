@@ -95,3 +95,23 @@ test('Logic word form follows its existing structured answer validation and keep
  row[8]='one / two';
  assert.throws(()=>plan(content,slot,batchId,[row]),error=>error.status===400);
 });
+
+test('all remaining supported formats can reflect a Japanese translation correction',()=>{
+ for(const [type,question,answer] of [
+  ['vocabulary','novel','小説'],['idiom','look up','調べる'],
+  ['cloze','We (visited) the museum.','私たちは博物館を訪ねた。'],
+  ['trueFalse','Mina visited the museum.','True'],
+  ['discussion','What did she read?','She read a book.'],
+  ['reorder','This is (new, a, book).','This is a new book.'],
+  ['composition','ミナは本を読んだ。','Mina read a book.'],
+ ]){
+  const target={subject:['reorder','composition'].includes(type)?'論表':'英C',lesson:'8',part:'2'};
+  const base={question,answer,translation:'旧訳'};
+  const next={...base,translation:'新しい訳'};
+  const batch=prepareBatch({...target,batchId,source:'Text',count:1,
+   questions:{...empty,[type]:[next]}},'teacher','date');
+  const row=batch.rows[0];row[10]='公開済';row[16]='studio-content.json';
+  const content=[{subject:target.subject,id:'8',name:'2',questions:{...empty,[type]:[{...base,studioQuestionId:row[2]}]}}];
+  assert.deepEqual(plan(content,target,batchId,[row]).next[0].questions[type],[{...next,studioQuestionId:row[2]}]);
+ }
+});
