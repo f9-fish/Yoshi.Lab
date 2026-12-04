@@ -8,7 +8,7 @@
 
 ```bash
 s3_repo=$(mktemp -d) &&
-git clone -q -b ops/season-s3-recovery-203 --single-branch \
+git clone -q -b fix/season-s3-audit-match-205 --single-branch \
   https://github.com/f9-fish/Yoshi.Lab.git "$s3_repo/repo" &&
 read -r -p '11/27の原本は 1: data.json / 2: data_(1).json: ' s3_order &&
 {
@@ -25,7 +25,7 @@ read -r -p '11/27の原本は 1: data.json / 2: data_(1).json: ' s3_order &&
 }
 ```
 
-確認する値は `matchesReportedAudit`、`maxDeltaBreakdowns`、`approvalSha256` です。報告済みの186人、合計1,371,986 XP、最大差13,915 XP、記録件数、ランク内訳、変更・削除の有無を再照合します。一致しない場合は保存を拒否します。証明できていない取得日時は `backupTimeVerified: false`、締切の正確性は `cutoffProven: false` と表示します。
+確認する値は `matchesReportedAudit`、`auditMismatches`（不一致項目名のみ）、`maxDeltaBreakdowns`、`approvalSha256` です。報告済みの186人、合計1,371,986 XP、最大差13,915 XP、記録件数、ランク内訳、変更・削除の有無を再照合します。一致しない場合は保存を拒否します。証明できていない取得日時は `backupTimeVerified: false`、締切の正確性は `cutoffProven: false` と表示します。
 
 `maxDeltaBreakdowns` は、最大差に該当する候補について、11/28候補から11/27候補を引いた通常XP・Daily XP・週間ボーナス・上限調整を表示します。この4項目の合計が `seasonXp` です。同じ内容の記録が複数ある場合は、その余分な件数の差も示します。既存XPルールに合わせ、同一内容という理由だけで記録を除外しません。実原本は開発環境で参照していません。
 
