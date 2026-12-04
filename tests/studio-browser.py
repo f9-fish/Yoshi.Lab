@@ -19,6 +19,19 @@ with sync_playwright() as p:
      r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None},**({'ronpyoFormat':3} if logic_fixture else {})})
      return
     calls.append(u.path)
+    if u.path.startswith('/question-master/republish/'):
+     payload=r.request.post_data_json
+     assert [payload[key] for key in ['subject','lesson','part']]==['英C','8','2']
+     if u.path.endswith('/list'):
+      r.fulfill(json={'tabs':[{'batchId':'fixture-batch','title':'英C_Lesson8_Part2','url':'https://docs.google.com/spreadsheets/d/fixture/edit#gid=1235312718'}]})
+     elif u.path.endswith('/preview'):
+      assert payload['batchId']=='fixture-batch'
+      r.fulfill(json={'changes':[{'type':'qa','before':{'question':'Did Mina read the book?'},'after':{'question':'Did Mina read the novel?'}}],
+       'version':3,'sha':'fixture-sha','token':'fixture-token'})
+     else:
+      assert payload['expectedSha']=='fixture-sha' and payload['previewToken']=='fixture-token' and payload['version']==3
+      r.fulfill(json={'commit':'fixture-commit','updated':1})
+     return
     if u.path=='/generate':
      payload=r.request.post_data_json
      counts=payload['counts']
@@ -363,5 +376,22 @@ with sync_playwright() as p:
   assert logic_page.locator('#questions textarea').first.input_value()==original
   assert logic_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   logic_context.close()
+  reflect_context,reflect_page=teacher_context()
+  reflect_page.locator('#lesson').fill('8')
+  reflect_page.locator('#part').fill('2')
+  calls.clear()
+  reflect_page.locator('#reflectSheet').click()
+  reflection=reflect_page.get_by_role('dialog',name='シートの変更を公開する')
+  reflection.wait_for()
+  assert 'Did Mina read the book?' in reflection.locator('del').inner_text()
+  assert 'Did Mina read the novel?' in reflection.locator('ins').inner_text()
+  assert calls==['/question-master/republish/list','/question-master/republish/preview']
+  reflection.screenshot(path=f'/tmp/studio-sheet-republish-{width}.png')
+  reflection.get_by_role('button',name='確認した変更を公開').click()
+  reflect_page.get_by_text('1問の変更を公開しました。').wait_for()
+  assert calls[-1]=='/question-master/republish/apply'
+  assert reflect_page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+  assert not errors,errors
+  reflect_context.close()
   print('PASS',width,'teacher auth, generation, edit, draft, publish cancel/confirm (mock), logout; student five types, subjects, filters, no XP writes',flush=True)
  browser.close()

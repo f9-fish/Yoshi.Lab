@@ -244,10 +244,10 @@ function historyRange(sheet){
  return "'"+sheet.title.replaceAll("'","''")+"'!A1:"+lastColumn+lastRow;
 }
 
-async function historyValues(request,sheets){
+async function historyValues(request,sheets,valueRenderOption){
  if(!sheets.length)return {values:new Map(),unavailableTabs:0};
  const ranges=sheets.map(historyRange);
- const params=new URLSearchParams({majorDimension:'ROWS',fields:'valueRanges(values)'});
+ const params=new URLSearchParams({majorDimension:'ROWS',fields:'valueRanges(values)',...(valueRenderOption?{valueRenderOption}:{})});
  for(const range of ranges)params.append('ranges',range);
  const response=await request('/values:batchGet?'+params);
  if(response.ok){
@@ -260,7 +260,7 @@ async function historyValues(request,sheets){
  const error=await sheetValuesError(response,'values.batchGet',sheets.length);
  if(![400,404].includes(error.upstreamStatus))throw error;
  const entries=await Promise.all(sheets.map(async (sheet,i)=>{
-  const fallback=await request('/values/'+encodeURIComponent(ranges[i])+'?fields=values');
+  const fallback=await request('/values/'+encodeURIComponent(ranges[i])+'?fields=values'+(valueRenderOption?'&valueRenderOption='+valueRenderOption:''));
   if(fallback.ok)return [sheet.sheetId,(await fallback.json()).values];
   const failure=await sheetValuesError(fallback,'values.get',1);
   if(![400,404].includes(failure.upstreamStatus))throw failure;
@@ -920,4 +920,49 @@ async function withdrawal(body,options,reserve=false){
  return plan;
 }
 
-module.exports={HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected};
+async function republishBatch(batchId,options,{write=false}={}){
+ if(typeof batchId!=='string'||!UUID.test(batchId))throw fail(400,'公開済みのバッチを選んでください');
+ const storage=storageConfig(options.config);
+ const request=await authenticatedSheets(options,!write);
+ const sheet=(await sheetProperties(request)).find(item=>item.sheetId===numericId(batchId));
+ if(!sheet)throw fail(404,'公開元のシートを確認できません');
+ const {values}=await historyValues(request,[sheet],'FORMULA');
+ const managed=managedBatch(values.get(sheet.sheetId),sheet.sheetId);
+ if(!managed||managed[0][1]!==batchId)throw fail(409,'シートの列・ID・行を確認してください');
+ const rows=managed.filter(row=>row[6]!=='source');
+ const version=Number(rows[0][18]);
+ if(!Number.isSafeInteger(version)||version<1||rows.some(row=>row[18]!==String(version)||row[16].startsWith('pending:')))
+  throw fail(409,'バッチの版が変更されたか、別の公開処理が保留中です');
+ return {rows,version,title:sheet.title,url:'https://docs.google.com/spreadsheets/d/'+storage.sheet+'/edit#gid='+sheet.sheetId,
+  async finish(ids,commit){
+   if(!write)throw fail(403,'この操作は読み取り専用です');
+   const {sheetId}=sheet;
+   const cell=(rowIndex,columnIndex,value)=>({updateCells:{
+    start:{sheetId,rowIndex,columnIndex},rows:rowData([[value]]),fields:'userEnteredValue',
+   }});
+   const requests=[{createDeveloperMetadata:{developerMetadata:{
+    metadataId:numericId('edit:'+batchId+':'+version),metadataKey:'batch-version',metadataValue:batchId+':'+version,
+    visibility:'DOCUMENT',location:{sheetId},
+   }}}];
+   const updatedAt=new Date().toISOString();
+   rows.forEach((row,i)=>{
+    requests.push(cell(i+1,18,String(version+1)));
+    if(ids.includes(row[2]))requests.push(cell(i+1,13,updatedAt),cell(i+1,17,commit));
+   });
+   const response=await request(':batchUpdate',{requests});
+   if(!response.ok)throw fail(502,'公開コミットの記録に失敗しました。同じ確認画面から再試行してください');
+  }};
+}
+
+async function republishTabs(batchIds,options){
+ // Metadata is read using the same readonly credentials as history search.
+ const request=await authenticatedSheets(options,true);
+ const settings=storageConfig(options.config);
+ const sheets=await sheetProperties(request);
+ return batchIds.flatMap(batchId=>{
+  const sheet=sheets.find(item=>item.sheetId===numericId(batchId));
+  return sheet?[{batchId,title:sheet.title,url:'https://docs.google.com/spreadsheets/d/'+settings.sheet+'/edit#gid='+sheet.sheetId}]:[];
+ });
+}
+
+module.exports={republishBatch,republishTabs,HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected};

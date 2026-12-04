@@ -28,7 +28,7 @@ function harness({uid='teacher-test',teacher=true,provider='google.com',verified
  }};
  if(name==='firebase-admin/auth')return {getAuth:()=>({getUserByProviderUid:async(provider,sub)=>{
   assert.equal(provider,'google.com');assert.equal(sub,'google-sub');return {uid};
- },verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
+ },verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./sheet-republish.cjs')return require('../sheet-republish.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
  if(model===null)delete ctx.process.env.STUDIO_GEMINI_MODEL;
  vm.runInNewContext(fs.readFileSync(require.resolve('../index.js'),'utf8'),ctx);
  return {calls,reads,logs,quotaState,async send(action,body=input,{auth=true,origin='https://f9-fish.github.io',method='POST'}={}){const req={headers:{origin,...(auth?{authorization:'Bearer mock-token'}:{})},method,path:'/'+action,body,is:()=>true};let code=200,data;const res={set(){return this},status(c){code=c;return this},json(d){data=d;return this},end(){return this}};await handler(req,res);return {code,data};}};
@@ -1022,4 +1022,65 @@ test('Issue 163 uses exact Logic counts, preserves original prompts, and leaves 
   assert.match(JSON.parse(h.calls[0].opts.body).contents[0].parts[0].text,/unchanged, in order/);
   assert.equal(h.logs[0].timeoutMs,55000);
  }
+});
+
+test('sheet republish requires teacher authorization and a configured shared question master',async()=>{
+ const payload={subject:'英C',lesson:'8',part:'2'};
+ const unauthorized=harness({teacher:false});
+ assert.equal((await unauthorized.send('question-master/republish/list',payload)).code,403);
+ assert.equal(unauthorized.calls.length,0);
+ const disconnected=harness();
+ assert.equal((await disconnected.send('question-master/republish/apply',payload)).code,503);
+ assert.equal(disconnected.calls.length,0);
+ assert.equal(disconnected.quotaState.transactions.length,0);
+});
+
+test('read-only preview and metadata-only apply reach Sheets and GitHub through existing credentials',async()=>{
+ const batchId='12345678-1234-4234-8234-123456789abc',slot={subject:'英C',lesson:'8',part:'2'};
+ const {HEADER,prepareBatch}=require('../question-master.cjs');
+ const original=questions();
+ const edited=structuredClone(original);
+ edited.qa[0].question='Did Mina protect the ocean?';
+ edited.qa[0].answer='Yes, she did.';
+ const {rows}=prepareBatch({...slot,source:'Mina protected the ocean.',count:1,batchId,questions:edited},'teacher','date');
+ const q=rows.find(row=>row[6]==='qa');
+ q[10]='公開済';q[16]='studio-content.json';
+ const snapshot=[{...slot,id:'8',name:'2',questions:{...original,qa:[{...original.qa[0],studioQuestionId:q[2]}]}}];
+ const changes=[];
+ const fileSha='a'.repeat(40),commit='b'.repeat(40);
+ const h=harness({masterConfig:{STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'independent-sheet-id-123456789',
+  STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@fixture.iam.gserviceaccount.com'},
+  masterResponse(url,opts){
+   const reply=value=>new Response(JSON.stringify(value));
+   if(url.includes(':generateAccessToken')){
+    changes.push(JSON.parse(opts.body).scope[0]);
+    return reply({accessToken:'fixture'});
+   }
+   if(url.includes('sheets(properties'))return reply(sheetMetadata(batchId,'英C_Lesson8_Part2'));
+   if(url.includes('values:batchGet?')){
+    assert.equal(opts.method,'GET');
+    assert.equal(new URL(url).searchParams.get('valueRenderOption'),'FORMULA');
+    return reply({valueRanges:[{values:[HEADER,...rows]}]});
+   }
+   assert.ok(url.endsWith(':batchUpdate'));
+   const writes=JSON.parse(opts.body).requests.filter(item=>item.updateCells).map(item=>item.updateCells);
+   assert.ok(writes.every(write=>[13,17,18].includes(write.start.columnIndex)));
+   assert.equal(writes.filter(write=>write.start.columnIndex===17).length,1);
+   return reply({});
+  },
+  githubResponse(_url,opts){
+   if(opts.method==='PUT')return new Response(JSON.stringify({commit:{sha:commit}}));
+   return new Response(JSON.stringify({sha:fileSha,type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(snapshot)).toString('base64')}));
+  },
+ });
+ const draft=await h.send('question-master/republish/preview',{...slot,batchId});
+ assert.equal(draft.code,200,JSON.stringify(draft.data));
+ assert.equal(draft.data.changes.length,1);
+ assert.deepEqual(changes,['https://www.googleapis.com/auth/spreadsheets.readonly']);
+ const applied=await h.send('question-master/republish/apply',{...slot,batchId,version:draft.data.version,
+  expectedSha:draft.data.sha,previewToken:draft.data.token});
+ assert.equal(applied.code,200,JSON.stringify(applied.data));
+ assert.equal(applied.data.commit,commit);
+ assert.ok(h.calls.every(call=>!call.url.includes('generativelanguage')));
+ assert.deepEqual(h.quotaState.transactions,['studioQuota/teacher-test/publish']);
 });

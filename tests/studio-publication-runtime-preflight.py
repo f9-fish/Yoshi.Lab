@@ -307,6 +307,22 @@ class PublicationPreflight(unittest.TestCase):
             p.plan_update(zip_bytes({**before,'index.js':b'drift'}),before,after152,publication)
 
 
+    def test_issue206_requires_reviewed_source_and_updates_only_three_files(self):
+        p = preflight
+        release = p.ISSUE206
+        p.verify_staged_main(release.after, release)
+        with self.assertRaises(p.studio.Stop):
+            p.verify_staged_main(p.ISSUE163.after, release)
+        files = (*p.question.FILES, *release.common)
+        before = p.runtime.source_at(release.before, files)
+        after = p.runtime.source_at(release.after, (*files, *release.added))
+        baseline, changes, archive = p.plan_update(zip_bytes(before), before, after, release)
+        self.assertEqual(baseline, release.baseline)
+        self.assertEqual(set(changes), {'index.js', 'question-master.cjs', 'sheet-republish.cjs'})
+        self.assertEqual(p.runtime.zip_contents(archive), after)
+        with self.assertRaisesRegex(p.studio.Stop, '稼働ソース'):
+            p.plan_update(zip_bytes({**before, 'index.js': b'drift'}), before, after, release)
+
     def test_owner_rollout_pins_source_and_requires_auth_only_configuration_before_writes(self):
         p = preflight
         p.verify_staged_main(p.SHEET_OWNER.after,p.SHEET_OWNER)
