@@ -148,7 +148,10 @@ def verify_staged_main(main_commit, release=ISSUE124):
         verify_staged_main(release.before, previous_release)
         studio.command('git','merge-base','--is-ancestor',release.after,main_commit)
         if latest != runtime_tree(release.after):
-            raise studio.Stop(f'最新mainの実行ファイルがIssue #{release.number}のレビュー対象と一致しません')
+            # Permit the reviewed successor on main while deploying the pinned #206 source.
+            if release != ISSUE206 or latest != runtime_tree(ISSUE211.after):
+                raise studio.Stop(f'最新mainの実行ファイルがIssue #{release.number}のレビュー対象と一致しません')
+            studio.command('git','merge-base','--is-ancestor',ISSUE211.after,main_commit)
         verify_addon_tree(main_commit,SHEET_PUBLISH_OPTIONS.after)
         return
     includes_128 = latest == runtime_tree(ISSUE128_MERGE)

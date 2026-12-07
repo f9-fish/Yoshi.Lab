@@ -311,6 +311,7 @@ class PublicationPreflight(unittest.TestCase):
         p = preflight
         release = p.ISSUE206
         p.verify_staged_main(release.after, release)
+        p.verify_staged_main(p.ISSUE211.after, release)
         with self.assertRaises(p.studio.Stop):
             p.verify_staged_main(p.ISSUE163.after, release)
         files = (*p.question.FILES, *release.common)
@@ -320,6 +321,9 @@ class PublicationPreflight(unittest.TestCase):
         self.assertEqual(baseline, release.baseline)
         self.assertEqual(set(changes), {'index.js', 'question-master.cjs', 'sheet-republish.cjs'})
         self.assertEqual(p.runtime.zip_contents(archive), after)
+        successor = p.runtime.source_at(p.ISSUE211.after, (*files, *release.added))
+        with self.assertRaisesRegex(p.studio.Stop, '稼働ソース'):
+            p.plan_update(zip_bytes(successor), before, after, release)
         with self.assertRaisesRegex(p.studio.Stop, '稼働ソース'):
             p.plan_update(zip_bytes({**before, 'index.js': b'drift'}), before, after, release)
 
