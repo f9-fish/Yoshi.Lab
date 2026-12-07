@@ -1084,3 +1084,49 @@ test('read-only preview and metadata-only apply reach Sheets and GitHub through 
  assert.ok(h.calls.every(call=>!call.url.includes('generativelanguage')));
  assert.deepEqual(h.quotaState.transactions,['studioQuota/teacher-test/publish']);
 });
+
+test('Issue 211 auto plans validate every preset under the existing request budget',async()=>{
+ const logic={...input,subject:'論表',practiceFormat:3};
+ const planFor=n=>({wordForm:n===30?20:n||6,cloze:n===30?10:0,reorder:0,composition:0});
+ const output=plan=>Object.fromEntries(['wordForm','cloze'].filter(type=>plan[type]).map(type=>[
+  type,Array.from({length:plan[type]},(_,i)=>({
+   question:'The scene '+(i+1)+' was ( ).'+(type==='wordForm'?' [surprise]':''),
+   answer:'surprising',translation:'驚くような場面だった。',
+  })),
+ ]));
+ const scenarios=[
+  ...[0,10,20,30].map(target=>[target,{plan:planFor(target),questions:output(planFor(target))},200]),
+  [0,{plan:planFor(0),questions:output(planFor(1))},502],
+  [30,{plan:planFor(20),questions:output(planFor(20))},502],
+  [0,{plan:planFor(21),questions:{}},502],
+  [0,{plan:{...planFor(10),cloze:11},questions:{}},502],
+  [0,{plan:{...planFor(0),qa:1},questions:{}},502],
+  [0,{plan:planFor(0),questions:{...output(planFor(0)),qa:[]}},502],
+  [0,{plan:{wordForm:0,cloze:0,reorder:0,composition:0},questions:{}},502],
+  [0,null,504],
+ ];
+ for(const [autoCount,response,status] of scenarios){
+  const h=harness({model:'gemini-3.6-flash',geminiResponse:()=>{
+   if(!response)throw new DOMException('timeout','AbortError');
+   return new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(response)}]}}]}));
+  }});
+  const result=await h.send('generate',{...logic,autoCount});
+  assert.equal(result.code,status,JSON.stringify(result.data));
+  if(status===200)assert.deepEqual({...result.data.plan},response.plan);
+  else assert.equal(result.data.questions,undefined);
+  const quota=await h.send('generate/quota',{});
+  assert.equal(quota.data.ronpyoAuto,true);
+  assert.equal(quota.data.quota.successRemaining,status===200?9:10);
+  assert.equal(h.calls.length,1);
+  const request=JSON.parse(h.calls[0].opts.body);
+  assert.equal(request.generationConfig.thinkingConfig.thinkingLevel,'LOW');
+  assert.match(request.contents[0].parts[0].text,/write new English sentences/);
+  assert.equal(h.logs[0].timeoutMs,55000);
+ }
+ for(const body of [{...input,practiceFormat:2,autoCount:10},{...logic,autoCount:1},
+  {...logic,autoCount:10,counts:planFor(10)},{...logic,autoCount:10,registrationType:'wordForm'}]){
+  const h=harness();
+  assert.equal((await h.send('generate',body)).code,400);
+  assert.equal(h.calls.length,0);
+ }
+});
