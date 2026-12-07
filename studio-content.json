@@ -269,6 +269,248 @@
     "studioPublication": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:2"
   },
   {
+    "subject": "英C",
+    "id": "8",
+    "name": "3",
+    "questions": {
+      "vocabulary": [
+        {
+          "question": "unexpected",
+          "answer": "思いがけない、予期せぬ",
+          "translation": "予想していなかったことを表す形容詞です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:1"
+        },
+        {
+          "question": "offer",
+          "answer": "申し出、オファー",
+          "translation": "提案や依頼などを意味する名詞です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:2"
+        },
+        {
+          "question": "actor",
+          "answer": "俳優",
+          "translation": "映画や劇などで演技をする人を指す名詞です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:4"
+        },
+        {
+          "question": "effect",
+          "answer": "効果、影響",
+          "translation": "special effects で「特殊効果」という意味になります。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:5"
+        },
+        {
+          "question": "prime minister",
+          "answer": "首相、総理大臣",
+          "translation": "国の政府の長を表す名詞表現です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:6"
+        },
+        {
+          "question": "hesitate",
+          "answer": "ためらう、躊躇する",
+          "translation": "行動を起こすのを迷うことを意味する動詞",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:7"
+        },
+        {
+          "question": "industry",
+          "answer": "産業、業界",
+          "translation": "映画業界などの特定の分野・業界を指す名詞です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:8"
+        },
+        {
+          "question": "accept",
+          "answer": "受け入れる、引き受ける",
+          "translation": "申し出などを承諾することを意味する動詞",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:9"
+        },
+        {
+          "question": "transform",
+          "answer": "変身させる、姿を変える",
+          "translation": "姿や形を大きく変えることを意味する動詞",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:10"
+        },
+        {
+          "question": "respect",
+          "answer": "尊敬、敬意",
+          "translation": "他者に対する敬意や尊重を表す名詞です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:11"
+        },
+        {
+          "question": "astonished",
+          "answer": "たいへん驚いた",
+          "translation": "非常に驚いた状態を表す形容詞（過去分詞）です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:12"
+        },
+        {
+          "question": "wartime",
+          "answer": "戦時の、戦争中の",
+          "translation": "戦争が起きている時代や期間を表す名詞・形容詞的表現です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:13"
+        },
+        {
+          "question": "limit",
+          "answer": "制限、限界",
+          "translation": "範囲や行動の限界・制限を意味する名詞です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:vocabulary:14"
+        }
+      ],
+      "cloze": [
+        {
+          "question": "In 2016, Kazu (received) an unexpected offer from a famous actor.",
+          "answer": "2016年、カズは有名な俳優からの予期せぬ申し出を受け取りました。",
+          "translation": "「〜を受け取る」を意味する動詞 receive の過去形 received が入ります。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:cloze:1"
+        },
+        {
+          "question": "The famous British actor Gary Oldman asked him to take charge (of) special effects makeup.",
+          "answer": "イギリスの有名な俳優ゲイリー・オールドマンは、彼に特殊メイクを担当するよう頼みました。",
+          "translation": "take charge of 〜 で「〜を担当する、引き受ける」という熟語を作ります。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:cloze:2"
+        },
+        {
+          "question": "Kazu hesitated to return to the movie industry (but) finally accepted the offer.",
+          "answer": "カズは映画業界に戻ることを躊躇しましたが、最終的にその申し出を受け入れました。",
+          "translation": "相反する内容を繋ぐ接続詞 but（〜だが）が入ります。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:cloze:3"
+        },
+        {
+          "question": "The reason (why) he said yes was simple.",
+          "answer": "彼が承諾した理由はシンプルでした。",
+          "translation": "先行詞 The reason を修飾する関係副詞 why が入ります。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:cloze:4"
+        },
+        {
+          "question": "People were astonished to (see) the wartime leader move and speak on the screen.",
+          "answer": "人々はスクリーンの上で戦時中の指導者が動き、話すのを見て驚きました。",
+          "translation": "「〜が…するのを見る」を表す知覚動詞 see + 目的語 + 原形不定詞の構文です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:cloze:5"
+        },
+        {
+          "question": "In 2018, Kazu was finally (given) the Academy Award for Best Makeup and Hairstyling.",
+          "answer": "2018年、カズはついにアカデミーメイクアップ＆ヘアスタイリング賞を与えられました。",
+          "translation": "受動態 was + 過去分詞 の形を作るため give の過去分詞 given が入ります。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:cloze:6"
+        }
+      ],
+      "qa": [
+        {
+          "question": "Did Gary Oldman ask Kazu to take charge of special effects makeup for a movie?",
+          "answer": "Yes, he did.",
+          "translation": "ゲイリー・オールドマンはカズに映画の特殊メイクを担当するよう頼みましたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:qa:1"
+        },
+        {
+          "question": "Was Gary Oldman going to play the former British prime minister Winston Churchill?",
+          "answer": "Yes, he was.",
+          "translation": "ゲイリー・オールドマンはイギリスの元首相ウィンストン・チャーチルを演じる予定でしたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:qa:2"
+        },
+        {
+          "question": "Did Kazu accept Gary's offer immediately without any hesitation?",
+          "answer": "No, he didn't. He hesitated to return to the movie industry.",
+          "translation": "カズは躊躇することなくすぐにゲイリーの申し出を受け入れましたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:qa:3"
+        },
+        {
+          "question": "Did Dick Smith transform an actor into Lincoln in the past?",
+          "answer": "Yes, he did.",
+          "translation": "ディック・スミスは過去にある俳優をリンカーンに変身させましたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:qa:4"
+        },
+        {
+          "question": "Did Kazu win an Academy Award in 2018?",
+          "answer": "Yes, he did.",
+          "translation": "カズは2018年にアカデミー賞を受賞しましたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:qa:5"
+        },
+        {
+          "question": "Did Kazu win the Academy Award for Best Director?",
+          "answer": "No, he didn't. He was given the award for Best Makeup and Hairstyling.",
+          "translation": "カズはアカデミー監督賞を受賞しましたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:qa:6"
+        }
+      ],
+      "trueFalse": [],
+      "discussion": [
+        {
+          "question": "Who asked Kazu to handle the special effects makeup for a new movie in 2016?",
+          "answer": "The famous British actor Gary Oldman asked him.",
+          "translation": "2016年に誰がカズに新しい映画の特殊メイクを担当するよう頼みましたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:1"
+        },
+        {
+          "question": "Which historic person was Gary Oldman going to play in his new movie?",
+          "answer": "He was going to play Winston Churchill, the former British prime minister.",
+          "translation": "ゲイリー・オールドマンは新しい映画でどの歴史的人物を演じる予定でしたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:2"
+        },
+        {
+          "question": "Why did Kazu decide to accept the offer to return to the movie industry?",
+          "answer": "Because he wanted to show his respect for Dick Smith, who had once transformed an actor into Lincoln.",
+          "translation": "なぜカズは映画界に戻るオファーを受け入れることにしたのですか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:3"
+        },
+        {
+          "question": "What were people astonished to see on the screen?",
+          "answer": "They were astonished to see the wartime leader move and speak on the screen.",
+          "translation": "人々はスクリーン上で何を見て驚きましたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:4"
+        },
+        {
+          "question": "When was Kazu given the Academy Award for Best Makeup and Hairstyling?",
+          "answer": "He was given the award in 2018.",
+          "translation": "カズはいつアカデミー主演男優賞ではなくメイクアップ＆ヘアスタイリング賞を与えられましたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:5"
+        },
+        {
+          "question": "What did Kazu understand about his work after his success?",
+          "answer": "He understood the importance of doing what he likes without putting a limit on his work.",
+          "translation": "成功の後、カズは自身の仕事について何を理解しましたか。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:6"
+        }
+      ],
+      "idiom": [
+        {
+          "question": "take charge of",
+          "answer": "〜を担当する、〜の責任を持つ",
+          "translation": "「take charge of 〜」で「〜を担当する、引き受ける」という意味を表す熟語です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:idiom:1"
+        },
+        {
+          "question": "hesitate to",
+          "answer": "〜するのをためらう",
+          "translation": "「hesitate to + 動詞の原形」で「〜することをためらう、躊躇する」という意味になります。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:idiom:2"
+        },
+        {
+          "question": "movie industry",
+          "answer": "映画産業、映画界",
+          "translation": "「movie industry」は映画に関する事業や世界全体を指す表現です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:idiom:3"
+        },
+        {
+          "question": "transform A into B",
+          "answer": "AをBに変身させる、変形させる",
+          "translation": "「transform A into B」で「AをBに変身させる、姿を変える」という意味を表す重要表現です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:idiom:4"
+        },
+        {
+          "question": "show one's respect for",
+          "answer": "〜に敬意を示す",
+          "translation": "「show one's respect for 〜」で「〜に対して敬意を表す」という意味になります。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:idiom:5"
+        },
+        {
+          "question": "put a limit on",
+          "answer": "〜に限界を設ける、制限する",
+          "translation": "「put a limit on 〜」で「〜に制限［限界］を設ける」という意味の表現です。",
+          "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:idiom:6"
+        }
+      ]
+    },
+    "publishedAt": "2026-12-07T04:31:00.717Z",
+    "studioPublication": "0caca70c-9601-4aad-bd3c-9b886b995bba:2"
+  },
+  {
     "subject": "論表",
     "id": "17",
     "name": "1",
