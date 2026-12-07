@@ -323,6 +323,22 @@ class PublicationPreflight(unittest.TestCase):
         with self.assertRaisesRegex(p.studio.Stop, '稼働ソース'):
             p.plan_update(zip_bytes({**before, 'index.js': b'drift'}), before, after, release)
 
+    def test_issue211_rollout_changes_only_index_and_rejects_unreviewed_runtime(self):
+        p = preflight
+        release = p.ISSUE211
+        p.verify_staged_main(release.after, release)
+        with self.assertRaises(p.studio.Stop):
+            p.verify_staged_main(p.ISSUE206.after, release)
+        files = (*p.question.FILES, *release.common)
+        before = p.runtime.source_at(release.before, files)
+        after = p.runtime.source_at(release.after, files)
+        baseline, changes, archive = p.plan_update(zip_bytes(before), before, after, release)
+        self.assertEqual(baseline, release.baseline)
+        self.assertEqual(changes, ['index.js'])
+        self.assertEqual(p.runtime.zip_contents(archive), after)
+        with self.assertRaises(p.studio.Stop):
+            p.plan_update(zip_bytes({**before, 'sheet-republish.cjs': b'drift'}), before, after, release)
+
     def test_owner_rollout_pins_source_and_requires_auth_only_configuration_before_writes(self):
         p = preflight
         p.verify_staged_main(p.SHEET_OWNER.after,p.SHEET_OWNER)

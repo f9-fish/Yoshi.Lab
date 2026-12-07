@@ -2,7 +2,7 @@
 from pathlib import Path
 from urllib.parse import urlparse,unquote
 import json,mimetypes,re
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 root=Path(__file__).resolve().parents[1]
 questions={'vocabulary':[{'question':'ocean','answer':'海','translation':'海の意味'}],'cloze':[{'question':'We (protect) the ocean.','answer':'私たちは海を守る。','translation':'protectは守る'}],'qa':[{'question':'What do we protect?','answer':'The ocean.','translation':'何を守りますか'}],'trueFalse':[{'question':'We protect the ocean.','answer':'True','translation':'本文の内容と一致'}],'discussion':[{'question':'How can you help?','answer':'I collect rubbish.','translation':'どう協力できますか'}]}
 with sync_playwright() as p:
@@ -16,7 +16,7 @@ with sync_playwright() as p:
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
     if u.path=='/generate/quota':
-     r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None},**({'ronpyoFormat':3} if logic_fixture else {})})
+     r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None},**({'ronpyoFormat':3,'ronpyoAuto':True} if logic_fixture else {})})
      return
     calls.append(u.path)
     if u.path.startswith('/question-master/republish/'):
@@ -34,6 +34,13 @@ with sync_playwright() as p:
      return
     if u.path=='/generate':
      payload=r.request.post_data_json
+     if logic_fixture and 'autoCount' in payload:
+      assert payload['practiceFormat']==3 and payload['subject']=='論表'
+      assert payload['autoCount']==0 and not payload['grammarTopic'] and 'counts' not in payload
+      complete={kind:[] for kind in ['vocabulary','idiom','cloze','qa','discussion','trueFalse','reorder','composition']}
+      complete['wordForm']=[{'question':'This is the dog ( ) by the door. [stand]','answer':'standing','translation':'現在分詞'}]
+      r.fulfill(json={'questions':complete,'plan':{'wordForm':1,'cloze':0,'reorder':0,'composition':0}})
+      return
      counts=payload['counts']
      if logic_fixture:
       assert payload['subject']=='論表' and payload['practiceFormat']==3 and payload['grammarTopic']=='分詞'
@@ -366,14 +373,27 @@ with sync_playwright() as p:
   logic_page.locator('#ronpyoSettings').wait_for(state='visible')
   assert logic_page.locator('#categoryCounts label').all_text_contents()==['語形変化','文法・穴埋め','並べ替え','英作文']
   logic_page.locator('#lesson').fill('8')
-  logic_page.locator('#grammarTopic').fill('分詞')
+  assert logic_page.locator('#autoCount').input_value()=='0'
+  assert logic_page.locator('#autoCount option').count()==4
+  assert logic_page.locator('#countSettings').is_hidden()
+  assert logic_page.locator('#grammarTopic').is_hidden()
+  logic_page.locator('#ronpyoAdvanced summary').click()
+  logic_page.locator('#ronpyoManualCounts').check()
+  assert logic_page.locator('#countSettings').is_visible()
+  logic_page.locator('#ronpyoManualCounts').uncheck()
+  logic_page.locator('#ronpyoAdvanced summary').click()
+  logic_page.locator('#source').fill('Kaito is the boy ( ) in the front row. [sit]')
+  logic_page.locator('#generate').click()
+  logic_page.get_by_text('語形変化 (1問)',exact=True).wait_for()
+  assert logic_page.locator('#questions textarea').first.input_value().startswith('This is the dog')
   logic_page.locator('#ronpyoAction').select_option('register')
+  logic_page.locator('#grammarTopic').fill('分詞')
   logic_page.locator('#registrationType').select_option('wordForm')
   original='Kaito is the boy ( ) in the front row. [sit]'
   logic_page.locator('#source').fill(original)
   logic_page.locator('#generate').click()
   logic_page.locator('#questions textarea').first.wait_for(state='visible')
-  assert logic_page.locator('#questions textarea').first.input_value()==original
+  expect(logic_page.locator('#questions textarea').first).to_have_value(original)
   assert logic_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   logic_context.close()
   reflect_context,reflect_page=teacher_context()
