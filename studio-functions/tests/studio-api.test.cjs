@@ -1123,6 +1123,19 @@ test('Issue 211 auto plans validate every preset under the existing request budg
   assert.match(request.contents[0].parts[0].text,/write new English sentences/);
   assert.equal(h.logs[0].timeoutMs,55000);
  }
+ const plan=planFor(10);
+ const statuses=[503,429,200];
+ const retry=harness({clock:retryClock(),geminiResponse:()=>{
+  const status=statuses.shift();
+  if(status!==200)return new Response(null,{status});
+  const text=JSON.stringify({plan,questions:output(plan)});
+  return new Response(JSON.stringify({candidates:[{content:{parts:[{text}]}}]}));
+ }});
+ const recovered=await retry.send('generate',{...logic,autoCount:10});
+ assert.equal(recovered.code,200);
+ assert.equal(recovered.data.quota.successRemaining,9);
+ assert.equal(recovered.data.quota.requestsRemaining,19);
+ assert.deepEqual([...retry.logs[0].attemptStatuses],[503,429,200]);
  for(const body of [{...input,practiceFormat:2,autoCount:10},{...logic,autoCount:1},
   {...logic,autoCount:10,counts:planFor(10)},{...logic,autoCount:10,registrationType:'wordForm'}]){
   const h=harness();

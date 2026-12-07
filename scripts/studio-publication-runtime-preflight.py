@@ -121,7 +121,10 @@ ISSUE206 = Release(206, ISSUE163.after, '8acb32968bb652a2938592fcb0cdcef6d5d1682
                    frozenset({'index.js','question-master.cjs','sheet-republish.cjs'}),
                    ('teacher-studio.html',), added=('sheet-republish.cjs',),
                    common=('generation-quota.cjs','ronpyo-format.js'), model=ISSUE163.model, issue=True)
-SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163, ISSUE206)
+ISSUE211 = Release(211, ISSUE206.after, '4c8b635904d23b6b02ce52d3dd55327f134bc8f8',
+                   frozenset({'index.js'}), ('teacher-studio.html',),
+                   common=(*ISSUE206.common,*ISSUE206.added), model=ISSUE206.model, issue=True)
+SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163, ISSUE206, ISSUE211)
 STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136, *SHEET_COMPATIBLE_RELEASES)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
@@ -140,8 +143,9 @@ def verify_addon_tree(main_commit, reviewed):
 
 def verify_staged_main(main_commit, release=ISSUE124):
     latest = runtime_tree(main_commit)
-    if release in (ISSUE163, ISSUE206):
-        verify_staged_main(release.before, ISSUE163 if release == ISSUE206 else SHEET_PUBLISH_OPTIONS)
+    previous_release = {ISSUE163:SHEET_PUBLISH_OPTIONS,ISSUE206:ISSUE163,ISSUE211:ISSUE206}.get(release)
+    if previous_release:
+        verify_staged_main(release.before, previous_release)
         studio.command('git','merge-base','--is-ancestor',release.after,main_commit)
         if latest != runtime_tree(release.after):
             raise studio.Stop(f'最新mainの実行ファイルがIssue #{release.number}のレビュー対象と一致しません')
@@ -294,6 +298,7 @@ def main():
     release_arg.add_argument('--issue-136',action='store_true')
     release_arg.add_argument('--issue-163',action='store_true')
     release_arg.add_argument('--issue-206',action='store_true')
+    release_arg.add_argument('--issue-211',action='store_true')
     release_arg.add_argument('--sheet-manual',action='store_true')
     release_arg.add_argument('--sheet-owner',action='store_true')
     release_arg.add_argument('--sheet-protection',action='store_true')
@@ -315,7 +320,7 @@ def main():
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = next((candidate for selected,candidate in (
-        (args.issue_206,ISSUE206),(args.issue_163,ISSUE163),(args.sheet_publish_options,SHEET_PUBLISH_OPTIONS),(args.sheet_history_bulk,SHEET_HISTORY_BULK),(args.sheet_history_readonly,SHEET_HISTORY_READONLY),(args.sheet_review,SHEET_REVIEW),(args.sheet_inline,SHEET_INLINE),(args.sheet_drive_owner,SHEET_DRIVE_OWNER),(args.sheet_protection,SHEET_PROTECTION),(args.sheet_owner,SHEET_OWNER),(args.sheet_manual,SHEET_MANUAL),(args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
+        (args.issue_211,ISSUE211),(args.issue_206,ISSUE206),(args.issue_163,ISSUE163),(args.sheet_publish_options,SHEET_PUBLISH_OPTIONS),(args.sheet_history_bulk,SHEET_HISTORY_BULK),(args.sheet_history_readonly,SHEET_HISTORY_READONLY),(args.sheet_review,SHEET_REVIEW),(args.sheet_inline,SHEET_INLINE),(args.sheet_drive_owner,SHEET_DRIVE_OWNER),(args.sheet_protection,SHEET_PROTECTION),(args.sheet_owner,SHEET_OWNER),(args.sheet_manual,SHEET_MANUAL),(args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
     ) if selected),RELEASES[args.pr])
     audience_change = args.enable_script_audience is not None or args.disable_script_audience
     if audience_change and (release not in (SHEET_MANUAL,SHEET_OWNER) or args.phase!='check'):
@@ -389,7 +394,7 @@ def main():
                 expected_environment = projected['function']['environmentVariables']
         elif (changes or args.phase=='rollback') and any(current):
             raise studio.Stop('ソース更新前に手動公開の認証設定を無効にしてください')
-    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163,ISSUE206):
+    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163,ISSUE206,ISSUE211):
         current,_ = owner_settings(before,None,None,False)
         audience_enabled = bool(current[0])
     if args.phase == 'rollback':

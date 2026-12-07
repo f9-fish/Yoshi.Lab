@@ -2,7 +2,7 @@
 from pathlib import Path
 from urllib.parse import urlparse,unquote
 import json,mimetypes,re
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 root=Path(__file__).resolve().parents[1]
 questions={'vocabulary':[{'question':'ocean','answer':'海','translation':'海の意味'}],'cloze':[{'question':'We (protect) the ocean.','answer':'私たちは海を守る。','translation':'protectは守る'}],'qa':[{'question':'What do we protect?','answer':'The ocean.','translation':'何を守りますか'}],'trueFalse':[{'question':'We protect the ocean.','answer':'True','translation':'本文の内容と一致'}],'discussion':[{'question':'How can you help?','answer':'I collect rubbish.','translation':'どう協力できますか'}]}
 with sync_playwright() as p:
@@ -393,7 +393,7 @@ with sync_playwright() as p:
   logic_page.locator('#source').fill(original)
   logic_page.locator('#generate').click()
   logic_page.locator('#questions textarea').first.wait_for(state='visible')
-  assert logic_page.locator('#questions textarea').first.input_value()==original
+  expect(logic_page.locator('#questions textarea').first).to_have_value(original)
   assert logic_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   logic_context.close()
   reflect_context,reflect_page=teacher_context()
