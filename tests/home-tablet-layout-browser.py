@@ -110,9 +110,9 @@ with sync_playwright() as p:
             assert float(after['cards'][0]['height'][:-2]) < float(before['cards'][0]['height'][:-2])
         results[name] = snapshots
         print(name, before['cards'][0]['height'], '→', after['cards'][0]['height'], flush=True)
-    page = browser.new_page(viewport={'width': 800, 'height': 1280}, is_mobile=True, has_touch=True, user_agent=android)
-    page.route('**/*', lambda request: route(request, False, static=False))
     for subject in ('英C', '論表'):
+        page = browser.new_page(viewport={'width': 800, 'height': 1280}, is_mobile=True, has_touch=True, user_agent=android)
+        page.route('**/*', lambda request: route(request, False, static=False))
         page.goto('https://local.test/index.html?view=subjects')
         page.evaluate("document.getElementById('welcomeCover')?.remove()")
         assert page.locator('#pairFeature .pair-start').get_attribute('href').startswith('./pair.html')
@@ -120,6 +120,7 @@ with sync_playwright() as p:
         page.locator(f'#subjects [data-subject="{subject}"]').click()
         page.locator('#modePicker').wait_for(state='visible')
         assert page.evaluate("!document.body.classList.contains('home-dashboard')")
+        page.close()
     print('PASS Android tablet subject navigation and Pair/Ranking destinations', flush=True)
     browser.close()
 (args.output / 'computed-styles.json').write_text(json.dumps(results, ensure_ascii=False, indent=2))
