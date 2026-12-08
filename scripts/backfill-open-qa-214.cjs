@@ -218,6 +218,34 @@ function latest(){
 function sheetToken(){
  return execFileSync('gcloud',['auth','print-access-token','--quiet'],{encoding:'utf8',stdio:['ignore','pipe','pipe']}).trim();
 }
+async function studioGeminiKey(token,{fetcher=fetch,run=execFileSync}={}){
+ let config;
+ try{
+  config=JSON.parse(run('gcloud',['functions','describe','studioApi','--gen2',
+   '--project='+SHEETS_QUOTA_PROJECT,'--region=asia-northeast1',
+   '--format=json(serviceConfig.secretEnvironmentVariables)'],
+  {encoding:'utf8',stdio:['ignore','pipe','pipe']}));
+ }catch{throw Error('studioApiのGemini Secret参照を読み取れませんでした');}
+ const refs=config?.serviceConfig?.secretEnvironmentVariables;
+ const matches=Array.isArray(refs)?refs.filter(ref=>ref?.key==='STUDIO_GEMINI_API_KEY'):[];
+ check(matches.length===1,'studioApiのGemini Secret参照を一意に確認できません');
+ const {projectId,secret,version}=matches[0];
+ check([undefined,'',SHEETS_QUOTA_PROJECT,'543561154900'].includes(projectId)&&
+  typeof secret==='string'&&/^[A-Za-z0-9_-]+$/.test(secret)&&/^(?:latest|[0-9]+)$/.test(version||''),
+  'studioApiのGemini Secretの参照先またはバージョンが不正です');
+ const endpoint='https://secretmanager.googleapis.com/v1/projects/'+SHEETS_QUOTA_PROJECT+
+  '/secrets/'+secret+'/versions/'+version+':access';
+ const response=await fetcher(endpoint,{
+  headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(15000),
+ });
+ check(response.ok,'Gemini Secretを取得できませんでした（HTTP '+response.status+'）');
+ const {payload}=await response.json();
+ const data=payload?.data;
+ check(typeof data==='string'&&/^[A-Za-z0-9+/_-]+={0,2}$/.test(data),'Gemini Secretの応答に有効なデータがありません');
+ const key=Buffer.from(data,'base64').toString('utf8').trim();
+ check(/^[A-Za-z0-9_-]{16,256}$/.test(key),'Gemini Secretを取得しましたが、キーの形式チェックで停止しました');
+ return key;
+}
 function report(entries){
  return {
   byFile:Object.fromEntries(files.filter(file=>file!==CATALOG&&file!==SNAPSHOT).map(file=>[file,entries.filter(e=>e.file===file).length])),
@@ -227,8 +255,10 @@ function report(entries){
 }
 async function main(){
  const {positionals:[command,...extra],values}=parseArgs({allowPositionals:true,options:{
-  work:{type:'string'},'sheets-quota-project':{type:'string'},approve:{type:'string'},'gemini-key-stdin':{type:'boolean'},'editors-paused':{type:'boolean'},
+  work:{type:'string'},'sheets-quota-project':{type:'string'},approve:{type:'string'},'gemini-key-stdin':{type:'boolean'},'gemini-key-from-studio':{type:'boolean'},'editors-paused':{type:'boolean'},
  }});
+ const fromStudio=values['gemini-key-from-studio'],fromStdin=values['gemini-key-stdin'];
+ check(!fromStudio||command==='prepare'&&!fromStdin,'--gemini-key-from-studio は prepare 専用で、標準入力との併用はできません');
  check(!extra.length&&['audit','inspect','prepare','apply'].includes(command)&&
   (command==='audit'?Object.keys(values).length===0:values.work)&&
   (command==='apply'?/^[0-9a-f]{64}$/.test(values.approve||'')&&values['editors-paused']&&!values['gemini-key-stdin']:
@@ -240,7 +270,8 @@ async function main(){
  const work=path.resolve(values.work);
  if(!fs.existsSync(work))fs.mkdirSync(work,{mode:0o700});
  check(fs.statSync(work).isDirectory()&&(fs.statSync(work).mode&0o077)===0,'作業フォルダは所有者だけが利用できる権限にしてください');
- const api=sheetsClient(sheetToken(),fetch,values['sheets-quota-project']);
+ const token=sheetToken();
+ const api=sheetsClient(token,fetch,values['sheets-quota-project']);
  if(command==='inspect'||command==='prepare'){
   const current=latest();
   if(!fs.existsSync(path.join(work,'backup.json'))){
@@ -261,8 +292,8 @@ async function main(){
   for(const edit of existing)if(edit.existing)state.shorts[edit.key]=edit.existing;
   const pending=entries.filter(e=>e.q.shortAnswer===undefined&&!Object.hasOwn(state.shorts,e.key));
   if(pending.length){
-   check(values['gemini-key-stdin'],'生成には --gemini-key-stdin を指定してください');
-   const key=fs.readFileSync(0,'utf8').trim();
+   check(fromStudio||fromStdin,'生成には --gemini-key-from-studio または --gemini-key-stdin を指定してください');
+   const key=fromStudio?await studioGeminiKey(token):fs.readFileSync(0,'utf8').trim();
    check(/^[A-Za-z0-9_-]{16,256}$/.test(key),'Geminiキーを標準入力で渡してください');
    check(state.calls+Math.ceil(pending.length/BATCH_SIZE)<=CALL_LIMIT,'Gemini呼び出しの上限に達しました');
    for(let i=0;i<pending.length;i+=BATCH_SIZE){
@@ -306,4 +337,4 @@ if(require.main===module)main().catch(error=>{
  console.error(error instanceof SyntaxError||error.name==='TypeError'?'データ形式または通信を確認してください':error.code?'ファイル、gitまたはCloud Shellの認証を確認してください':error.message);
  process.exitCode=1;
 });
-module.exports={inventory,output,sheetEdits,verifySheets,applySheets,gemini,sheetsClient,files,MASTER,LEGACY};
+module.exports={inventory,output,sheetEdits,verifySheets,applySheets,gemini,sheetsClient,studioGeminiKey,files,MASTER,LEGACY};
