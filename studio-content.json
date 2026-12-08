@@ -511,6 +511,187 @@
     "studioPublication": "0caca70c-9601-4aad-bd3c-9b886b995bba:2"
   },
   {
+    "subject": "英C",
+    "id": "8",
+    "name": "4",
+    "questions": {
+      "vocabulary": [
+        {
+          "question": "pursue",
+          "answer": "〜を追求する、〜を追い求める",
+          "translation": "「（夢や目標など）を追いかける、目指す」という意味の動詞です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:1"
+        },
+        {
+          "question": "confidence",
+          "answer": "自信",
+          "translation": "「自分を信じる心、確信」を意味する名詞です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:2"
+        },
+        {
+          "question": "meaningless",
+          "answer": "意味のない、無価値な",
+          "translation": "meaning（意味）＋ -less（〜がない）で「無意味な」という意味の形容詞です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:3"
+        },
+        {
+          "question": "comparison",
+          "answer": "比較",
+          "translation": "動詞 compare（比較する）の名詞形で、「比較、対比」を意味します。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:4"
+        },
+        {
+          "question": "worry",
+          "answer": "心配する、悩む",
+          "translation": "「（〜について）心配する、気にする」という意味の動詞です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:5"
+        },
+        {
+          "question": "spend",
+          "answer": "（時間やお金を）費やす、使う",
+          "translation": "「（時間など）を費やす、過ごす」という意味の動詞です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:6"
+        },
+        {
+          "question": "continue",
+          "answer": "〜を続ける",
+          "translation": "「（行動や状態）を継続する、続ける」という意味の動詞です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:7"
+        },
+        {
+          "question": "at least",
+          "answer": "少なくとも",
+          "translation": "「最低でも、小さく見積もっても」という意味の熟語表現です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:8"
+        },
+        {
+          "question": "proverb",
+          "answer": "ことわざ、格言",
+          "translation": "昔からの言い伝えや教訓を表す「ことわざ」を意味する名詞です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:9"
+        },
+        {
+          "question": "realize",
+          "answer": "〜を実現する",
+          "translation": "ここでは「（夢や目標）を現実のものにする、実現する」という意味の動詞です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:11"
+        },
+        {
+          "question": "step",
+          "answer": "一歩、段階",
+          "translation": "「歩み、一歩、段階」を意味する名詞です。take a step で「一歩を踏み出す」となります。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:12"
+        }
+      ],
+      "cloze": [],
+      "qa": [
+        {
+          "question": "Does Kazu Hiro think it is meaningful to compare yourself with others?",
+          "answer": "No, he doesn't. He says it is meaningless to make such comparisons.",
+          "translation": "カズ・ヒロは他者と自分を比較することに意味があると考えていますか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:1"
+        },
+        {
+          "question": "Should you spend your time working toward your own goal rather than worrying about others?",
+          "answer": "Yes, you should.",
+          "translation": "他人を心配するよりも、自分の目標に向かって努力する時間を使うべきですか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:2"
+        },
+        {
+          "question": "Does Kazu suggest continuing something you like for at least ten years?",
+          "answer": "Yes, he does.",
+          "translation": "カズは好きなことを少なくとも10年間は続けるべきだと提案していますか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:3"
+        },
+        {
+          "question": "Is three years on a stone always considered enough according to Kazu?",
+          "answer": "No, it isn't. He suggests three years may not be enough.",
+          "translation": "カズによれば、石の上にも3年で常に十分であると考えられていますか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:4"
+        },
+        {
+          "question": "Did Kazu write to Dick Smith during his school days?",
+          "answer": "Yes, he did.",
+          "translation": "カズは学生時代にディック・スミスに手紙を書きましたか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:5"
+        },
+        {
+          "question": "Can students take the first step toward their dreams, according to the speaker?",
+          "answer": "Yes, they can.",
+          "translation": "話し手によれば、生徒たちは自分の夢に向かって最初の一歩を踏み出すことができますか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:6"
+        }
+      ],
+      "trueFalse": [],
+      "discussion": [
+        {
+          "question": "Whose two memorable suggestions does the speaker introduce in this talk?",
+          "answer": "The speaker introduces Kazu Hiro's suggestions.",
+          "translation": "話し手はこのスピーチで誰の記憶に残る2つの提案を紹介していますか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:1"
+        },
+        {
+          "question": "What may happen when you are pursuing your dream?",
+          "answer": "You may lose confidence and want to give up.",
+          "translation": "夢を追いかけているとき、何が起きるかもしれませんか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:2"
+        },
+        {
+          "question": "Why does Kazu say it is meaningless to compare yourself with other people?",
+          "answer": "Because you should spend your time working toward your own goal rather than worrying about others.",
+          "translation": "なぜカズは自分を他人と比較することは無意味だと言っているのですか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:3"
+        },
+        {
+          "question": "How long does Kazu suggest you should continue to do something you like?",
+          "answer": "He suggests continuing to do it for at least 10 years.",
+          "translation": "カズは好きなことを少なくともどれくらいの期間続けたらよいと提案していますか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:4"
+        },
+        {
+          "question": "Which Japanese proverb is mentioned in the passage?",
+          "answer": "The proverb \"Three years on a stone\" is mentioned.",
+          "translation": "文章の中でどの日本のことわざが言及されていますか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:5"
+        },
+        {
+          "question": "When did Kazu write to Dick Smith to realize his dream?",
+          "answer": "He wrote to Dick Smith in his school days.",
+          "translation": "カズは自身の夢を叶えるためにいつディック・スミスに手紙を書きましたか。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:6"
+        }
+      ],
+      "idiom": [
+        {
+          "question": "come true",
+          "answer": "（夢などが）実現する、叶う",
+          "translation": "「夢や希望が現実になる」という意味の重要表現です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:idiom:1"
+        },
+        {
+          "question": "compare ~ with ...",
+          "answer": "～を…と比較する",
+          "translation": "「～を…と比べる」という意味の構文です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:idiom:3"
+        },
+        {
+          "question": "work toward",
+          "answer": "～に向けて努力する・取り組む",
+          "translation": "「目標などに向かって進む、取り組む」という意味です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:idiom:4"
+        },
+        {
+          "question": "take the first step",
+          "answer": "第一歩を踏み出す",
+          "translation": "「新しいことや目標に向かって行動を開始する」という意味の表現です。",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:idiom:6"
+        }
+      ]
+    },
+    "publishedAt": "2026-12-08T05:40:59.469Z",
+    "studioPublication": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:2"
+  },
+  {
     "subject": "論表",
     "id": "17",
     "name": "1",
