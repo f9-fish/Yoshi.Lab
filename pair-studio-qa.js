@@ -31,7 +31,8 @@
        JSON.stringify({kind:'pair-qa-question-v1',question,hint:''}).length>4000)continue;
     seen.add(key);
     const number=rows.length+1;
-    rows.push({id:(item.shortAnswer?'studio-open-':'studio-')+number,number,question,modelAnswer,acceptedAnswers:item.shortAnswer?[item.shortAnswer]:[],explanation});
+    rows.push({id:'studio-'+number,number,question,modelAnswer,acceptedAnswers:[],explanation,
+     ...(item.shortAnswer?{shortAnswer:item.shortAnswer}:{})});
    }
    return rows.length&&rows.length<=200?[{subject:group.subject,id:group.id,name:group.name,wireLesson,count:rows.length,rows}]:[];
   });

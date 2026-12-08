@@ -19,3 +19,15 @@ test('QA sheet builder: hint columns may be removed, while explanation and publi
 test('QA sheet builder: deleting only one optional hint column and reordering remaining columns is safe',()=>{
  for(const drop of ['ヒント①','ヒント②']){const keep=headers.map((_,i)=>i).filter(i=>headers[i]!==drop).reverse(),data=[headers,...rows].map(row=>keep.map(i=>row[i])),h=harness({data}),output=h.ctx.pairQABuild_(data);assert.equal(output.errors.length,0);assert.equal(output.questions[0].explanation,questions[0].explanation);}
 });
+
+test('QA sheet sync preserves the hard answer, short answer, and the room catalog checksum',()=>{
+ const h=harness(),row=[...rows[0]];
+ row[6]='簡単 ver.：At the airport.\n難しい ver.：'+rows[0][6];
+ const output=JSON.parse(JSON.stringify(h.ctx.pairQABuild_([headers,row])));
+ assert.equal(output.questions[0].modelAnswer,rows[0][6]);
+ assert.equal(output.questions[0].shortAnswer,'At the airport.');
+ assert.equal(output.questions[0].id,rows[0][0]);
+ assert.deepEqual(output.catalog,require('../pair-qa-functions/core.cjs').catalog(output.questions));
+ row[6]='簡単 ver.：At the airport.';
+ assert.equal(h.ctx.pairQABuild_([headers,row]).errors.length,1);
+});

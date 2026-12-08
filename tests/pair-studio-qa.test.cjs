@@ -37,8 +37,9 @@ test('published open QA retains both answer variants for one pair question and s
  const rows=pair.entries(data,'both')[0].rows;
  assert.equal(rows.length,2);
  assert.deepEqual(rows[0].acceptedAnswers,[]);
- assert.deepEqual(rows[1].acceptedAnswers,['Out of respect.']);
- assert.match(rows[1].id,/^studio-open-/);
+ assert.deepEqual(rows[1].acceptedAnswers,[]);
+ assert.equal(rows[1].shortAnswer,'Out of respect.');
+ assert.equal(rows[1].id,'studio-2');
  const [open]=writing.questions(adapter.collect(data)[0].qa).filter(row=>row.studioQa==='open');
  for(const answer of [open.modelAnswer,open.shortAnswer]){
   const result=writing.judge(open,answer);

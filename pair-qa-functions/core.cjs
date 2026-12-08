@@ -9,6 +9,7 @@ function parseQuestions(data){
  const ids=new Set();
  return data.filter(q=>q?.status==='公開').map(q=>{
   const row={id:text(q.id),subject:text(q.subject),lesson:text(q.lesson).replace(/^lesson\s*/i,'').trim(),part:part(q.part),number:Number(q.number),question:text(q.question),modelAnswer:text(q.modelAnswer),acceptedAnswers:(Array.isArray(q.acceptedAnswers)?q.acceptedAnswers:[]).map(text).filter(Boolean),hints:(Array.isArray(q.hints)?q.hints:['','']).map(text),explanation:text(q.explanation),status:'公開'};
+  if(text(q.shortAnswer))row.shortAnswer=text(q.shortAnswer);
   if(!row.id||row.subject!=='英C'||!row.lesson||!row.part||!Number.isInteger(row.number)||row.number<1||!row.question||!row.modelAnswer||!row.explanation||ids.has(row.id)||row.hints.length>2||row.acceptedAnswers.length>10||Buffer.byteLength(JSON.stringify(row))>16000)throw Error('公開Q&Aの必須項目・科目・ID重複・長さを確認してください');
   ids.add(row.id);return row;
  }).sort((a,b)=>a.lesson.localeCompare(b.lesson,'ja',{numeric:true})||a.part.localeCompare(b.part,'ja',{numeric:true})||a.number-b.number||a.id.localeCompare(b.id));
@@ -26,7 +27,7 @@ function view(room,uid,now){
  if(room.endedAt){const graded=room.reveal?.index===i;return {...result,ended:true,endedBy:room.endedBy===room.hostUid?'A':'B',summary:{right:room.state.right+(graded&&room.reveal.ok?1:0),total:room.state.total+(graded?1:0)},hints:[],hasNextHint:false,answerOpen:false,reveal:null};}
  // No full snapshot, identities, future questions or model answer on the answerer before grading.
  if(current&&(isAsker||revealed||room.hintStage>0))result.question=current.question;
- if(current&&(revealed||isAsker&&room.answerOpen)){result.modelAnswer=current.modelAnswer;result.acceptedAnswers=[...current.acceptedAnswers];}
+ if(current&&(revealed||isAsker&&room.answerOpen)){result.modelAnswer=current.modelAnswer;result.acceptedAnswers=[...current.acceptedAnswers];if(current.shortAnswer)result.shortAnswer=current.shortAnswer;}
  if(current&&revealed)result.explanation=current.explanation;
  if(current)result.hasNextHint=room.hintStage===0||current.hints.some((h,index)=>h&&index+1>room.hintStage);
  return result;
