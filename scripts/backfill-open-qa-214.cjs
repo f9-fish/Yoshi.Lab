@@ -14,6 +14,7 @@ const WRITING='writing_questions.json', SNAPSHOT='pair-qa-functions/data/questio
 const files=[STUDIO,PAIR,CATALOG,WRITING,SNAPSHOT];
 const MASTER='1DKj_xwaCfnebXQYtpkGu1GT1SizB0HnEKfXyu5Y_ic8';
 const LEGACY='1QK19vwZlG5_7uURKLi33W1zutKtAin5sKo8kbULVTrU';
+const SHEETS_QUOTA_PROJECT='yoshi-lab-db3eb';
 const MODEL='gemini-3.6-flash', BATCH_SIZE=8, CALL_LIMIT=12;
 const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:16*1024*1024,stdio:['ignore','pipe','pipe']});
@@ -67,10 +68,12 @@ function output(data,entries,shorts){
 }
 
 const a1=title=>"'"+title.replace(/'/g,"''")+"'";
-function sheetsClient(token,fetcher=fetch){
+function sheetsClient(token,fetcher=fetch,quotaProject){
+ check(!quotaProject||quotaProject===SHEETS_QUOTA_PROJECT,'Sheetsの割り当て先は yoshi-lab-db3eb を指定してください');
  const request=async (id,suffix='',body)=>{
   const response=await fetcher('https://sheets.googleapis.com/v4/spreadsheets/'+id+suffix,{
-   method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json',
+    ...(quotaProject?{'x-goog-user-project':quotaProject}:{})},
    ...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(30000),
   });
   if(!response.ok){
@@ -80,6 +83,7 @@ function sheetsClient(token,fetcher=fetch){
    const target=id===MASTER?'問題マスター':'旧本文Q&A';
    const stage=body?'更新':suffix.startsWith('/values/')?'セルの読み取り':'タブ一覧の読み取り';
    const hint=reasons.includes('ACCESS_TOKEN_SCOPE_INSUFFICIENT')?'OAuthスコープ不足（ACCESS_TOKEN_SCOPE_INSUFFICIENT）':
+    reasons.some(reason=>['USER_PROJECT_DENIED','SERVICE_USAGE_DENIED'].includes(reason))?'割り当て先プロジェクトの利用が拒否されました。現在のアカウントの serviceusage.services.use を確認してください':
     reasons.includes('SERVICE_DISABLED')?'Sheets APIが呼び出し元プロジェクトで無効（SERVICE_DISABLED）':
     response.status===403?'アクセス拒否。アカウントのシート権限や組織のアクセス制限を確認してください（詳細理由未確認）':'';
    throw Error(target+'の'+stage+'に失敗しました（HTTP '+response.status+'）'+(hint?' '+hint:''));
@@ -223,7 +227,7 @@ function report(entries){
 }
 async function main(){
  const {positionals:[command,...extra],values}=parseArgs({allowPositionals:true,options:{
-  work:{type:'string'},approve:{type:'string'},'gemini-key-stdin':{type:'boolean'},'editors-paused':{type:'boolean'},
+  work:{type:'string'},'sheets-quota-project':{type:'string'},approve:{type:'string'},'gemini-key-stdin':{type:'boolean'},'editors-paused':{type:'boolean'},
  }});
  check(!extra.length&&['audit','inspect','prepare','apply'].includes(command)&&
   (command==='audit'?Object.keys(values).length===0:values.work)&&
@@ -236,7 +240,7 @@ async function main(){
  const work=path.resolve(values.work);
  if(!fs.existsSync(work))fs.mkdirSync(work,{mode:0o700});
  check(fs.statSync(work).isDirectory()&&(fs.statSync(work).mode&0o077)===0,'作業フォルダは所有者だけが利用できる権限にしてください');
- const api=sheetsClient(sheetToken());
+ const api=sheetsClient(sheetToken(),fetch,values['sheets-quota-project']);
  if(command==='inspect'||command==='prepare'){
   const current=latest();
   if(!fs.existsSync(path.join(work,'backup.json'))){

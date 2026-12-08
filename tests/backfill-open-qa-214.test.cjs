@@ -112,3 +112,15 @@ test('Sheets diagnostics report stage and allowlisted reasons without echoing pr
   });
  }
 });
+
+test('explicit quota project is sent only on Sheets requests and cannot target another project',async()=>{
+ const {sheetsClient}=require('../scripts/backfill-open-qa-214.cjs');
+ const fetcher=async(url,options)=>{
+  assert.match(url,/^https:\/\/sheets.googleapis.com\//);
+  assert.equal(options.method,'GET');
+  assert.equal(options.headers['x-goog-user-project'],'yoshi-lab-db3eb');
+  return Response.json({error:{details:[{reason:'USER_PROJECT_DENIED'}]}},{status:403});
+ };
+ await assert.rejects(sheetsClient('mock-token',fetcher,'yoshi-lab-db3eb').tabs(MASTER),/serviceusage.services.use/);
+ assert.throws(()=>sheetsClient('mock-token',fetcher,'unrelated-project'),/yoshi-lab-db3eb/);
+});
