@@ -39,7 +39,7 @@ export const serverTimestamp=()=>Date.now(),getDatabase=()=>({}),ref=(_,p)=>({p}
  return route
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
- for width,rotation in [(320,'half'),(390,'one'),(1280,'two')]:
+ for width,rotation in [(320,'half'),(390,'one'),(1366,'two')]:
   resynced=False
   server({'op':'reset'});contexts=[];pages=[];errors=[]
   for uid in ['A','B']:
@@ -50,21 +50,35 @@ with sync_playwright() as p:
   code=A.locator('#roomCode').inner_text();assert re.fullmatch(r'0\d{5}',code)
   B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible');B.locator('#rotationSetup').wait_for(state='visible');assert B.locator('#rotationOptions button').count()==0
   A.locator('#rotationOptions button').filter(has_text={'half':'半分で交代する','one':'1問ずつ交代する','two':'2問ずつ交代する'}[rotation]).click();A.locator('#briefing').wait_for(state='visible');A.locator('#startPair').click();B.locator('#game').wait_for(state='visible')
-  A.locator('#qaModel').wait_for(state='visible');assert A.locator('#qaAnswerOpen').is_hidden();assert not B.locator('#qaModel').is_visible();assert not B.locator('#qaAnswerOpen').is_visible();assert B.locator('#english').inner_text()=='Answer the question';assert B.locator('#instruction').inner_text()=='';assert B.locator('#roleHint').inner_text()=='';assert B.locator('#qaHintRequest').inner_text()=='💡 Ask for a hint'
-  expect(A.locator('#qaModel')).to_contain_text('簡単 ver.：At the airport.')
-  expect(A.locator('#qaModel')).to_contain_text('難しい ver.：'+dual_legacy[0]['modelAnswer'])
+  A.locator('#qaModel').wait_for(state='visible');assert A.locator('#qaAnswerOpen').is_hidden();assert not B.locator('#qaModel').is_visible();assert not B.locator('#qaAnswerOpen').is_visible();assert B.locator('#english').inner_text()=='Answer the question.';assert B.locator('#instruction').inner_text()=='';assert B.locator('#roleHint').inner_text()=='';assert B.locator('#qaHintRequest').inner_text()=='💡 Ask for a hint'
+  expect(A.locator('#qaModel')).to_contain_text('At the airport.')
+  expect(A.locator('#qaModel')).to_contain_text(dual_legacy[0]['modelAnswer'])
+  expect(A.locator('#arenaRoleA')).to_have_text('出題者')
+  expect(B.locator('#arenaRoleB')).to_have_text('回答者')
+  expect(B.locator('#arenaOwnerB')).to_have_text('自分')
+  expect(B.locator('#arenaOwnerA')).to_have_text('相手')
+  assert B.locator('#arenaProgress').evaluate('el=>[el.value,el.max]')==[1,5]
+  assert B.locator('#qaHintRequest').evaluate('el=>el.getBoundingClientRect().bottom<=innerHeight')
+  for name,page in [('asker',A),('answerer',B)]:
+   page.screenshot(path=f'/tmp/pair-arena-{name}-{width}.png')
+  B.emulate_media(reduced_motion='reduce')
+  assert B.locator('#arenaPlayerB').evaluate('el=>getComputedStyle(el).transitionDuration')=='0s'
+  B.emulate_media(reduced_motion='no-preference')
   B.screenshot(path=f'/tmp/qa-answerer-before-hint-{width}.png',full_page=True)
-  B.locator('#qaHintRequest').click();A.wait_for_function('document.getElementById("pairHintText").textContent.includes("お願い")');assert B.locator('#english').inner_text()=='Answer the question';A.locator('#pairHintButton').click();B.wait_for_function('document.getElementById("english").textContent!=="Answer the question"');assert B.locator('#english').inner_text()==A.locator('#english').inner_text();assert not B.locator('#qaModel').is_visible();B.reload();B.locator('#game').wait_for(state='visible');assert B.locator('#english').inner_text()==A.locator('#english').inner_text();assert not B.locator('#qaModel').is_visible();B.screenshot(path=f'/tmp/qa-question-hint-{width}.png',full_page=True)
+  B.locator('#qaHintRequest').click();A.wait_for_function('document.getElementById("pairHintText").textContent.includes("お願い")');assert B.locator('#english').inner_text()=='Answer the question.';A.locator('#pairHintButton').click();B.wait_for_function('document.getElementById("english").textContent!=="Answer the question."');assert B.locator('#english').inner_text()==A.locator('#english').inner_text();assert not B.locator('#qaModel').is_visible();B.reload();B.locator('#game').wait_for(state='visible');assert B.locator('#english').inner_text()==A.locator('#english').inner_text();assert not B.locator('#qaModel').is_visible();B.screenshot(path=f'/tmp/qa-question-hint-{width}.png',full_page=True)
   assert A.locator('#pairHintButton').inner_text()=='💡 質問文を表示'
   assert A.locator('#pairHintButton').is_disabled() and B.locator('#qaHintRequest').is_disabled()
   assert A.locator('#pairHintText').inner_text()==B.locator('#pairHintText').inner_text()==''
   for index in range(5):
    asker=A if (index//(1 if rotation=='one' else 2 if rotation=='two' else 3))%2==0 else B
    other=B if asker==A else A
-   if index>0:assert other.locator('#english').inner_text()=='Answer the question'
+   if index>0:assert other.locator('#english').inner_text()=='Answer the question.'
+   assert asker.locator('#game').get_attribute('data-turn')=='asker'
+   assert other.locator('#game').get_attribute('data-turn')=='answerer'
    asker.locator('#qaModel').wait_for(state='visible');assert not other.locator('#qaModel').is_visible()
    asker.locator('#wrong' if index==2 else '#correct').click();other.locator('#qaModel').wait_for(state='visible');assert other.locator('#next').is_hidden()
-   if index==0:expect(other.locator('#qaModel')).to_contain_text('簡単 ver.：At the airport.')
+   expect(other.locator('#game')).to_have_attribute('data-outcome','incorrect' if index==2 else 'correct')
+   if index==0:expect(other.locator('#qaModel')).to_contain_text('At the airport.')
    for side,page in zip(['A','B'],pages):
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');
     if index==0:page.screenshot(path=f'/tmp/spark-{side}-{width}.png',full_page=True)
@@ -72,7 +86,7 @@ with sync_playwright() as p:
    assert asker.locator('#next').evaluate("el => { const rect=el.getBoundingClientRect(); return getComputedStyle(el).position==='fixed' && rect.height>=56 && rect.top>=0 && rect.bottom<=innerHeight; }")
    asker.locator('#next').click()
    if index<4:
-    for page in pages:page.wait_for_function(f'document.getElementById("counter").textContent.startsWith("{index+2} /")')
+    for page in pages:page.wait_for_function(f'document.getElementById("counter").textContent.startsWith("{index+2:02d} /")')
    if index==1:
     resynced=True;A.reload();A.locator('#game').wait_for(state='visible')
   for page in pages:
@@ -97,7 +111,7 @@ with sync_playwright() as p:
    B.wait_for_function("document.getElementById('status').textContent.includes('Rulesの公開')")
    assert A.locator('#game').is_visible() and B.locator('#game').is_visible()
    B.evaluate('()=>{window.YoshiPairQA.call=window.originalQACall;}')
-  quitter=A if width==1280 else B
+  quitter=A if width==1366 else B
   quitter.once('dialog',lambda dialog:dialog.dismiss());quitter.locator('#qaExit').click();assert quitter.locator('#game').is_visible()
   A.screenshot(path=f'/tmp/qa-exit-button-{width}.png',full_page=True)
   quitter.once('dialog',lambda dialog:dialog.accept());quitter.locator('#qaExit').click()
@@ -164,7 +178,7 @@ with sync_playwright() as p:
   A.locator('#startPair').click()
   B.locator('#game').wait_for(state='visible')
   assert A.locator('#english').inner_text()==qa['question']
-  assert B.locator('#english').inner_text()=='Answer the question'
+  assert B.locator('#english').inner_text()=='Answer the question.'
   B.locator('#qaHintRequest').click()
   A.wait_for_function('document.getElementById("pairHintText").textContent.includes("お願い")')
   A.locator('#pairHintButton').click()
@@ -230,7 +244,7 @@ with sync_playwright() as p:
  A.locator('#startPair').click()
  for page in pages:
   page.locator('#game').wait_for(state='visible')
-  expect(page.locator('#counter')).to_contain_text('1 / 19')
+  expect(page.locator('#counter')).to_contain_text('01 / 19')
  for context in contexts:context.close()
  print('PASS English Lesson 8 Part 2 Studio vocabulary and idioms appear on both devices',flush=True)
  browser.close()
