@@ -74,6 +74,19 @@ body.home-dashboard:not(.welcome-active) :is(#subjects:not(.hidden), #pairFeatur
   font-size:clamp(21px,3vw,28px);
  }
 }
+/* The reference desktop layout fits on wider landscape tablets too. */
+@media (min-width:900px) and (max-width:1100px) and (orientation:landscape) {
+ body.home-dashboard:not(.welcome-active):has(#subjects) #subjects:not(.hidden) .subject-grid {
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:clamp(10px,1.5vw,16px)!important;
+ }
+ body.home-dashboard:not(.welcome-active):has(#subjects) #subjects:not(.hidden) .choice {
+  padding-inline:clamp(8px,1.2vw,13px)!important;
+ }
+ body.home-dashboard:not(.welcome-active):has(#subjects) #subjects:not(.hidden) :is(.writing-home-link,.eiken-subject-link,.wordbook-home-link) .growth-subject-name {
+  font-size:clamp(18px,2.25vw,24px)!important;
+ }
+}
 @media (max-width:700px) {
  body.home-dashboard:not(.welcome-active) #subjects:not(.hidden) {
   --home-card-height:128px;

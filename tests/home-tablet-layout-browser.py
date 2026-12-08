@@ -45,7 +45,7 @@ measure = """() => {
         viewport: [innerWidth, innerHeight, devicePixelRatio, matchMedia('(pointer:coarse)').matches],
         overflow: document.documentElement.scrollWidth > innerWidth,
         cards: cards.map(card => ({
-            ...measure(card), artwork: measure(card, '::before').background, title: measure(card.querySelector('.growth-subject-name')),
+            ...measure(card), top: card.getBoundingClientRect().top, artwork: measure(card, '::before').background, title: measure(card.querySelector('.growth-subject-name')),
             fits: [...card.querySelectorAll('.growth-subject-name,small,.growth-subject-cta')].every(text => {
                 const a = text.getBoundingClientRect(), b = card.getBoundingClientRect();
                 return a.width === 0 || (a.left >= b.left - 1 && a.right <= b.right + 1 &&
@@ -108,6 +108,8 @@ with sync_playwright() as p:
         elif width >= 701:
             assert all(176 <= float(card['height'][:-2]) <= 252 for card in after['cards']), name
             assert float(after['cards'][0]['height'][:-2]) < float(before['cards'][0]['height'][:-2])
+        if name.endswith('-landscape') or name=='desktop-1366':
+            assert len({card['top'] for card in after['cards']})==1, name
         results[name] = snapshots
         print(name, before['cards'][0]['height'], '→', after['cards'][0]['height'], flush=True)
     for subject in ('英C', '論表'):
