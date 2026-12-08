@@ -25,7 +25,8 @@ async function load(){typeOptions();try{const r=await fetch('./studio-content.js
 function item(){return queue[position]}
 function reveal(){
  if(shown)return;shown=true;const q=item(),type=$('type').value;
- $('answer').replaceChildren();const lines=[['答え・例',q.answer],['日本語訳・解説',q.translation]];
+ $('answer').replaceChildren();const dual=activeGroup.subject==='英C'&&type==='discussion'&&clean(q.shortAnswer);
+ const lines=[...(dual?[['簡単 ver.',q.shortAnswer]]:[]),[dual?'難しい ver.':'答え・例',q.answer],['日本語訳・解説',q.translation]];
  if(type==='cloze'&&!format.blankCount(q.question)){lines.unshift(['完成した英文',q.question.replace(/\(([^()]*)\)/g,'$1')])}
  for(const [name,value] of lines){const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=name+'：';p.append(strong,document.createTextNode(clean(value)));$('answer').append(p)}
  $('answer').classList.remove('hidden');$('next').classList.remove('hidden');$('reveal').classList.add('hidden');

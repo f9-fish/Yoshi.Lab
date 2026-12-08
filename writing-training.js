@@ -19,6 +19,7 @@
    if(q.studioQa==='closed'||q.studioQa==='open')row.studioQa=q.studioQa;
    if(hasUnit){row.unitId=String(q.unitId??'').trim();row.unitName=text(q.unitName);if(!row.unitId||!row.unitName)throw Error('単元ID・単元名を確認してください。');}
    if(Array.isArray(q.hints)&&q.hints.some(h=>!text(h)))row.hintNumbers=q.hints.map((h,i)=>text(h)?i+1:null).filter(Boolean);
+   if(q.studioQa==='open'&&text(q.shortAnswer))row.shortAnswer=text(q.shortAnswer);
    if(!row.id||!subjects.includes(row.subject)||!row.lesson||!row.japanese||!row.modelAnswer||!row.explanation||!Number.isInteger(row.number)||row.number<1||seen.has(row.id))throw Error('公開問題の必須項目・問題番号・ID重複を確認してください。');
    seen.add(row.id);return row;
   }).sort((a,b)=>a.number-b.number||a.id.localeCompare(b.id));
@@ -33,7 +34,7 @@
   if(!normalized)throw Error('英文を入力してください。');
   const expressions=q.requiredExpressions.map(expression=>({expression,used:hasExpression(answer,expression)}));
   const registered=[q.modelAnswer,...q.acceptedAnswers].some(a=>normalize(a)===normalized);
-  if(q.studioQa==='open')return {status:'self-check',registered:false,expressions:[]};
+  if(q.studioQa==='open')return {status:'self-check',registered:!!q.shortAnswer&&(registered||normalize(q.shortAnswer)===normalized),expressions:[]};
   return {status:registered&&expressions.every(e=>e.used)?'correct':'review',registered,expressions};
  }
  function lessonLabel(id){return /^lesson\b/i.test(id)?id:'Lesson '+id;}

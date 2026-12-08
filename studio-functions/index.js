@@ -6,7 +6,7 @@ const {initializeApp,getApps,applicationDefault}=require('firebase-admin/app');
 const {getAuth}=require('firebase-admin/auth');
 const {getDatabase}=require('firebase-admin/database');
 const {
-  CLOSED_QA_PROMPT,OPEN_QA_PROMPT,validGeneratedOpenQa, validGeneratedClosedQa, TYPES, PRACTICE_TYPES, LEGACY_TYPES, RONPYO_TYPES, compactQuestions, checkInput, checkQuestions, normalizeContent,
+  CLOSED_QA_PROMPT,OPEN_QA_PROMPT,OPEN_QA_DUAL_PROMPT,validGeneratedOpenQa, validGeneratedClosedQa, TYPES, PRACTICE_TYPES, LEGACY_TYPES, RONPYO_TYPES, compactQuestions, checkInput, checkQuestions, normalizeContent,
   describeSlot, normalizedKey, generationCounts, additions, mergeQuestions, containsQuestions
 }=require('./studio-core.cjs');
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
@@ -199,7 +199,7 @@ function removePublishedQuestion(content,plan){
   .filter(item=>item.studioQuestionId===plan.questionId).map(item=>({entry,type,item}))));
  const match=matches[0];
  if(slots.length!==1||matches.length!==1||match.entry!==slots[0]||match.type!==plan.type||
-    ['question','answer','translation'].some(key=>match.item[key]!==plan[key]))
+    ['question','answer','translation','shortAnswer'].some(key=>match.item[key]!==plan[key]))
   throw fail(409,'公開項目の元IDと内容を一意に確認できません。管理者に確認してください');
  const entry={...match.entry,questions:{...match.entry.questions,
   [plan.type]:match.entry.questions[plan.type].filter(item=>item!==match.item)}};
@@ -272,12 +272,13 @@ const prompt=(input,completion)=>input.practiceFormat===3?[
   input.counts?'Create exactly these counts: '+JSON.stringify(Object.fromEntries(Object.entries(input.counts).filter(([,n])=>n>0)))+
    '. Omit unrequested categories.':
   'Each array should have '+(input.count===2?'exactly ':'up to ')+input.count+' useful distinct items.')+
-  ' Each item must be EXACTLY {question:string,answer:string,translation:string}. No markdown.',
+  ' Each item must be EXACTLY {question:string,answer:string,translation:string}'+
+  (input.subject==='英C'&&(!input.counts||input.counts.discussion)?' (discussion also requires shortAnswer:string)':'')+'. No markdown.',
  input.practiceFormat===2?'vocabulary: question=one English word from the passage, answer=Japanese meaning, translation=Japanese explanation.':'vocabulary: question=English word or phrase from passage, answer=accurate Japanese meaning, translation=Japanese example/explanation. Select useful vocabulary without inventing terms.',
  'cloze: question=one complete grammatical English sentence grounded in the passage, with exactly one nonempty target enclosed in ROUND PARENTHESES e.g. "She (visited) Kyoto."; answer=natural Japanese translation of entire sentence; translation=brief Japanese grammar note. The parentheses mark the hidden answer used by the existing cloze mechanic.',
  CLOSED_QA_PROMPT,
  input.practiceFormat===2?'idiom: question=English multiword idiom or key expression from the passage, answer=Japanese meaning, translation=Japanese explanation.':'trueFalse: question=one English assertion about the passage (some true and some false); answer must be exactly "True" or "False"; translation=natural Japanese translation and concise reason.',
- OPEN_QA_PROMPT,
+ OPEN_QA_PROMPT+(input.subject==='英C'&&(!input.counts||input.counts.discussion)?" "+OPEN_QA_DUAL_PROMPT:""),
  'Avoid duplicated or ambiguous questions. Do not create facts not supported by the passage. Make English accessible to Japanese high-school learners.',
  'Subject: '+input.subject+'; Lesson '+input.lesson+'; Part '+input.part,
  'PASSAGE BEGIN\n'+input.source+'\nPASSAGE END'
@@ -331,7 +332,8 @@ async function generate(input,requestStarted){
   const questions=checkQuestions(raw,{generationTypes:required,subject:input.subject,...options});
   if(!validGeneratedClosedQa(questions.qa))
    throw fail(502,'本文Q&A（クローズド）はYes/Noで答えられる疑問文と、YesまたはNoで始まる解答が必要です。再生成してください');
-  if(!validGeneratedOpenQa(questions.discussion))
+  if(!validGeneratedOpenQa(questions.discussion)||
+    (input.subject==='英C'&&questions.discussion.some(item=>!/[a-z]/i.test(item.shortAnswer||''))))
    throw fail(502,'本文Q&A（オープン）は本文に基づく疑問詞の質問・英語の解答・日本語訳が必要です。再生成してください');
   if(input.practiceFormat===2&&questions.trueFalse.length)throw fail(502,'問題種別が指定と一致しません');
   if(!input.counts&&input.practiceFormat!==2&&!questions.idiom.length)delete questions.idiom;

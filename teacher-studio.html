@@ -485,12 +485,13 @@ async function loadHistory(next) {
      drawAdoption();
     };
     drawLabel();
-    text.textContent=[item.answer,item.translation,item.destination,item.commit].filter(Boolean).join(' / ');
+    text.textContent=[item.shortAnswer?'簡単 ver.：'+item.shortAnswer:null,item.shortAnswer?'難しい ver.：'+item.answer:item.answer,item.translation,item.destination,item.commit].filter(Boolean).join(' / ');
     problem.append(label,text);
     if(!['公開済','取下げ済'].includes(item.status)&&!batch.pending){
      const form=document.createElement('form'),edited={...item};
      field(form,'問題文',item.question,value=>edited.question=value);
-     field(form,'正解・模範解答',item.answer,value=>edited.answer=value);
+     if(item.shortAnswer!==undefined)field(form,'簡単 ver.',item.shortAnswer,value=>edited.shortAnswer=value);
+     field(form,item.shortAnswer!==undefined?'難しい ver.':'正解・模範解答',item.answer,value=>edited.answer=value);
      field(form,'日本語訳・補足',item.translation,value=>edited.translation=value);
      const adoption=document.createElement('label'), checkbox=document.createElement('input');
      checkbox.type='checkbox';checkbox.checked=item.accepted;
@@ -503,7 +504,7 @@ async function loadHistory(next) {
       button.addEventListener('click',async()=>{
        if(operation==='delete'&&!confirm('この未公開の問題を削除しますか？'))return;
        if(operation==='approve'&&(!item.accepted||checkbox.checked!==item.accepted||
-        ['question','answer','translation'].some(key=>edited[key]!==item[key]))){
+        ['question','answer','translation','shortAnswer'].some(key=>edited[key]!==item[key]))){
         status.textContent='変更を保存してから承認してください';return;
        }
        for(const control of controls.children)control.disabled=true;
@@ -723,7 +724,7 @@ function validInput(){const subject=$('subject').value,lesson=clean($('lesson').
    section.className='fieldset';
    const title=document.createElement('strong');
    title.textContent=types.find(([key])=>key===type)?.[1]||type;section.append(title);
-   for(const [key,label] of [['question','問題文'],['answer','解答'],['translation','日本語訳']]){
+   for(const [key,label] of [['question','問題文'],['shortAnswer','簡単 ver.'],['answer','解答'],['translation','日本語訳']]){
     if(before[key]===after[key])continue;
     const line=document.createElement('p'),old=document.createElement('del'),next=document.createElement('ins');
     old.textContent=before[key];next.textContent=after[key];
@@ -894,9 +895,9 @@ function render(){if(!draft)return;
  $('reviewNext').textContent=draft.manual?'入力後に共有下書きとして保存すると、履歴から確認・承認できます。':'内容を確認し、STEP 3で公開先と件数を照合します。';
  $('publish').textContent=sharedReview?'採用した問題を一括承認し公開へ進む':'採用した教材を一括公開';
  $('manualControls').hidden=!draft.manual||Boolean(sharedBatchId);
-$('review').classList.remove('hidden');$('publishPanel').classList.toggle('hidden',Boolean(draft.manual||(sharedBatchId&&!sharedReview)));$('questions').replaceChildren();for(const [type,title] of types){if(!draft.questions[type]?.length)continue;const section=document.createElement('section');section.className='category';const h=document.createElement('h3');h.textContent=title+' ('+(draft.questions[type]||[]).length+'問)';section.append(h);for(const [index,item] of (draft.questions[type]||[]).entries()){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(index+1);top.append(num,l);card.append(top);field(card,'問題文',item.question,v=>item.question=v);field(card,'正解・模範解答',item.answer,v=>item.answer=v);field(card,'日本語訳・補足',item.translation,v=>item.translation=v);section.append(card)}$('questions').append(section)}}
-function normalize(data,input){if(!data||typeof data!=='object'||!data.questions||typeof data.questions!=='object')throw Error('AIが想定外の形式を返しました');const questions={};for(const [type] of types){if(['idiom','wordForm','reorder','composition'].includes(type)&&data.questions[type]===undefined){questions[type]=[];continue;}if(!Array.isArray(data.questions[type]))throw Error('問題種別 '+type+' の形式が不正です');questions[type]=data.questions[type].map(item=>({question:clean(item.question),answer:clean(item.answer),translation:clean(item.translation),accepted:item.accepted!==false}))}return {...input,questions}}
-function selected(){if(!draft)throw Error('先に教材を生成してください');const input=validInput();if(input.subject!==draft.subject||input.lesson!==draft.lesson||input.part!==draft.part||input.source!==draft.source)throw Error('本文や教材番号を変更した場合はAI生成をやり直してください');const picked={};let total=0;for(const [type] of types){picked[type]=draft.questions[type].filter(item=>item.accepted).map(({question,answer,translation})=>({question:clean(question),answer:clean(answer),translation:clean(translation)}));for(const q of picked[type]){if(!q.question||!q.answer||!q.translation)throw Error('採用した問題に未入力項目があります：'+type);if(q.question.length>3000||q.answer.length>3000||q.translation.length>3000)throw Error('問題の文字数が長すぎます')}total+=picked[type].length}if(!total)throw Error('採用する問題がありません');return {...input,questions:picked}}
+$('review').classList.remove('hidden');$('publishPanel').classList.toggle('hidden',Boolean(draft.manual||(sharedBatchId&&!sharedReview)));$('questions').replaceChildren();for(const [type,title] of types){if(!draft.questions[type]?.length)continue;const section=document.createElement('section');section.className='category';const h=document.createElement('h3');h.textContent=title+' ('+(draft.questions[type]||[]).length+'問)';section.append(h);for(const [index,item] of (draft.questions[type]||[]).entries()){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(index+1);top.append(num,l);card.append(top);field(card,'問題文',item.question,v=>item.question=v);if(item.shortAnswer!==undefined)field(card,'簡単 ver.',item.shortAnswer,v=>item.shortAnswer=v);field(card,item.shortAnswer!==undefined?'難しい ver.':'正解・模範解答',item.answer,v=>item.answer=v);field(card,'日本語訳・補足',item.translation,v=>item.translation=v);section.append(card)}$('questions').append(section)}}
+function normalize(data,input){if(!data||typeof data!=='object'||!data.questions||typeof data.questions!=='object')throw Error('AIが想定外の形式を返しました');const questions={};for(const [type] of types){if(['idiom','wordForm','reorder','composition'].includes(type)&&data.questions[type]===undefined){questions[type]=[];continue;}if(!Array.isArray(data.questions[type]))throw Error('問題種別 '+type+' の形式が不正です');questions[type]=data.questions[type].map(item=>({question:clean(item.question),answer:clean(item.answer),translation:clean(item.translation),...(type==='discussion'&&item.shortAnswer!==undefined?{shortAnswer:clean(item.shortAnswer)}:{}),accepted:item.accepted!==false}))}return {...input,questions}}
+function selected(){if(!draft)throw Error('先に教材を生成してください');const input=validInput();if(input.subject!==draft.subject||input.lesson!==draft.lesson||input.part!==draft.part||input.source!==draft.source)throw Error('本文や教材番号を変更した場合はAI生成をやり直してください');const picked={};let total=0;for(const [type] of types){picked[type]=draft.questions[type].filter(item=>item.accepted).map(({question,answer,translation,shortAnswer})=>({question:clean(question),answer:clean(answer),translation:clean(translation),...(shortAnswer===undefined?{}:{shortAnswer:clean(shortAnswer)})}));for(const q of picked[type]){if(!q.question||!q.answer||!q.translation||q.shortAnswer==='')throw Error('採用した問題に未入力項目があります：'+type);if(q.question.length>3000||q.answer.length>3000||q.translation.length>3000)throw Error('問題の文字数が長すぎます')}total+=picked[type].length}if(!total)throw Error('採用する問題がありません');return {...input,questions:picked}}
 generateButton.addEventListener('click',async()=>{if(busy||pendingShared)return;setBusy(true);generateButton.textContent=generateLabel;const serial=authSerial;clearTimeout(quotaTimer);quotaSerial++;try{const input=validInput(),sourceSnapshot=$('source').value;
 const auto=usesAutoCounts();
 if(!auto&&!countStatus())throw Error('各分類は0〜20の整数で、いずれかを1問以上指定してください');
@@ -953,6 +954,7 @@ $('publish').addEventListener('click',async()=>{
    const items=types.flatMap(([type])=>draft.questions[type].map((item,index)=>({
     id:review.ids[type][index],accepted:item.accepted!==false,
     question:clean(item.question),answer:clean(item.answer),translation:clean(item.translation),
+    ...(item.shortAnswer===undefined?{}:{shortAnswer:clean(item.shortAnswer)}),
    })));
    if(!confirm('採用した '+items.filter(item=>item.accepted).length+' 問を共有下書きに保存して承認しますか？'))return;
    status.textContent='編集内容を保存し、採用した問題を承認しています…';

@@ -1,9 +1,9 @@
 'use strict';
 const {createHash}=require('node:crypto');
-const {checkInput,checkQuestions,normalizeContent,normalizedKey,questionKey,validGeneratedClosedQa}=require('./studio-core.cjs');
+const {checkInput,checkQuestions,normalizeContent,normalizedKey,questionKey,validGeneratedClosedQa,readSheetQuestion}=require('./studio-core.cjs');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const fields=['question','answer','translation'];
+const fields=['question','answer','translation','shortAnswer'];
 const shaPattern=/^[a-f0-9]{40}$/;
 const tokenPattern=/^[a-f0-9]{64}$/;
 
@@ -32,8 +32,8 @@ function plan(content,slot,batchId,rows){
   const id=item.studioQuestionId,row=byId.get(id);
   if(counts.get(id)!==1||!row||row[6]!==type||row[10]!=='公開済'||row[11]!=='true'||row[16]!=='studio-content.json')
    throw fail(409,'公開済み問題のID・形式・状態を確認できません。削除や形式変更は反映できません');
-  const before=Object.fromEntries(fields.map(key=>[key,item[key]]));
-  const requested=Object.fromEntries(fields.map((key,i)=>[key,row[i+7]]));
+  const before=Object.fromEntries(fields.filter(key=>item[key]!==undefined).map(key=>[key,item[key]]));
+  const requested=readSheetQuestion(type,...row.slice(7,10));
   if(fields.every(key=>before[key]===requested[key]))continue;
   if(Object.values(requested).some(value=>value.trimStart().startsWith('=')))throw fail(400,'問題・解答・訳には数式を使用できません');
   const [after]=checkQuestions({[type]:[requested]},{subject:slot.subject,requireAllTypes:false,allowEmpty:true})[type];
@@ -41,8 +41,12 @@ function plan(content,slot,batchId,rows){
   if(fields.some(key=>before[key]!==after[key]))changes.push({id,type,before,after});
  }
  const replacement=new Map(changes.map(row=>[row.id,row.after]));
- const questions=Object.fromEntries(Object.entries(group.questions).map(([type,items])=>[type,items.map(item=>
-  replacement.has(item.studioQuestionId)?{...item,...replacement.get(item.studioQuestionId)}:item)]));
+ const questions=Object.fromEntries(Object.entries(group.questions).map(([type,items])=>[type,items.map(item=>{
+  if(!replacement.has(item.studioQuestionId))return item;
+  const updated={...item,...replacement.get(item.studioQuestionId)};
+  if(replacement.get(item.studioQuestionId).shortAnswer===undefined)delete updated.shortAnswer;
+  return updated;
+ })]));
  for(const {id,type,after} of changes){
   const identity=questionKey(after.question);
   const types=['vocabulary','idiom'].includes(type)?['vocabulary','idiom']:[type];

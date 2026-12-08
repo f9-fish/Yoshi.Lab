@@ -43,7 +43,7 @@
  function details(target,q,row){
   target.replaceChildren();
   const add=(label,value)=>{const p=document.createElement('p'),b=document.createElement('strong');b.textContent=label+'：';p.append(b,document.createTextNode('\n'+value));target.append(p);};
-  add('あなたの解答',row.answer);add('模範解答',q.modelAnswer);add('許容される別解',q.acceptedAnswers.join('\n')||'別解の登録はありません');add('解説',q.explanation);
+  add('あなたの解答',row.answer);if(q.shortAnswer)add('簡単 ver.',q.shortAnswer);add(q.shortAnswer?'難しい ver.':'模範解答',q.modelAnswer);add('許容される別解',q.acceptedAnswers.join('\n')||'別解の登録はありません');add('解説',q.explanation);
   add('指定語・重要表現',row.expressions.map(e=>e.expression+'：'+(e.used?'使用しています':'使用を確認できません')).join('\n')||'指定なし');
   add('ヒント使用',row.hintsUsed.length?row.hintsUsed.map(n=>'ヒント'+n).join('・'):'なし');
  }

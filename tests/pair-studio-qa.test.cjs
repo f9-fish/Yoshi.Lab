@@ -25,3 +25,25 @@ test('a new or replaced publication changes the snapshot digest; withdrawal remo
  assert.deepEqual(entries([{...group,questions:{}}],'both'),[]);
  assert.deepEqual(entries({legacy:true},'both'),[]);
 });
+
+test('published open QA retains both answer variants for one pair question and self-check',()=>{
+ const adapter=require('../studio-practice.js');
+ const pair=require('../pair-studio-qa.js');
+ const writing=require('../writing-training.js');
+ const data=[{subject:'英C',id:'8',name:'2',publishedAt:'2026-12-08T00:00:00Z',questions:{
+  discussion:[{question:'Why did she agree?',answer:'She agreed because she respected him.',shortAnswer:'Out of respect.',translation:'なぜ同意しましたか。'}],
+  qa:[{question:'Did she agree?',answer:'Yes, she did.',translation:'同意しましたか。'}],
+ }}];
+ const rows=pair.entries(data,'both')[0].rows;
+ assert.equal(rows.length,2);
+ assert.deepEqual(rows[0].acceptedAnswers,[]);
+ assert.deepEqual(rows[1].acceptedAnswers,['Out of respect.']);
+ assert.match(rows[1].id,/^studio-open-/);
+ const [open]=writing.questions(adapter.collect(data)[0].qa).filter(row=>row.studioQa==='open');
+ for(const answer of [open.modelAnswer,open.shortAnswer]){
+  const result=writing.judge(open,answer);
+  assert.equal(result.status,'self-check');
+  assert.equal(result.registered,true);
+  assert.equal(writing.record(open,answer,result,new Set(),null).xp,0);
+ }
+});
