@@ -91,7 +91,7 @@ function sheetsClient(token,fetcher=fetch,quotaProject){
   return response.json();
  };
  return {
-  tabs:async id=>(await request(id,'?fields=sheets(properties(sheetId,title)')).sheets.map(s=>s.properties),
+  tabs:async id=>(await request(id,'?fields=sheets(properties(sheetId,title))')).sheets.map(s=>s.properties),
   values:async(id,tab)=> (await request(id,'/values/'+encodeURIComponent(a1(tab.title))+'?valueRenderOption=FORMULA')).values||[],
   apply:(id,requests)=>request(id,':batchUpdate',{requests}),
  };

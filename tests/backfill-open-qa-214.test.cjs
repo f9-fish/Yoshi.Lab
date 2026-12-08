@@ -116,7 +116,9 @@ test('Sheets diagnostics report stage and allowlisted reasons without echoing pr
 test('explicit quota project is sent only on Sheets requests and cannot target another project',async()=>{
  const {sheetsClient}=require('../scripts/backfill-open-qa-214.cjs');
  const fetcher=async(url,options)=>{
-  assert.match(url,/^https:\/\/sheets.googleapis.com\//);
+  const requestUrl=new URL(url);
+  assert.equal(requestUrl.origin,'https://sheets.googleapis.com');
+  assert.equal(requestUrl.searchParams.get('fields'),'sheets(properties(sheetId,title))');
   assert.equal(options.method,'GET');
   assert.equal(options.headers['x-goog-user-project'],'yoshi-lab-db3eb');
   return Response.json({error:{details:[{reason:'USER_PROJECT_DENIED'}]}},{status:403});
