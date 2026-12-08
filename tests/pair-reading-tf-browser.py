@@ -49,7 +49,7 @@ with sync_playwright() as p:
   for i,q in enumerate(questions):
    is_a=(i//(1 if rotation=='one' else 2 if rotation=='two' else (len(questions)+1)//2))%2==0
    asker=A if is_a else B;answerer=B if is_a else A
-   for page in pages:page.locator('#game').wait_for(state='visible');page.wait_for_function(f'document.getElementById("counter").textContent.startsWith("{i+1} /")')
+   for page in pages:page.locator('#game').wait_for(state='visible');page.wait_for_function(f'document.getElementById("counter").textContent.startsWith("{i+1:02d} /")')
    assert asker.locator('#english').inner_text()==answerer.locator('#english').inner_text()==q['question']
    assert answerer.locator('#japanese').is_hidden();assert q['modelAnswer'] in asker.locator('#japanese').inner_text()
    assert answerer.locator('#grading').is_hidden();asker.locator('#wrong' if i==2 else '#correct').click();answerer.locator('#feedback').wait_for(state='visible')
