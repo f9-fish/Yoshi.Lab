@@ -94,3 +94,21 @@ test('legacy optional Functions view reveals the short answer only to the same a
  assert.equal(view(room,'b',0).shortAnswer,undefined);
  assert.equal(view({...room,reveal:{ok:true}},'b',0).shortAnswer,q.shortAnswer);
 });
+
+test('Sheets diagnostics report stage and allowlisted reasons without echoing provider data',async()=>{
+ const {sheetsClient}=require('../scripts/backfill-open-qa-214.cjs');
+ for(const [reason,expected] of [
+  ['ACCESS_TOKEN_SCOPE_INSUFFICIENT',/問題マスター.*タブ一覧.*403.*OAuthスコープ不足/],
+  ['SERVICE_DISABLED',/問題マスター.*タブ一覧.*403.*Sheets APIが.*無効/],
+  ['UNRECOGNIZED',/問題マスター.*タブ一覧.*403.*詳細理由未確認/],
+ ]){
+  const api=sheetsClient('mock-token',async()=>Response.json({
+   error:{message:'sensitive provider payload',details:[{reason,metadata:{secret:'mock-token'}}]},
+  },{status:403}));
+  await assert.rejects(api.tabs(MASTER),error=>{
+   assert.match(error.message,expected);
+   assert.doesNotMatch(error.message,/sensitive provider payload|mock-token|UNRECOGNIZED/);
+   return true;
+  });
+ }
+});

@@ -73,7 +73,17 @@ function sheetsClient(token,fetcher=fetch){
    method:body?'POST':'GET',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
    ...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(30000),
   });
-  check(response.ok,'Sheets APIの照会または更新に失敗しました（HTTP '+response.status+'）');
+  if(!response.ok){
+   const payload=await response.json().catch(()=>null);
+   const details=payload?.error?.details;
+   const reasons=Array.isArray(details)?details.map(detail=>detail?.reason):[];
+   const target=id===MASTER?'問題マスター':'旧本文Q&A';
+   const stage=body?'更新':suffix.startsWith('/values/')?'セルの読み取り':'タブ一覧の読み取り';
+   const hint=reasons.includes('ACCESS_TOKEN_SCOPE_INSUFFICIENT')?'OAuthスコープ不足（ACCESS_TOKEN_SCOPE_INSUFFICIENT）':
+    reasons.includes('SERVICE_DISABLED')?'Sheets APIが呼び出し元プロジェクトで無効（SERVICE_DISABLED）':
+    response.status===403?'アクセス拒否。アカウントのシート権限や組織のアクセス制限を確認してください（詳細理由未確認）':'';
+   throw Error(target+'の'+stage+'に失敗しました（HTTP '+response.status+'）'+(hint?' '+hint:''));
+  }
   return response.json();
  };
  return {
@@ -292,4 +302,4 @@ if(require.main===module)main().catch(error=>{
  console.error(error instanceof SyntaxError||error.name==='TypeError'?'データ形式または通信を確認してください':error.code?'ファイル、gitまたはCloud Shellの認証を確認してください':error.message);
  process.exitCode=1;
 });
-module.exports={inventory,output,sheetEdits,verifySheets,applySheets,gemini,files,MASTER,LEGACY};
+module.exports={inventory,output,sheetEdits,verifySheets,applySheets,gemini,sheetsClient,files,MASTER,LEGACY};
