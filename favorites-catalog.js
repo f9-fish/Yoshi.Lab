@@ -80,7 +80,7 @@ globalThis.YoshiFavoriteCatalog = (() => {
    for(const g of data)for(const [type,rows] of Object.entries(g.questions||{}))for(const q of Array.isArray(rows)?rows:[]){
     const reference=Q.studio(g,type,q);
     if(!reference)continue;
-    yield row(reference,g.subject,'AI教材 / '+g.id+' / '+g.name,type==='cloze'?mask(q.question):q.question,q.answer,{
+    yield row(reference,g.subject,'AI教材 / '+g.id+' / '+g.name,type==='cloze'?mask(q.question):q.question,g.subject==='英C'&&type==='discussion'&&q.shortAnswer?'簡単 ver.：'+q.shortAnswer+'\n難しい ver.：'+q.answer:q.answer,{
      explanation:q.translation,...tfOptions(type==='trueFalse',q.answer)
     });
    }

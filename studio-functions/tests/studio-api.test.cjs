@@ -6,7 +6,7 @@ const {numericId}=require('../question-master.cjs');
 const sheetMetadata=(batchId,title)=>({sheets:[{properties:{sheetId:numericId(batchId),title}}]});
 const sheetValues=(opts,values)=>({valueRanges:JSON.parse(opts.body).dataFilters.map(filter=>({dataFilters:[filter],valueRange:{values}}))});
 const variant=(question,i)=>question.endsWith('?')?question.slice(0,-1)+' for example '+i+'?':question+' '+i;
-const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'海'}],cloze:[{question:'We (protect) the ocean.',answer:'私たちは海を守る。',translation:'protectは守る'}],qa:[{question:'Do we protect the ocean?',answer:'Yes, we do.',translation:'何を守りますか'}],trueFalse:[{question:'We protect the ocean.',answer:'True',translation:'海を守る'}],discussion:[{question:'How did Mina help?',answer:'She collected rubbish.',translation:'ミナはどのように協力しましたか'}]});
+const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'海'}],cloze:[{question:'We (protect) the ocean.',answer:'私たちは海を守る。',translation:'protectは守る'}],qa:[{question:'Do we protect the ocean?',answer:'Yes, we do.',translation:'何を守りますか'}],trueFalse:[{question:'We protect the ocean.',answer:'True',translation:'海を守る'}],discussion:[{question:'How did Mina help?',answer:'She collected rubbish.',shortAnswer:'By collecting rubbish.',translation:'ミナはどのように協力しましたか'}]});
 const input={subject:'英C',lesson:'TEST',part:'1',source:'We protect the ocean.',count:1};
 function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,clock,masterConfig={},masterResponse,sheetIdentity}={}){
  let handler;const calls=[],reads=[],logs=[];
@@ -603,7 +603,7 @@ test('a late or unsuccessful completion releases the success slot and returns no
 
 const customCounts=(overrides={})=>({vocabulary:0,idiom:0,cloze:0,qa:0,discussion:0,...overrides});
 const customOutput=counts=>Object.fromEntries(Object.entries(counts).filter(([,n])=>n).map(([type,n])=>[
- type,Array.from({length:n},(_,i)=>({question:type==='cloze'?'It is (good) '+i:type==='qa'?'Did they read chapter '+i+'?':type==='discussion'?'What did they learn in chapter '+i+'?':'Sample '+type+' '+i,answer:type==='qa'?'Yes, they did.':'Answer',translation:type==='discussion'?'訳':'Explanation'})),
+ type,Array.from({length:n},(_,i)=>({question:type==='cloze'?'It is (good) '+i:type==='qa'?'Did they read chapter '+i+'?':type==='discussion'?'What did they learn in chapter '+i+'?':'Sample '+type+' '+i,answer:type==='qa'?'Yes, they did.':'Answer',translation:type==='discussion'?'訳':'Explanation',...(type==='discussion'?{shortAnswer:'A short answer'}:{})})),
 ]));
 const generatedResponse=questions=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify({questions})}]}}]}));
 
@@ -813,7 +813,7 @@ test('existing WH QA can still be saved and read as published content',()=>{
 });
 
 test('open reading QA accepts a grounded Why question and a concrete English model answer',async()=>{
- const item={question:"Why did Kazu accept Gary's offer?",answer:'Because he wanted to show his respect for Dick Smith.',translation:'なぜカズはゲイリーの申し出を受け入れましたか。'};
+ const item={question:"Why did Kazu accept Gary's offer?",answer:'He wanted to show his respect for Dick Smith.',shortAnswer:'To show respect for Dick.',translation:'なぜカズはゲイリーの申し出を受け入れましたか。'};
  const h=harness({geminiResponse:()=>generatedResponse({discussion:[item]})});
  const result=await h.send('generate',{...input,source:'Kazu accepted the offer because he wanted to show his respect for Dick Smith.',
   practiceFormat:2,counts:customCounts({discussion:1})});
@@ -822,7 +822,7 @@ test('open reading QA accepts a grounded Why question and a concrete English mod
 });
 
 test('open QA rejects opinion, hypothetical, yes/no and invalid response formats without charging success',async()=>{
- const base={question:'Why did Kazu accept the offer?',answer:'He respected Dick Smith.',translation:'なぜ申し出を受け入れましたか。'};
+ const base={question:'Why did Kazu accept the offer?',answer:'He respected Dick Smith.',shortAnswer:'Out of respect.',translation:'なぜ申し出を受け入れましたか。'};
  for(const change of [
   {question:'What do you think about the offer?'},
   {question:'What would you do if you were Kazu?'},
@@ -830,6 +830,7 @@ test('open QA rejects opinion, hypothetical, yes/no and invalid response formats
   {answer:'Yes, he did.'},
   {answer:'尊敬していたから。'},
   {translation:'English only'},
+  {shortAnswer:undefined},
  ]){
   const h=harness({geminiResponse:()=>generatedResponse({discussion:[{...base,...change}]})});
   const result=await h.send('generate',{...input,practiceFormat:2,counts:customCounts({discussion:1})});

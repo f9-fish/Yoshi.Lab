@@ -1,7 +1,7 @@
 'use strict';
 
 const {createHash,randomUUID} = require('node:crypto');
-const {TYPES,compactQuestions,checkInput,checkQuestions,questionKey} = require('./studio-core.cjs');
+const {TYPES,compactQuestions,checkInput,checkQuestions,questionKey,sheetAnswer,readSheetQuestion} = require('./studio-core.cjs');
 
 const HEADER = ['schema','batchId','questionId','subject','lesson','part','type','question','answer','translation',
  'status','accepted','createdAt','updatedAt','teacherUid','sourceHash','destination','commit','version','requestHash'];
@@ -37,7 +37,7 @@ function prepareBatch(body,uid,now) {
  const adopted=body.manual===true?Object.fromEntries(TYPES.map(type=>[type,questions[type].map((_,i)=>body.questions[type][i]?.accepted!==false)])):null;
  const fingerprint=hash(JSON.stringify({uid,subject,lesson,part,sourceHash,questions:compactQuestions(questions),...(adopted?{adopted:compactQuestions(adopted)}:{})}));
  const rows=TYPES.flatMap(type=>questions[type].map((q,index)=>[
-  '1',batchId,batchId+':'+type+':'+(index+1),subject,lesson,part,type,q.question,q.answer,q.translation,
+  '1',batchId,batchId+':'+type+':'+(index+1),subject,lesson,part,type,q.question,sheetAnswer(q),q.translation,
   '要確認',String(adopted?.[type][index]??true),now,now,uid,sourceHash,'','','1',fingerprint
  ]));
  const sourceRow=['1',batchId,batchId+':source',subject,lesson,part,'source',body.source,'','',
@@ -295,7 +295,7 @@ async function searchBatches(body,options) {
       (date&&date!==new Date(Date.parse(createdAt)+9*3600000).toISOString().slice(0,10)))continue;
    const source=rows.at(-1)[6]==='source'?rows.at(-1)[7]:null;
    const items=rows.slice(1).filter(row=>row[6]!=='source').filter(row=>(!type||row[6]===type)&&(!status||row[10]===status)).map(row=>({
-    id:row[2],type:row[6],question:row[7],answer:row[8],translation:row[9],status:row[10],accepted:row[11]==='true',
+    id:row[2],type:row[6],...readSheetQuestion(row[6],...row.slice(7,10)),status:row[10],accepted:row[11]==='true',
     updatedAt:row[13],pending:row[16].startsWith('pending:'),withdrawing:row[16].startsWith('pending:withdraw:'),destination:row[16].startsWith('pending:')?'':row[16],commit:row[17],version:Number(row[18]),
    }));
    if(items.length)batches.push({batchId:savedBatchId,subject:savedSubject,lesson:savedLesson,part:savedPart,createdAt,items,source,version:Number(rows[1][18]),pending:rows.slice(1).some(row=>row[16].startsWith('pending:'))});
@@ -347,7 +347,7 @@ async function reviewBatch(body,options){
  const same=rows.every(row=>{
   const item=questions.get(row[2]);
   return item&&row[10]===(item.accepted?'承認済':'要確認')&&row[11]===String(item.accepted)&&
-   [item.question,item.answer,item.translation].every((value,index)=>typeof value==='string'&&value.trim()===row[7+index]);
+   [item.question,sheetAnswer(item),item.translation].every((value,index)=>typeof value==='string'&&value.trim()===row[7+index]);
  });
  const questionIds=items.filter(item=>item.accepted).map(item=>item.id);
  if(same&&(current===version||current===version+1))return {version:current,questionIds};
@@ -356,8 +356,10 @@ async function reviewBatch(body,options){
  for(const row of rows){
   const item=questions.get(row[2]);
   if(!item)throw fail(409,'保存済み問題と確認対象が一致しません');
-  const normalized=checkQuestions({[row[6]]:[item]},{allowEmpty:true,requireAllTypes:false})[row[6]][0];
-  row.splice(7,5,normalized.question,normalized.answer,normalized.translation,item.accepted?'承認済':'要確認',String(item.accepted));
+  const previous=readSheetQuestion(row[6],...row.slice(7,10));
+  const normalized=checkQuestions({[row[6]]:[{...previous,...item}]},
+   {allowEmpty:true,requireAllTypes:false,subject:row[3]})[row[6]][0];
+  row.splice(7,5,normalized.question,sheetAnswer(normalized),normalized.translation,item.accepted?'承認済':'要確認',String(item.accepted));
   row[13]=now;
  }
  approvedQuestions(rows);
@@ -396,18 +398,21 @@ async function updateQuestion(body,options) {
   }
   if(operation==='edit'||operation==='add'){
    if(typeof body.accepted!=='boolean')throw fail(400,'採用設定を確認してください');
-   row.splice(7,5,body.question,body.answer,body.translation,'要確認',String(body.accepted));
+   const previous=operation==='edit'?readSheetQuestion(row[6],...row.slice(7,10)):{};
+   const item=checkQuestions({[row[6]]:[{...previous,...body}]},
+    {allowEmpty:true,requireAllTypes:false,subject:row[3]})[row[6]][0];
+   row.splice(7,5,item.question,sheetAnswer(item),item.translation,'要確認',String(body.accepted));
   }else{
    if(operation==='approve'&&row[11]!=='true')throw fail(400,'採用した問題だけを承認できます');
    row[10]=operation==='approve'?'承認済':'要確認';
   }
   const questions=Object.fromEntries(TYPES.map(type=>[type,rows.filter(r=>r[6]===type)
-   .map(r=>({question:r[7],answer:r[8],translation:r[9]}))]));
+   .map(r=>readSheetQuestion(r[6],...r.slice(7,10)))]));
   const normalized=checkQuestions(questions,{allowEmpty:true,subject:rows[0]?.[3]});
   if(operation==='edit'||operation==='add'){
    const index=rows.filter(r=>r[6]===row[6]).indexOf(row);
-   const {question,answer,translation}=normalized[row[6]][index];
-   row.splice(7,3,question,answer,translation);
+   const item=normalized[row[6]][index];
+   row.splice(7,3,item.question,sheetAnswer(item),item.translation);
   }
   row[13]=new Date().toISOString();
   await writeRows(request,batchId,version,rows,operation==='add'?batch:undefined);
@@ -701,7 +706,7 @@ async function manualSheetQuestion(body,uid,options,operation){
  const [type,question,answer,translation]=cells.map(value=>value.trim());
  if(!TYPES.includes(type))throw fail(400,'問題の分類を確認してください');
  const batch=await readBatch(request,batchId);
- const item=checkQuestions({[type]:[{question,answer,translation}]},{allowEmpty:true,requireAllTypes:false,subject:batch.rows[0][3]})[type][0];
+ const item=checkQuestions({[type]:[readSheetQuestion(type,question,answer,translation)]},{allowEmpty:true,requireAllTypes:false,subject:batch.rows[0][3]})[type][0];
  const version=Number(batch.rows[0][18]);
  const questionId=batchId+':sheet-manual:'+hash(type+':'+questionKey(question)).slice(0,24);
  const current=batch.rows.find(row=>row[2]===questionId);
@@ -819,7 +824,7 @@ async function inlineManualQuestions(body,uid,options,operation){
 
 function approvedQuestions(rows) {
  return checkQuestions(Object.fromEntries(TYPES.map(type=>[type,rows.filter(r=>r[6]===type)
-  .map(r=>({question:r[7],answer:r[8],translation:r[9]}))])),{allowEmpty:true,subject:rows[0]?.[3]});
+  .map(r=>readSheetQuestion(r[6],...r.slice(7,10)))])),{allowEmpty:true,subject:rows[0]?.[3]});
 }
 
 async function managedPublication(body,options,preview,selectQuestions) {
@@ -901,7 +906,7 @@ async function withdrawal(body,options,reserve=false){
     (current!==version&&(!pending||Number(pending[1])!==version)))
   throw fail(409,'バッチまたは公開状態が変更されました。履歴を再検索してください');
  const plan={questionId,subject:item[3],lesson:item[4],part:item[5],type:item[6],
-  question:item[7],answer:item[8],translation:item[9],version:current,startedAt:item[13]};
+  ...readSheetQuestion(item[6],...item.slice(7,10)),version:current,startedAt:item[13]};
  if(pending){
   plan.operation=batchId+':'+pending[1];
   plan.expectedSha=pending[2];

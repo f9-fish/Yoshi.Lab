@@ -4,7 +4,7 @@ from urllib.parse import urlparse,unquote
 import json,mimetypes,re
 from playwright.sync_api import sync_playwright, expect
 root=Path(__file__).resolve().parents[1]
-questions={'vocabulary':[{'question':'ocean','answer':'海','translation':'海の意味'}],'cloze':[{'question':'We (protect) the ocean.','answer':'私たちは海を守る。','translation':'protectは守る'}],'qa':[{'question':'What do we protect?','answer':'The ocean.','translation':'何を守りますか'}],'trueFalse':[{'question':'We protect the ocean.','answer':'True','translation':'本文の内容と一致'}],'discussion':[{'question':'How can you help?','answer':'I collect rubbish.','translation':'どう協力できますか'}]}
+questions={'vocabulary':[{'question':'ocean','answer':'海','translation':'海の意味'}],'cloze':[{'question':'We (protect) the ocean.','answer':'私たちは海を守る。','translation':'protectは守る'}],'qa':[{'question':'What do we protect?','answer':'The ocean.','translation':'何を守りますか'}],'trueFalse':[{'question':'We protect the ocean.','answer':'True','translation':'本文の内容と一致'}],'discussion':[{'question':'How can you help?','answer':'I collect rubbish.','shortAnswer':'By collecting rubbish.','translation':'どう協力できますか'}]}
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for width in [390,1366]:
@@ -176,8 +176,11 @@ with sync_playwright() as p:
   assert calls==['/textbook-master','/textbook-master']
   page.evaluate("document.getElementById('generate').click();document.getElementById('generate').click()")
   page.locator('.question').first.wait_for();assert calls==['/textbook-master','/textbook-master','/generate'];assert page.locator('.category').count()==5
+  page.get_by_label('簡単 ver.',exact=True).first.fill('By picking up rubbish.')
+  assert page.get_by_label('難しい ver.',exact=True).count()==2
   page.locator('.question textarea').first.fill('Edited ocean');page.get_by_text('この端末の下書き',exact=True).click();page.locator('#save').click();page.reload();page.wait_for_function('!!window.YoshiAccount');page.evaluate('window.YoshiAccount.login()');page.get_by_text('この端末の下書き',exact=True).click();page.locator('#restore').click()
   page.locator('.question').first.wait_for();assert page.locator('.question textarea').first.input_value()=='Edited ocean'
+  assert page.get_by_label('簡単 ver.',exact=True).first.input_value()=='By picking up rubbish.'
   def cancel(dialog):dialog.dismiss()
   page.on('dialog',cancel);page.locator('#publish').click();page.wait_for_function("document.getElementById('publishStatus').textContent==='公開を取り消しました'");assert calls==['/textbook-master','/textbook-master','/generate','/preview']
   page.remove_listener('dialog',cancel);page.once('dialog',lambda d:d.accept());page.locator('#publish').click();page.wait_for_function("document.getElementById('publishStatus').textContent.includes('mock-commit')");assert calls[-2:]==['/preview','/publish']
@@ -190,6 +193,8 @@ with sync_playwright() as p:
    if kind=='cloze':assert '(protect)' not in page.locator('#prompt').inner_text()
    if kind=='trueFalse':page.locator('#inputArea button').first.click();assert '正解' in page.locator('#feedback').inner_text()
    else:page.locator('#reveal').click()
+   if kind=='discussion':
+    assert '簡単 ver.' in page.locator('#answer').inner_text() and '難しい ver.' in page.locator('#answer').inner_text()
    assert page.locator('#answer').is_visible();page.locator('#next').click();assert page.locator('#practice').is_hidden()
   page.locator('#subject').select_option('論表');assert page.locator('#start').is_disabled();assert page.locator('#unit option').count()==0
   page.locator('#subject').select_option('英C');page.locator('#start').click();page.locator('#type').select_option('qa');assert page.locator('#practice').is_hidden()

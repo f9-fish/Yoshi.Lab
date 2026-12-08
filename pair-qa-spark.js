@@ -28,6 +28,7 @@
     if(!q)fail('failed-precondition','問題スナップショットがありません');
     value.question=q.question;
     value.modelAnswer=q.modelAnswer;value.acceptedAnswers=q.acceptedAnswers||[];
+    if(q.id?.startsWith('studio-open-')&&value.acceptedAnswers.length)value.shortAnswer=value.acceptedAnswers[0];
     if(room.reveal)value.explanation=q.explanation;
    }
    value.hints=[];

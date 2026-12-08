@@ -7,6 +7,7 @@ const TYPES=[...LEGACY_TYPES,'idiom',...LOGIC_ONLY];
 const compactQuestions=map=>Object.fromEntries(Object.entries(map).filter(([type,items])=>!LOGIC_ONLY.includes(type)||items.length));
 const CLOSED_QA_PROMPT="qa: question=an English Yes/No comprehension question grounded in the passage (no WH or either/or questions), answer=begin with Yes or No and give a grammatically matching short answer, e.g. Yes, he did. / No, he didn't. Optionally add brief supporting evidence. translation=Japanese translation of the question.";
 const OPEN_QA_PROMPT='discussion: question=an English non-Yes/No reading comprehension question starting with What, Who, Whom, Whose, When, Where, Why, How, or Which. Ask for information stated in the passage or a reasonable inference supported by it. Do not ask for personal opinions, experiences, hypotheticals, or discussion. answer=a specific English model answer based on the passage. translation=Japanese translation of the question.';
+const OPEN_QA_DUAL_PROMPT='For discussion only, answer must be a natural complete English model sentence. Add shortAnswer, a minimal English answer (about five words when possible; a phrase is fine). Both must answer the same question with the same meaning and passage evidence. Do not truncate to a fixed word count.';
 const openQuestion=/^(?:what|who|whom|whose|when|where|why|how|which)\s+[^?]+\?$/i;
 const personalQuestion=/\b(?:in your opinion|what (?:do you think|is your opinion)|how do you feel|(?:would|could|should) you|if you|your (?:own )?(?:experience|opinion))\b/i;
 function validGeneratedOpenQa(items){
@@ -17,6 +18,18 @@ const closedQuestion=/^(?:am|is|are|was|were|do|does|did|have|has|had|can|could|
 const closedAnswer=/^(?:Yes|No)(?=$|[\s,.!?;:])/;
 function validGeneratedClosedQa(items){
  return items.every(({question,answer})=>closedQuestion.test(question)&&closedAnswer.test(answer));
+}
+// Keep both answers in the existing Sheets answer cell; legacy single answers stay plain.
+function sheetAnswer(item){
+ return item.shortAnswer?'簡単 ver.：'+item.shortAnswer+'\n難しい ver.：'+item.answer:item.answer;
+}
+function readSheetQuestion(type,question,answer,translation){
+ if(type==='discussion'&&typeof answer==='string'&&/^簡単 ver\.[：:]/.test(answer)){
+  const pair=/^簡単 ver\.[：:]([^\r\n]*)\r?\n難しい ver\.[：:]([\s\S]+)$/.exec(answer);
+  if(!pair)throw bad('解答セルの「簡単 ver.」と「難しい ver.」を確認してください');
+  return {question,shortAnswer:pair[1].trim(),answer:pair[2].trim(),translation};
+ }
+ return {question,answer,translation};
 }
 function trimmed(value){return typeof value==='string'?value.trim():''}
 function checkInput(obj){
@@ -57,6 +70,11 @@ function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTyp
    if(Object.values(data).some(x=>!x||x.length>3000))throw bad(type+'の問'+(i+1)+'の問題・解答・訳を確認してください');
    if(type==='cloze'&&!ronpyo.blankCount(data.question)&&!(/\([^()]{1,150}\)/.test(data.question)))throw bad('穴埋めには正解を ( ) で囲んだ英文が必要です');
    if(subject==='英C'&&(LOGIC_ONLY.includes(type)||type==='cloze'&&ronpyo.blankCount(data.question)))throw bad('論表専用の問題形式です');
+   if(type==='discussion'&&subject!=='論表'&&item.shortAnswer!==undefined){
+    const short=trimmed(item.shortAnswer);
+    if(!short||short.length>3000||/[\r\n]/.test(short))throw bad('簡単 ver. の解答を1行で入力してください');
+    data.shortAnswer=short;
+   }
    const formatError=ronpyo.validate(type,data);
    if(formatError)throw bad(formatError);
    if(type==='trueFalse'&&!['True','False'].includes(data.answer))throw bad('True / Falseの正解はTrueまたはFalseとしてください');
@@ -102,6 +120,6 @@ function mergeQuestions(existing,added){
 }
 function containsQuestions(group,questions){
  return TYPES.every(type=>(questions[type]||[]).every(item=>(group?.questions[type]||[]).some(candidate=>
-  candidate.question===item.question&&candidate.answer===item.answer&&candidate.translation===item.translation)));
+  candidate.question===item.question&&candidate.answer===item.answer&&candidate.translation===item.translation&&candidate.shortAnswer===item.shortAnswer)));
 }
-module.exports={compactQuestions,RONPYO_TYPES:ronpyo.types,OPEN_QA_PROMPT,validGeneratedOpenQa,CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};
+module.exports={sheetAnswer,readSheetQuestion,compactQuestions,RONPYO_TYPES:ronpyo.types,OPEN_QA_PROMPT,OPEN_QA_DUAL_PROMPT,validGeneratedOpenQa,CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};

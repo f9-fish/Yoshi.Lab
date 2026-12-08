@@ -115,3 +115,23 @@ test('all remaining supported formats can reflect a Japanese translation correct
   assert.deepEqual(plan(content,target,batchId,[row]).next[0].questions[type],[{...next,studioQuestionId:row[2]}]);
  }
 });
+
+test('dual open answers occupy one row, and direct short-answer edits preserve the published ID',()=>{
+ const dual={question:'Why did Mina accept the offer?',answer:'She accepted it because she respected him.',
+  translation:'なぜミナは申し出を受け入れましたか。',shortAnswer:'Out of respect.'};
+ const {rows}=prepareBatch({...slot,batchId,source:'Mina respected him.',count:1,
+  questions:{...empty,discussion:[dual]}},'teacher','2026-12-04T00:00:00Z');
+ assert.equal(rows.length,1);
+ assert.equal(rows[0][8],'簡単 ver.：Out of respect.\n難しい ver.：She accepted it because she respected him.');
+ const studioQuestionId=rows[0][2];
+ rows[0][10]='公開済';rows[0][16]='studio-content.json';
+ const content=[{subject:slot.subject,id:slot.lesson,name:slot.part,questions:{...empty,discussion:[{...dual,studioQuestionId}]}}];
+ assert.deepEqual(plan(content,slot,batchId,rows).changes,[]);
+ rows[0][8]=rows[0][8].replace('Out of respect.','To show respect.');
+ const result=plan(content,slot,batchId,rows);
+ assert.equal(result.changes.length,1);
+ assert.equal(result.changes[0].before.shortAnswer,dual.shortAnswer);
+ assert.deepEqual(result.next[0].questions.discussion,[{...dual,shortAnswer:'To show respect.',studioQuestionId}]);
+ rows[0][8]='簡単 ver.：To show respect.';
+ assert.throws(()=>plan(content,slot,batchId,rows),/難しい ver/);
+});

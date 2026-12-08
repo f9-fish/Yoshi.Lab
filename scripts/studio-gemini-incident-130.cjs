@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const {payload,getModel,parseApiKey}=require('./studio-gemini-comparison.cjs');
-const {checkQuestions,PRACTICE_TYPES}=require('../studio-functions/studio-core.cjs');
+const {checkQuestions,PRACTICE_TYPES,OPEN_QA_PROMPT}=require('../studio-functions/studio-core.cjs');
 
 const model='gemini-3.6-flash';
 const alternatives=['gemini-3.8-flash','gemini-2.5-flash'];
@@ -21,6 +21,7 @@ function requestBody(profile){
   const lines=part.text.split('\n');
   lines[1]='Return ONLY a JSON object with property "questions", containing arrays named vocabulary.';
   lines[2]='Create exactly these counts: {"vocabulary":1}. Omit unrequested categories. Each item must be EXACTLY {question:string,answer:string,translation:string}. No markdown.';
+  lines[7]=OPEN_QA_PROMPT;
   part.text=lines.join('\n');
  }
  return body;

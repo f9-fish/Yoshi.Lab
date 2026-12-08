@@ -28,7 +28,7 @@
      if(type==='qa'||type==='discussion')group.qa.push({
       id:'studio:'+JSON.stringify([entry.subject,id,name,type,key(question)]),
       subject:entry.subject,unitId:id,unitName:name,number:group.qa.length+1,
-      japanese:question,modelAnswer:answer,explanation,status:'公開',studioQa:type==='qa'?'closed':'open',
+      japanese:question,modelAnswer:answer,...(entry.subject==='英C'&&type==='discussion'&&text(item.shortAnswer)?{shortAnswer:text(item.shortAnswer)}:{}),explanation,status:'公開',studioQa:type==='qa'?'closed':'open',
      });
     }
    }
