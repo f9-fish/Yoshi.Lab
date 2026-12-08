@@ -126,3 +126,25 @@ test('explicit quota project is sent only on Sheets requests and cannot target a
  await assert.rejects(sheetsClient('mock-token',fetcher,'yoshi-lab-db3eb').tabs(MASTER),/serviceusage.services.use/);
  assert.throws(()=>sheetsClient('mock-token',fetcher,'unrelated-project'),/yoshi-lab-db3eb/);
 });
+
+test('uses the exact Studio Secret reference and decodes its bytes without shell output',async()=>{
+ const {studioGeminiKey}=require('../scripts/backfill-open-qa-214.cjs');
+ const key='fixture-Api_Key-0123456789';
+ const run=(command,args,options)=>{
+  assert.equal(command,'gcloud');
+  assert.ok(args.includes('studioApi'));
+  assert.deepEqual(options.stdio,['ignore','pipe','pipe']);
+  return JSON.stringify({serviceConfig:{secretEnvironmentVariables:[
+   {key:'STUDIO_GEMINI_API_KEY',projectId:'543561154900',secret:'fixture',version:'3'},
+  ]}});
+ };
+ const fetcher=async(url,options)=>{
+  assert.equal(url,'https://secretmanager.googleapis.com/v1/projects/yoshi-lab-db3eb/secrets/fixture/versions/3:access');
+  assert.equal(options.headers.Authorization,'Bearer fixture-token');
+  assert.equal(options.redirect,'error');
+  return Response.json({payload:{data:Buffer.from(key+'\n').toString('base64')}});
+ };
+ assert.equal(await studioGeminiKey('fixture-token',{run,fetcher}),key);
+ await assert.rejects(studioGeminiKey('fixture-token',{run,fetcher:async()=>new Response('hidden',{status:403})}),/取得できませんでした（HTTP 403）/);
+ await assert.rejects(studioGeminiKey('fixture-token',{run,fetcher:async()=>Response.json({payload:{data:'bm90LWtleQ=='}})}),/形式チェック/);
+});
