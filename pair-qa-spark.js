@@ -29,6 +29,10 @@
     value.question=q.question;
     value.modelAnswer=q.modelAnswer;value.acceptedAnswers=q.acceptedAnswers||[];
     if(q.id?.startsWith('studio-open-')&&value.acceptedAnswers.length)value.shortAnswer=value.acceptedAnswers[0];
+    if(!value.shortAnswer&&value.modelAnswer.startsWith('簡単 ver.：')){
+     const variants=/^簡単 ver\.：([^\r\n]+)\r?\n難しい ver\.：([\s\S]+)$/.exec(value.modelAnswer);
+     if(variants){value.shortAnswer=variants[1];value.modelAnswer=variants[2];}
+    }
     if(room.reveal)value.explanation=q.explanation;
    }
    value.hints=[];
@@ -55,7 +59,7 @@
      const code=String(random()).padStart(6,'0'),count=rows.length;
      const raw={code,hostUid:uid,guestUid:'',lesson:data.lesson,part:data.part,mode:'textQA',duration:data.duration,count,version:data.version,hintMasks:'1'.repeat(count),createdAt:time,expiresAt:time+10800000,revision:0,rotation:'',hintStage:0,hintRequested:false,answerOpen:false,ready:false,lastAction:'create',state:{started:false,index:0,right:0,total:0,startedAt:0,streakA:0,streakB:0}};
      try{await api.set(path('rooms',code),raw);}catch(e){if(String(e.code).toLowerCase().includes('permission'))continue;throw e;}
-     const privateRows={},hints={};rows.forEach((q,i)=>{privateRows[i]={index:i,id:q.id,number:q.number,question:q.question,modelAnswer:q.modelAnswer,acceptedAnswers:q.acceptedAnswers,explanation:q.explanation};hints[`${i}/1`]=firstHints[i];});
+     const privateRows={},hints={};rows.forEach((q,i)=>{privateRows[i]={index:i,id:q.id,number:q.number,question:q.question,modelAnswer:q.shortAnswer?'簡単 ver.：'+q.shortAnswer+'\n難しい ver.：'+q.modelAnswer:q.modelAnswer,acceptedAnswers:q.acceptedAnswers,explanation:q.explanation};hints[`${i}/1`]=firstHints[i];});
      await api.set(path('questions',code),privateRows);if(Object.keys(hints).length)await api.update(path('hints',code),hints);
      await api.update(path('rooms',code),{ready:true});return safeDisplay(await read(code));
     }fail('resource-exhausted','ルームを作れません。Rulesの設定と通信を確認してください。');

@@ -5,7 +5,7 @@ globalThis.YoshiFavoriteCatalog = (() => {
  const shuffle=items=>W.shuffle(items);
  const mask=english=>A.primary(english).replace(/\([^()]+\)/g,'（　　）');
  const list=value=>Array.isArray(value)?value.filter(v=>typeof v==='string'&&v.trim()):[];
- const writingModel=q=>[q.modelAnswer,...list(q.acceptedAnswers)].join('\n');
+ const writingModel=q=>[...(q.shortAnswer?['簡単 ver.：'+q.shortAnswer,'難しい ver.：'+q.modelAnswer]:[q.modelAnswer]),...list(q.acceptedAnswers)].join('\n');
  function choice(answer,pool){
   return shuffle([answer,...shuffle([...new Set(pool)].filter(x=>x&&x!==answer)).slice(0,3)]);
  }

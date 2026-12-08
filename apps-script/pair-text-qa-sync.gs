@@ -14,6 +14,13 @@ function pairQABuild_(values) {
   const missing=[0,1,2,3,4,5,6,10].filter(index=>!v[index]);
   if(missing.length){errors.push('行'+(i+2)+'：必須項目不足 '+missing.map(index=>names[index]).join('・'));return;}
   const q={id:v[0],subject:v[1],lesson:v[2].replace(/^lesson\s*/i,'').trim(),part:v[3].replace(/^part\s*/i,'').trim(),number:Number(v[4]),question:v[5],modelAnswer:v[6],acceptedAnswers:lines(v[7]),hints:[v[8],v[9]],explanation:v[10],status:'公開'};
+  if(/^簡単 ver\.[：:]/.test(q.modelAnswer)){
+   const pair=/^簡単 ver\.[：:]([^\r\n]+)\r?\n難しい ver\.[：:]([\s\S]+)$/.exec(q.modelAnswer);
+   if(!pair||!pair[1].trim()||!pair[2].trim()){
+    errors.push('行'+(i+2)+'：簡単 ver.と難しい ver.の形式を確認してください');return;
+   }
+   q.modelAnswer=pair[2].trim();q.shortAnswer=pair[1].trim();
+  }
   if(!q.lesson||!q.part||q.subject!=='英C'||!Number.isInteger(q.number)||q.number<1||seen.has(q.id)||q.acceptedAnswers.length>10||Utilities.newBlob(JSON.stringify(q)).getBytes().length>16000){errors.push('行'+(i+2)+'：科目・問題番号・ID重複・長さを確認してください');return;}
   seen.add(q.id);questions.push(q);
  });

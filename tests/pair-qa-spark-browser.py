@@ -1,11 +1,16 @@
 """Run local helper server first. Requires Python Playwright + Chromium. Blocks all production hosts."""
-import json,mimetypes,http.client,re
+import json,mimetypes,http.client,re,hashlib
 from pathlib import Path
 from urllib.parse import urlparse,unquote
 from playwright.sync_api import expect,sync_playwright
 root=Path(__file__).resolve().parents[1]
 port=int(Path('/tmp/yoshi-spark-test-port').read_text())
 resynced=False
+dual_legacy=json.loads((root/'pair_text_qa.json').read_text())
+dual_legacy[0]['shortAnswer']='At the airport.'
+dual_catalog=json.loads((root/'pair_text_qa_catalog.json').read_text())
+first=[q for q in dual_legacy if q['lesson']=='7' and q['part']=='1' and q['status']=='公開']
+dual_catalog[0]['version']=hashlib.sha256(json.dumps(first,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
 def server(data):
  c=http.client.HTTPConnection('127.0.0.1',port,timeout=20);c.request('POST','/',json.dumps(data),{'Content-Type':'application/json'});r=c.getresponse();body=r.read();status=r.status;c.close();return status,body
 
@@ -21,7 +26,10 @@ export const serverTimestamp=()=>Date.now(),getDatabase=()=>({}),ref=(_,p)=>({p}
   if u.hostname!='local.test':r.abort();return
   if u.path=='/__db':
    data=json.loads(r.request.post_data);data['uid']=uid;status,body=server(data);r.fulfill(status=status,body=body,content_type='application/json');return
-  if u.path=='/pair_text_qa.json' and resynced:r.fulfill(body='[]',content_type='application/json');return
+  if u.path=='/pair_text_qa.json':
+   r.fulfill(json=[] if resynced else dual_legacy);return
+  if u.path=='/pair_text_qa_catalog.json':
+   r.fulfill(json=dual_catalog);return
   f=(root/unquote(u.path).lstrip('/')).resolve()
   if f.is_relative_to(root) and f.is_file():
    body=f.read_bytes()
@@ -43,6 +51,8 @@ with sync_playwright() as p:
   B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible');B.locator('#rotationSetup').wait_for(state='visible');assert B.locator('#rotationOptions button').count()==0
   A.locator('#rotationOptions button').filter(has_text={'half':'半分で交代する','one':'1問ずつ交代する','two':'2問ずつ交代する'}[rotation]).click();A.locator('#briefing').wait_for(state='visible');A.locator('#startPair').click();B.locator('#game').wait_for(state='visible')
   A.locator('#qaModel').wait_for(state='visible');assert A.locator('#qaAnswerOpen').is_hidden();assert not B.locator('#qaModel').is_visible();assert not B.locator('#qaAnswerOpen').is_visible();assert B.locator('#english').inner_text()=='Answer the question';assert B.locator('#instruction').inner_text()=='';assert B.locator('#roleHint').inner_text()=='';assert B.locator('#qaHintRequest').inner_text()=='💡 Ask for a hint'
+  expect(A.locator('#qaModel')).to_contain_text('簡単 ver.：At the airport.')
+  expect(A.locator('#qaModel')).to_contain_text('難しい ver.：'+dual_legacy[0]['modelAnswer'])
   B.screenshot(path=f'/tmp/qa-answerer-before-hint-{width}.png',full_page=True)
   B.locator('#qaHintRequest').click();A.wait_for_function('document.getElementById("pairHintText").textContent.includes("お願い")');assert B.locator('#english').inner_text()=='Answer the question';A.locator('#pairHintButton').click();B.wait_for_function('document.getElementById("english").textContent!=="Answer the question"');assert B.locator('#english').inner_text()==A.locator('#english').inner_text();assert not B.locator('#qaModel').is_visible();B.reload();B.locator('#game').wait_for(state='visible');assert B.locator('#english').inner_text()==A.locator('#english').inner_text();assert not B.locator('#qaModel').is_visible();B.screenshot(path=f'/tmp/qa-question-hint-{width}.png',full_page=True)
   assert A.locator('#pairHintButton').inner_text()=='💡 質問文を表示'
@@ -54,6 +64,7 @@ with sync_playwright() as p:
    if index>0:assert other.locator('#english').inner_text()=='Answer the question'
    asker.locator('#qaModel').wait_for(state='visible');assert not other.locator('#qaModel').is_visible()
    asker.locator('#wrong' if index==2 else '#correct').click();other.locator('#qaModel').wait_for(state='visible');assert other.locator('#next').is_hidden()
+   if index==0:expect(other.locator('#qaModel')).to_contain_text('簡単 ver.：At the airport.')
    for side,page in zip(['A','B'],pages):
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');
     if index==0:page.screenshot(path=f'/tmp/spark-{side}-{width}.png',full_page=True)
