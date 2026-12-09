@@ -93,3 +93,21 @@ test('partial-width, multiple legacy rows and noncontiguous selections stop befo
   assert.match(alerts[0],/選んでください/);
  }
 });
+
+test('direct publish makes one request for the active tab and shows only errors',()=>{
+ for(const status of [200,400]){
+  const calls=[],alerts=[];
+  const context=vm.createContext({
+   SpreadsheetApp:{getUi:()=>({alert:message=>alerts.push(message)}),
+    getActiveSpreadsheet:()=>({getId:()=> 'fixture-sheet',getActiveSheet:()=>({getSheetId:()=>42})})},
+   ScriptApp:{getIdentityToken:()=> 'fixture-token'},
+   UrlFetchApp:{fetch(url,options){
+    calls.push([url.split('/').at(-1),JSON.parse(options.payload)]);
+    return {getResponseCode:()=>status,getContentText:()=>JSON.stringify({error:'G〜J 8行目：分類を確認してください'})};
+   }},
+  });
+  vm.runInContext(source+'\npublishStudioDirect();',context);
+  assert.deepEqual(calls,[['direct-publish',{spreadsheetId:'fixture-sheet',sheetId:42}]]);
+  assert.deepEqual(alerts,status===200?[]:['G〜J 8行目：分類を確認してください']);
+ }
+});

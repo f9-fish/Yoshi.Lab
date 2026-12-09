@@ -1,7 +1,7 @@
 'use strict';
 
 const {createHash,randomUUID} = require('node:crypto');
-const {TYPES,compactQuestions,checkInput,checkQuestions,questionKey,sheetAnswer,readSheetQuestion} = require('./studio-core.cjs');
+const {TYPES,compactQuestions,checkInput,checkQuestions,questionKey,sheetAnswer,readSheetQuestion,validGeneratedClosedQa} = require('./studio-core.cjs');
 
 const HEADER = ['schema','batchId','questionId','subject','lesson','part','type','question','answer','translation',
  'status','accepted','createdAt','updatedAt','teacherUid','sourceHash','destination','commit','version','requestHash'];
@@ -736,6 +736,98 @@ async function manualSheetQuestion(body,uid,options,operation){
  return summary;
 }
 
+// Only raw cells and the reserved IDs of this operation can enter direct publication.
+function directManualInputs({rows,storedRows,raw,legacy,batchId}){
+ const prefix=batchId+':inline:direct:';
+ const category=type=>type==='idiom'?'vocabulary':type;
+ const used=new Set(),items=[],errors=[];
+ const inputs=[
+  ...raw.slice(storedRows+1).map((cells,i)=>({label:'G〜J '+(storedRows+i+2)+'行目',fields:cells.slice(6,10)})),
+  ...legacy.slice(1).map((fields,i)=>({label:'U〜X '+(i+2)+'行目',fields})),
+ ];
+ for(const {label,fields} of inputs){
+  if(!fields.some(cell=>String(cell??'').trim()))continue;
+  try{
+   if(fields.length!==4||fields.some(cell=>typeof cell!=='string'||!cell.trim()||cell.trimStart().startsWith('=')))
+    throw fail(400,'分類・問題文・正解・日本語訳を文字で入力してください');
+   const [type,question,answer,translation]=fields.map(cell=>cell.trim());
+   if(!TYPES.includes(type))throw fail(400,'問題の分類を確認してください');
+   const [item]=checkQuestions({[type]:[readSheetQuestion(type,question,answer,translation)]},
+    {subject:rows[0][3],allowEmpty:true,requireAllTypes:false})[type];
+   if(type==='qa'&&!validGeneratedClosedQa([item]))throw fail(400,'クローズドQ&AはYes / Noで答えられる形式にしてください');
+   const identity=category(type)+':'+questionKey(item.question);
+   const id=prefix+hash(identity).slice(0,24);
+   if(used.has(identity))throw fail(400,'入力範囲に同じ問題が複数あります');
+   used.add(identity);
+   const old=rows.find(row=>category(row[6])===category(type)&&questionKey(row[7])===questionKey(item.question));
+   if(old){
+    if(old[2]===id&&old[10]==='公開済'&&JSON.stringify(old.slice(6,10))===JSON.stringify([type,item.question,sheetAnswer(item),item.translation]))continue;
+    throw fail(409,'同じ問題が教材に登録済みです');
+   }
+   items.push({id,type,label,...item});
+  }catch(error){
+   if(!error.status)throw error;
+   errors.push(label+'：'+error.message);
+  }
+ }
+ if(errors.length)throw fail(400,errors.join('\n'));
+ return items;
+}
+
+async function stageDirectManual({spreadsheetId,sheetId},uid,options,beforeSave){
+ const settings=storageConfig(options.config);
+ if(!settings||spreadsheetId!==settings.sheet||!Number.isSafeInteger(sheetId)||sheetId<1)
+  throw fail(400,'問題マスター内の対象タブを開いてください');
+ const request=await authenticatedSheets(options);
+ const sheet=(await sheetProperties(request)).find(item=>item.sheetId===sheetId);
+ if(!sheet)throw fail(404,'対象タブがありません');
+ if(typeof options.editorEmail!=='string'||options.editorEmail.toLowerCase()!==await request.lookupOwner())
+  throw fail(403,'手動問題の直接公開はシートの所有者だけ利用できます');
+ const protection=await checkProtection(request,sheetId,settings.writer,true,true);
+ const read=async()=>{
+  const raw=(await valuesById(request,[sheet],'FORMULA')).get(sheetId);
+  const stored=managedBatch(raw,sheetId);
+  if(!stored)throw fail(409,'管理列と自作入力行の形式を確認してください');
+  const source=stored.at(-1)[6]==='source'?stored.at(-1):null;
+  return {raw,storedRows:stored.length,rows:source?stored.slice(0,-1):stored,source,gridRows:sheet.gridProperties?.rowCount};
+ };
+ const batch=await read(),{rows}=batch;
+ const batchId=rows[0][1],version=Number(rows[0][18]);
+ if(!Number.isSafeInteger(version)||version<1||rows.some(row=>row[18]!==String(version)))
+  throw fail(409,'バッチの版が一致しません');
+ const pending=rows.filter(row=>row[16].startsWith('pending:'));
+ if(pending.length){
+  const marker=/^pending:\d+:(none|[a-f0-9]{40})$/.exec(pending[0][16]);
+  if(!marker||pending.some(row=>!row[2].startsWith(batchId+':inline:direct:')||row[16]!==pending[0][16]))
+   throw fail(409,'別の公開処理が保留中です。履歴で確認してください');
+  return {batchId,version,expectedSha:marker[1]==='none'?null:marker[1],ids:pending.map(row=>row[2])};
+ }
+ const readLegacy=async()=>{
+  if(!protection||!manualException(protection,sheetId))return [];
+  const values=await manualCells(request,sheetId,101,24);
+  if(JSON.stringify(values[0])!==JSON.stringify(MANUAL_HEADER))throw fail(409,'U〜X入力欄の見出しを確認してください');
+  return values;
+ };
+ const legacy=await readLegacy();
+ const items=directManualInputs({...batch,legacy,batchId});
+ if(!items.length)return {ids:[]};
+ if(rows.length+items.length>100)throw fail(400,'教材1件の上限は100問です');
+ const expectedSha=await beforeSave({subject:rows[0][3],lesson:rows[0][4],part:rows[0][5]},items);
+ const fresh=await read();
+ if(hash(JSON.stringify([fresh.raw,await readLegacy()]))!==hash(JSON.stringify([batch.raw,legacy])))
+  throw fail(409,'入力行またはバッチが変更されました。もう一度実行してください');
+ const now=new Date().toISOString(),marker='pending:'+version+':'+(expectedSha||'none');
+ for(const item of items)rows.push(['1',batchId,item.id,...rows[0].slice(3,6),item.type,item.question,sheetAnswer(item),item.translation,
+  '承認済','true',now,now,uid,rows[0][15],marker,'',String(version),rows[0][19]]);
+ const freshProtection=await checkProtection(request,sheetId,settings.writer,true,true);
+ if(JSON.stringify(freshProtection)!==JSON.stringify(protection))throw fail(409,'管理領域の保護が変更されました');
+ const lock=protection?[]:[{addProtectedRange:{protectedRange:{
+  description:PROTECTION,range:{sheetId},warningOnly:false,editors:{users:[settings.writer]},
+ }}}];
+ await writeRows(request,batchId,version,rows,batch,lock);
+ return {batchId,version:version+1,expectedSha,ids:items.map(item=>item.id)};
+}
+
 async function inlineManualQuestions(body,uid,options,operation){
  const {spreadsheetId,sheetId,rowNumber,rowCount,fingerprint}=body;
  const settings=storageConfig(options.config);
@@ -970,4 +1062,4 @@ async function republishTabs(batchIds,options){
  });
 }
 
-module.exports={republishBatch,republishTabs,HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected};
+module.exports={stageDirectManual,directManualInputs,republishBatch,republishTabs,HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected};

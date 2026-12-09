@@ -1,6 +1,7 @@
 /** Deploy from an administrator-controlled Editor add-on project. */
 function onOpen() {
   SpreadsheetApp.getUi().createAddonMenu()
+    .addItem('手動問題を直接公開', 'publishStudioDirect')
     .addItem('G〜J列の追記位置を確認', 'prepareStudioInline')
     .addItem('U〜X入力欄を準備（既存方式）', 'prepareStudioManual')
     .addItem('選択行を下書きに取り込む', 'importStudioManual')
@@ -103,5 +104,14 @@ function prepareStudioInline() {
     ui.alert('原本と本文を保護しました。シート所有者は G' + result.firstInputRow + ':J' + result.firstInputRow + ' から追記できます。');
   } catch (error) {
     ui.alert(error.message);
+  }
+}
+
+function publishStudioDirect() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  try {
+    studioManualRequest_('direct-publish', {spreadsheetId: book.getId(), sheetId: book.getActiveSheet().getSheetId()});
+  } catch (error) {
+    SpreadsheetApp.getUi().alert(error.message);
   }
 }
