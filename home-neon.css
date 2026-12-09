@@ -89,14 +89,14 @@ body.home-dashboard:not(.welcome-active) :is(#subjects:not(.hidden), #pairFeatur
 }
 @media (max-width:700px) {
  body.home-dashboard:not(.welcome-active) #subjects:not(.hidden) {
-  --home-card-height:128px;
-  --home-card-title:36px;
-  --home-card-arrow:28px;
+  --home-card-height:106px;
+  --home-card-title:30px;
+  --home-card-arrow:25px;
  }
 }
 @media (min-width:541px) and (max-width:700px) {
  body.home-dashboard:not(.welcome-active) #subjects:not(.hidden) {
-  --home-card-height:clamp(104px,16vh,128px);
+  --home-card-height:clamp(106px,15vh,116px);
   --home-card-title:clamp(29px,5vw,35px);
  }
 }
@@ -268,8 +268,8 @@ body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-home-li
 
 /* Mobile: three horizontal destinations, matching the approved one-column concept. */
 @media(max-width:700px){
-body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .subject-grid{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}
-body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice,body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-home-link{--tile-wash:#07344a;--tile-photo:left 35%;display:grid!important;grid-column:1;grid-template-columns:minmax(0,1fr) 28px;grid-template-rows:auto auto;align-content:center;align-items:start!important;justify-content:normal;justify-items:start;gap:5px 10px;height:var(--home-card-height)!important;padding:16px 22px!important;transform:skewX(-9deg)!important;background-image:linear-gradient(100deg,var(--tile-wash),var(--tile-wash))!important;background-size:100% 100%!important}
+body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .subject-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice,body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-home-link{--tile-wash:#07344a;--tile-photo:left 35%;display:grid!important;grid-column:1;grid-template-columns:minmax(0,1fr) 28px;grid-template-rows:auto auto;align-content:center;align-items:start!important;justify-content:normal;justify-items:start;gap:3px 10px;height:var(--home-card-height)!important;padding:10px 22px!important;transform:skewX(-9deg)!important;background-image:linear-gradient(100deg,var(--tile-wash),var(--tile-wash))!important;background-size:100% 100%!important}
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice[data-subject="論表"]{--tile-wash:#301544;--tile-photo:center 40%;background-image:linear-gradient(100deg,var(--tile-wash),var(--tile-wash))!important}
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-home-link{--tile-wash:#3b290c;--tile-photo:right 30%}
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice>*,body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-home-link>*{transform:skewX(9deg)!important;position:relative;z-index:1}
@@ -329,9 +329,9 @@ body.home-dashboard:not(.welcome-active) #homeRankingPosition:not([hidden]) {
  body.home-dashboard:not(.welcome-active) #homeRankingPosition:not([hidden]) {
   order:4;
   flex-basis:100%;
-  height:26px;
-  gap:12px;
-  font-size:12px;
+  height:44px;
+  gap:clamp(8px,3vw,16px);
+  font-size:clamp(12px,3.5vw,16px);
  }
- #homeRankingPosition strong { font-size:18px; }
+ #homeRankingPosition strong { font-size:clamp(22px,6.5vw,30px); }
 }
