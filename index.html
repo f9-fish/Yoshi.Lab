@@ -1257,7 +1257,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 @media(max-width:600px){
  #ronpyoInput .ronpyo-blank-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-</style><link rel="stylesheet" href="./home-neon.css?v=9"><link rel="stylesheet" href="./learning-selection.css?v=text-reorder-186"><link rel="stylesheet" href="./lesson-seasons.css?v=order-gloss-1"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=3"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
+</style><link rel="stylesheet" href="./home-neon.css?v=9"><link rel="stylesheet" href="./learning-selection.css?v=text-reorder-186"><link rel="stylesheet" href="./lesson-seasons.css?v=order-gloss-1"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=typing-feedback"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
   <div class="welcome-hero"><a class="welcome-hero-link welcome-hero-link-mypage" href="mypage.html" aria-label="MY PAGE"></a><a class="welcome-hero-link welcome-hero-link-home" href="./" aria-label="HOME"></a><div class="welcome-crown" aria-hidden="true">♕</div><div class="welcome-logo">Yoshi<span>.Lab</span></div><div class="welcome-tagline">YOUR ENGLISH<br>PRACTICE SPACE</div><div class="welcome-motto">LEARN × LEVEL UP</div><div class="welcome-line"></div></div>
   <section aria-label="使い方"><h2 class="welcome-how">🎮 HOW TO USE <span>学び方を選ぼう！</span></h2><div class="welcome-steps">
     <div class="welcome-step"><div class="welcome-symbol welcome-symbol-word" aria-hidden="true"></div><div class="welcome-step-content"><div class="welcome-step-title">単語を勉強したい</div><div class="welcome-desc">重要単語を覚えて英語の土台をつくろう！</div><div class="welcome-path"><span class="welcome-chip">科目</span><span class="welcome-chevron">›</span><span class="welcome-chip">Lesson</span><span class="welcome-chevron">›</span><span class="welcome-chip">Part</span><span class="welcome-chevron">›</span><span class="welcome-chip end">単語チェック</span></div></div></div>
@@ -1756,7 +1756,7 @@ function next(){
  }
  show('answer',false);$('cardLabel').textContent='ROUND '+round+' • QUESTION '+seen;
  $('cardHint').textContent=cloze?'（　　　）に入る英語を答えよう':dir==='en'?'日本語で答えよう':'英語で答えよう';
- show('soloTypingArea',selectedStudyMode==='textTyping'&&cloze);$('soloTypingInput').value='';$('soloTypingInput').disabled=false;$('soloTypingSubmit').disabled=false;$('soloTypingFeedback').textContent='';show('soloTypingNext',false);show('reveal',selectedStudyMode!=='textTyping');$('reveal').disabled=selectedStudyMode==='textTyping';$('correct').disabled=true;$('wrong').disabled=true;display()
+ show('soloTypingArea',selectedStudyMode==='textTyping'&&cloze);$('soloTypingInput').value='';$('soloTypingInput').disabled=false;$('soloTypingSubmit').disabled=false;$('soloTypingFeedback').textContent='';delete $('soloTypingFeedback').dataset.result;show('soloTypingNext',false);show('reveal',selectedStudyMode!=='textTyping');$('reveal').disabled=selectedStudyMode==='textTyping';$('correct').disabled=true;$('wrong').disabled=true;display()
 }
 function selectedSeconds(){const n=Number($('duration').value);return n===0?Infinity:n}
 function lockSettings(b){['direction','duration','order','mode','start'].forEach(x=>$(x).disabled=b)}
@@ -1848,6 +1848,7 @@ $('soloTypingSubmit').onclick=()=>{
   }
  });
  const ok=multi?variantOK===true:correctCount===inputs.length;
+ $('soloTypingFeedback').dataset.result=ok?'correct':'incorrect';
  $('soloTypingFeedback').textContent=ok
   ?'○ 全部正解！'
   :'× '+inputs.length+'か所中'+correctCount+'か所正解。赤い欄が間違いで、空欄の上に正解を表示しているよ。';
