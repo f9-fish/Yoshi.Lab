@@ -2,13 +2,7 @@
 function onOpen() {
   SpreadsheetApp.getUi().createAddonMenu()
     .addItem('手動問題を直接公開', 'publishStudioDirect')
-    .addItem('G〜J列の追記位置を確認', 'prepareStudioInline')
-    .addItem('U〜X入力欄を準備（既存方式）', 'prepareStudioManual')
-    .addItem('選択行を下書きに取り込む', 'importStudioManual')
-    .addItem('選択行の保存内容を承認', 'approveStudioManual')
-    .addItem('選択行の公開内容を確認', 'publishStudioManual')
-    .addItem('接続用クライアントIDを確認', 'showStudioManualAudience')
-    .addItem('本人の認証を確認', 'checkStudioManualOwner')
+    .addItem('問題の追記位置を確認', 'prepareStudioInline')
     .addToUi();
 }
 
