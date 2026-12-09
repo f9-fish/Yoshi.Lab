@@ -615,3 +615,15 @@ test('history uses readonly GET, isolates invalid ranges and does not hide autho
  assert.equal(JSON.parse(logged).scopeReason,'ACCESS_TOKEN_SCOPE_INSUFFICIENT');
  assert.doesNotMatch(logged,/private|identifier|Teacher/);
 });
+
+test('direct input validates Logic question formats and reports original row numbers',()=>{
+ const setup={batchId:ids[0],rows:[['1',ids[0],'ai','論表','17','1','vocabulary','old']],storedRows:1,
+  raw:[master.HEADER,[],[],['','','','','','','reorder','This (is, mine).','This is mine.','私のものです。']],
+  legacy:[[],['cloze','This is ( ).','mine','私のものです。']]};
+ assert.deepEqual(master.directManualInputs(setup).map(({type,label})=>[type,label]),[
+  ['reorder','G〜J 4行目'],['cloze','U〜X 2行目'],
+ ]);
+ setup.raw[3][7]='This has no word tiles.';
+ setup.legacy[1][2]='';
+ assert.throws(()=>master.directManualInputs(setup),/G〜J 4行目.*並べ替え[^\n]*\nU〜X 2行目/);
+});
