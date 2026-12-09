@@ -15,3 +15,28 @@
 body:has(:is(#practice, #ronpyoPractice, #vocabPractice, #game, #quizScreen #feedback):not(.hidden, [hidden]) .practice-next:not(.hidden, [hidden], :disabled)) {
   padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
+
+/* Keep the typing verdict visible with the existing fixed advance button. */
+#soloTypingArea:not(.hidden) #soloTypingFeedback[data-result="correct"] {
+  position: fixed;
+  z-index: 30;
+  inset-inline: 0;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 0 auto;
+  padding: 6px 20px;
+  border: 1px solid #87f3bf;
+  border-radius: 12px;
+  background: #103a30;
+  color: #baffd9;
+  font-size: clamp(22px, 4vw, 32px);
+  font-weight: 900;
+  text-align: center;
+  box-shadow: 0 4px 18px #061a22a6;
+  pointer-events: none;
+}
+
+body:has(#practice:not(.hidden) #soloTypingArea:not(.hidden) #soloTypingFeedback[data-result="correct"]) {
+  padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+}
