@@ -285,3 +285,31 @@ body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-home-gr
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-home-grades>span{display:inline-block;padding:0 4px;font-size:9px;white-space:nowrap}
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-home-grades>span+span{border-left:1px solid #e4cf9399;margin:0}
 }
+
+#homeRankingPosition { display:none; }
+body.home-dashboard:not(.welcome-active) #homeRankingPosition:not([hidden]) {
+ display:inline-flex;
+ align-items:baseline;
+ gap:10px;
+ margin-inline:auto;
+ padding:6px 12px;
+ color:#c6d9f0;
+ text-decoration:none;
+ font-size:12px;
+ white-space:nowrap;
+ border:1px solid #769de066;
+ border-radius:10px;
+ background:#0b2249ad;
+}
+#homeRankingPosition strong { color:#ffe092; font-size:16px; font-variant-numeric:tabular-nums; }
+#homeRankingPosition:hover { border-color:#ffe092; }
+@media(max-width:700px) {
+ body.home-dashboard:not(.welcome-active) #homeRankingPosition:not([hidden]) {
+  gap:5px;
+  padding:4px 7px;
+  font-size:10px;
+ }
+ #homeRankingPosition strong { font-size:13px; }
+ body.home-dashboard:not(.welcome-active):has(#subjects) .wrap>header:has(#homeRankingPosition:not([hidden])) { flex-wrap:wrap; }
+ body.home-dashboard:not(.welcome-active) #homeRankingPosition:not([hidden]) { order:4; margin-inline:0; }
+}
