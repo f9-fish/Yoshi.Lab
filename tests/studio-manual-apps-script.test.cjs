@@ -111,3 +111,15 @@ test('direct publish makes one request for the active tab and shows only errors'
   assert.deepEqual(alerts,status===200?[]:['G〜J 8行目：分類を確認してください']);
  }
 });
+
+test('Editor lists only the two current actions and retains the recovery handlers',()=>{
+ const items=[];
+ let added=0;
+ const menu={addItem(label,handler){items.push([label,handler]);return this;},addToUi(){added++;}};
+ const context=vm.createContext({SpreadsheetApp:{getUi:()=>({createAddonMenu:()=>menu})}});
+ vm.runInContext(source+'\nonOpen();',context);
+ assert.deepEqual(items,[['手動問題を直接公開','publishStudioDirect'],['問題の追記位置を確認','prepareStudioInline']]);
+ assert.equal(added,1);
+ for(const handler of ['prepareStudioManual','importStudioManual','approveStudioManual','publishStudioManual',
+  'showStudioManualAudience','checkStudioManualOwner'])assert.equal(typeof context[handler],'function');
+});
