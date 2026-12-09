@@ -581,6 +581,18 @@
           "answer": "一歩、段階",
           "translation": "「歩み、一歩、段階」を意味する名詞です。take a step で「一歩を踏み出す」となります。",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:vocabulary:12"
+        },
+        {
+          "question": "memorable",
+          "answer": "心に残る",
+          "translation": "形容詞　memory[思い出]",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:inline:eb577b1c9c6844ab38429371"
+        },
+        {
+          "question": "suggestion",
+          "answer": "提案",
+          "translation": "名詞　　suggest [提案する]",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:inline:c0c7055fbc469525e5611aeb"
         }
       ],
       "cloze": [],
@@ -688,8 +700,8 @@
         }
       ]
     },
-    "publishedAt": "2026-12-08T05:40:59.469Z",
-    "studioPublication": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:2"
+    "publishedAt": "2026-12-09T07:15:34.835Z",
+    "studioPublication": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:6"
   },
   {
     "subject": "論表",
