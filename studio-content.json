@@ -593,6 +593,12 @@
           "answer": "提案",
           "translation": "名詞　　suggest [提案する]",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:inline:c0c7055fbc469525e5611aeb"
+        },
+        {
+          "question": "visit",
+          "answer": "訪れる",
+          "translation": "動詞",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:inline:direct:2760cdcc124f97fdc3761732"
         }
       ],
       "cloze": [],
@@ -697,11 +703,17 @@
           "answer": "第一歩を踏み出す",
           "translation": "「新しいことや目標に向かって行動を開始する」という意味の表現です。",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:idiom:6"
+        },
+        {
+          "question": "visit at",
+          "answer": "～を訪れる",
+          "translation": "熟語",
+          "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:inline:direct:bd3f3d81ae2410538b065981"
         }
       ]
     },
-    "publishedAt": "2026-12-09T07:15:34.835Z",
-    "studioPublication": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:6"
+    "publishedAt": "2026-12-09T13:59:03.923Z",
+    "studioPublication": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:8"
   },
   {
     "subject": "論表",
