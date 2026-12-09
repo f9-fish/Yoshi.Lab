@@ -493,6 +493,84 @@ test('inline bulk import preserves raw rows, formulas are rejected, and approval
  assert.equal(final.find(row=>row[7]==='museum')[10],'公開済');
 });
 
+test('direct manual publication validates all rows and resumes only its reserved IDs',async()=>{
+ const batchId=ids[0],sheetId=master.numericId(batchId),writer='writer@example-project.iam.gserviceaccount.com';
+ const owner='owner@example.org';
+ const initial=master.prepareBatch(batch(batchId),'teacher','2026-11-29T00:00:00Z');
+ initial.rows[0][10]='承認済';
+ const prefix=[master.HEADER,...initial.rows,initial.sourceRow];
+ const rawRow=(name,answer)=>['','','','','','','vocabulary',name,answer,'訳'];
+ let rows=[...prefix,rawRow('library','図書館'),rawRow('museum','博物館')];
+ let writes=0,capacity=101;
+ const versionLocks=new Set();
+ const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'mock-private-master-12345',STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:writer};
+ const response=(data,status=200)=>Response.json(data,{status});
+ const protection={protectedRangeId:1,description:'Yoshi.Lab 問題マスター管理領域',
+  range:{sheetId},warningOnly:false,requestingUserCanEdit:true,editors:{users:[writer,owner]},
+  unprotectedRanges:[{sheetId,startRowIndex:1,endRowIndex:101,startColumnIndex:20,endColumnIndex:24}]};
+ const options={config,editorEmail:owner,getRuntimeToken:async()=>'fixture',async fetcher(url,opts){
+  if(url.includes('iamcredentials'))return response({accessToken:'fixture-writer'});
+  if(url.includes('/drive/v3/files/'))return response({id:config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID,
+   mimeType:'application/vnd.google-apps.spreadsheet',owners:[{emailAddress:owner}]});
+  const info={sheetId,title:'英C_Lesson9_Part3',gridProperties:{rowCount:capacity,columnCount:24}};
+  if(url.includes('?fields='))return response({sheets:[{properties:info,protectedRanges:[protection]}]});
+  const body=JSON.parse(opts.body);
+  if(url.endsWith('/values:batchGetByDataFilter'))return response({valueRanges:body.dataFilters.map(filter=>({
+   dataFilters:[filter],valueRange:{values:filter.gridRange.startColumnIndex===20?
+    [['自作：分類','自作：問題文','自作：正解','自作：日本語訳・解説'],['vocabulary','station','駅','訳']]:rows},
+  }))});
+  const lock=body.requests.find(req=>req.createDeveloperMetadata)?.createDeveloperMetadata.developerMetadata.metadataId;
+  if(lock!==undefined&&versionLocks.has(lock))return response({},409);
+  if(lock!==undefined)versionLocks.add(lock);
+  writes++;
+  for(const req of body.requests){
+   if(req.appendDimension)capacity+=req.appendDimension.length;
+   if(req.insertRange){
+    const {startRowIndex,endRowIndex,endColumnIndex}=req.insertRange.range;
+    assert.equal(endColumnIndex,20);
+
+    rows.splice(startRowIndex,0,...Array.from({length:endRowIndex-startRowIndex},()=>[]));
+   }
+   if(req.updateCells){
+    const {start,range,data}= {start:req.updateCells.start,range:req.updateCells.range,data:req.updateCells.rows};
+    const index=start?.rowIndex??range.startRowIndex;
+    rows.splice(index,(range?.endRowIndex??index+data.length)-index,
+     ...data.map(row=>row.values.map(cell=>cell.userEnteredValue.stringValue)));
+   }
+  }
+  return response({});
+ }};
+ const target={spreadsheetId:config.STUDIO_QUESTION_MASTER_SPREADSHEET_ID,sheetId};
+ let checks=0;
+ const stage=(opts=options)=>master.stageDirectManual(target,'teacher',opts,async(slot,items)=>{
+  checks++;
+  assert.equal(slot.subject,'英C');
+  assert.deepEqual(items.map(item=>item.question),['library','museum','station']);
+  return 'a'.repeat(40);
+ });
+ await assert.rejects(stage({...options,editorEmail:'other@example.org'}),error=>error.status===403);
+ rows[prefix.length][8]='=1+1';
+ await assert.rejects(stage(),new RegExp('G〜J '+(prefix.length+1)+'行目'));
+ assert.equal(writes,0);
+ assert.equal(checks,0);
+ rows[prefix.length][8]='図書館';
+ const reserved=await stage();
+ assert.equal(reserved.version,2);
+ assert.equal(reserved.ids.length,3);
+ assert.equal(checks,1);
+ assert.equal(writes,1);
+ assert.deepEqual(await stage(),reserved);
+ assert.equal(checks,1);
+ const plan=await master.managedPublication(reserved,{...options,manualQuestionIds:reserved.ids},false);
+ assert.deepEqual(plan.questions.vocabulary.map(item=>item.question),['library','museum','station']);
+ await plan.finish('b'.repeat(40));
+ const final=master.managedBatch(rows,sheetId);
+ assert.equal(final[0][10],'承認済');
+ assert.ok(final.filter(row=>reserved.ids.includes(row[2])).every(row=>row[10]==='公開済'));
+ assert.deepEqual(await stage(),{ids:[]});
+ assert.equal(writes,2);
+});
+
 test('history uses readonly GET, isolates invalid ranges and does not hide authorization failures',async t=>{
  const batchId=ids[0],sheetId=master.numericId(batchId);
  const initial=master.prepareBatch(batch(batchId),'teacher','2026-12-01T14:33:00.000Z');
@@ -536,4 +614,16 @@ test('history uses readonly GET, isolates invalid ranges and does not hide autho
  const [logged]=warnings.mock.calls[0].arguments;
  assert.equal(JSON.parse(logged).scopeReason,'ACCESS_TOKEN_SCOPE_INSUFFICIENT');
  assert.doesNotMatch(logged,/private|identifier|Teacher/);
+});
+
+test('direct input validates Logic question formats and reports original row numbers',()=>{
+ const setup={batchId:ids[0],rows:[['1',ids[0],'ai','論表','17','1','vocabulary','old']],storedRows:1,
+  raw:[master.HEADER,[],[],['','','','','','','reorder','This (is, mine).','This is mine.','私のものです。']],
+  legacy:[[],['cloze','This is ( ).','mine','私のものです。']]};
+ assert.deepEqual(master.directManualInputs(setup).map(({type,label})=>[type,label]),[
+  ['reorder','G〜J 4行目'],['cloze','U〜X 2行目'],
+ ]);
+ setup.raw[3][7]='This has no word tiles.';
+ setup.legacy[1][2]='';
+ assert.throws(()=>master.directManualInputs(setup),/G〜J 4行目.*並べ替え[^\n]*\nU〜X 2行目/);
 });

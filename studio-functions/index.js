@@ -13,7 +13,7 @@ const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.
 
 const {execute:republishSheet}=require('./sheet-republish.cjs');
 const {createGenerationQuota}=require('./generation-quota.cjs');
-const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected,republishBatch,republishTabs}=require('./question-master.cjs');
+const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions,stageDirectManual,reviewBatch,approveSelected,republishBatch,republishTabs}=require('./question-master.cjs');
 
 if(!getApps().length)initializeApp({databaseURL:'https://yoshi-lab-db3eb-default-rtdb.firebaseio.com'});
 const geminiKey=defineSecret('STUDIO_GEMINI_API_KEY');
@@ -170,7 +170,7 @@ async function publishManaged(body,options){
   if(!Number.isFinite(started)||(history.length>=100&&(!Number.isFinite(oldest)||oldest>=started-300000)))
    throw fail(409,'公開履歴の確認範囲を超えています。管理者に確認してください');
   const latest=await currentContent();
-  if(latest.sha!==plan.expectedSha||latest.content.some(entry=>entry.studioPublication===plan.operation))
+  if((latest.sha!==plan.expectedSha&&!options.directManualPublish)||latest.content.some(entry=>entry.studioPublication===plan.operation))
    throw fail(409,'公開先が変化しました。公開保留の履歴を管理者に確認してください');
   const slot=latest.content.find(entry=>normalizedKey(entry)===normalizedKey(plan));
   const append=additions(slot,plan.questions);
@@ -481,7 +481,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
  try{
   const action=String(req.path||'').replace(/^\/+|\/+$/g,'');
   limited(req,action);
-  const manual=/^question-master\/manual\/(auth-check|(?:inline-)?(?:prepare|inspect|import|approve|preview|publish))$/.exec(action);
+  const manual=/^question-master\/manual\/(auth-check|direct-publish|(?:inline-)?(?:prepare|inspect|import|approve|preview|publish))$/.exec(action);
   const user=manual?await authorizedSpreadsheet(req):await authorized(req);
   const pilotUid=process.env.STUDIO_QUESTION_MASTER_PILOT_TEACHER_UID;
   const readOnly=process.env.STUDIO_QUESTION_MASTER_CONNECTION_ONLY==='true';
@@ -518,6 +518,20 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    const operation=inline?manual[1].slice(7):manual[1];
    const options={config:process.env,fetcher:fetch,
     getRuntimeToken:async()=> (await applicationDefault().getAccessToken()).access_token};
+   if(manual[1]==='direct-publish'){
+    options.editorEmail=user.spreadsheetIdentityEmail;
+    const target=await stageDirectManual(req.body,user.uid,options,async(slot,items)=>{
+     const existing=await currentContent();
+     const prior=existing.content.find(entry=>normalizedKey(entry)===normalizedKey(slot));
+     const duplicates=items.filter(item=>!additions(prior,{[item.type]:[item]})[item.type].length);
+     if(duplicates.length)throw fail(409,duplicates.map(item=>item.label+'：公開済み教材と重複しています').join('\n'));
+     await enforceQuota(user.uid,'publish');
+     return existing.sha;
+    });
+    if(!target.ids.length)return json(res,200,{published:0});
+    const result=await publishManaged(target,{...options,directManualPublish:true,manualQuestionIds:target.ids});
+    return json(res,200,{...result,published:target.ids.length});
+   }
    if(inline)options.editorEmail=user.spreadsheetIdentityEmail;
    const item=await (inline?inlineManualQuestions:manualSheetQuestion)(req.body,user.uid,options,operation);
    if(operation!=='preview'&&operation!=='publish')return json(res,200,item);

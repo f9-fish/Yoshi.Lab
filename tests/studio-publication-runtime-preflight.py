@@ -360,6 +360,20 @@ class PublicationPreflight(unittest.TestCase):
         with self.assertRaises(p.studio.Stop):
             p.plan_update(zip_bytes({**before,'question-master.cjs':b'drift'}), before, after, release)
 
+    def test_issue227_verifies_release_source_and_updated_addon(self):
+        p = preflight
+        release = p.ISSUE227
+        p.verify_staged_main(release.after, release)
+        p.verify_staged_main(release.after, p.ISSUE214)
+        with self.assertRaises(p.studio.Stop):
+            p.verify_staged_main(p.ISSUE214.after, release)
+        files = (*p.question.FILES, *release.common)
+        before = p.runtime.source_at(release.before, files)
+        after = p.runtime.source_at(release.after, files)
+        _, changes, archive = p.plan_update(zip_bytes(before), before, after, release)
+        self.assertEqual(set(changes), {'index.js','question-master.cjs'})
+        self.assertEqual(p.runtime.zip_contents(archive), after)
+
     def test_owner_rollout_pins_source_and_requires_auth_only_configuration_before_writes(self):
         p = preflight
         p.verify_staged_main(p.SHEET_OWNER.after,p.SHEET_OWNER)
