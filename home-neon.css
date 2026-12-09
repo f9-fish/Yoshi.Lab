@@ -310,7 +310,6 @@ body.home-dashboard:not(.welcome-active) #homeRankingPosition:not([hidden]) {
   font-size:10px;
  }
  #homeRankingPosition strong { font-size:13px; }
-}
-@media(max-width:540px) {
+ body.home-dashboard:not(.welcome-active):has(#subjects) .wrap>header:has(#homeRankingPosition:not([hidden])) { flex-wrap:wrap; }
  body.home-dashboard:not(.welcome-active) #homeRankingPosition:not([hidden]) { order:4; margin-inline:0; }
 }
