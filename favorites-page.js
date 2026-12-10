@@ -1,7 +1,7 @@
 (() => {
  const $=id=>document.getElementById(id),Q=YoshiFavoriteQuestions,F=YoshiFavorites;
  const subject=$('filterSubject'),format=$('filterFormat'),status=$('favoriteStatus');
- let user,version=0,fingerprint='',rows=[],visible=[],queue=[],index=0,answered=false,hint=0,tokens=[],tokenOptions=[];
+ let user,version=0,fingerprint='',rows=[],visible=[],queue=[],index=0,reviewRight=0,answered=false,hint=0,tokens=[],tokenOptions=[];
  function button(label,action){
   const node=document.createElement('button');node.type='button';node.textContent=label;node.onclick=action;return node;
  }
@@ -88,7 +88,7 @@
  $('backToFavorites').onclick=()=>{listScreen();renderList();$('filterSubject').focus();};
  function start(selection){
   if(!selection.length)return;
-  queue=selection;index=0;
+  queue=selection;index=0;reviewRight=0;
   $('favoriteLibrary').hidden=true;$('favoriteReview').hidden=false;
   renderQuestion();
  }
@@ -145,7 +145,7 @@
  function answer(values){
   if(answered)return;
   const {item}=queue[index],ok=item.judge?.(values);
-  answered=true;
+  answered=true;if(ok===true)reviewRight++;
   $('reviewJudgment').textContent=ok===true?'✓ 正解！':ok===false?'答えを確認しよう':'解答例と見比べよう';
   $('reviewAnswer').textContent=['答え・解答例',item.answer,item.explanation].filter(Boolean).join('\n');
   $('reviewAnswer').hidden=false;
@@ -163,6 +163,12 @@
   const utterance=new SpeechSynthesisUtterance(queue[index].item.speech);utterance.lang='en-US';
   speechSynthesis.cancel();speechSynthesis.speak(utterance);
  };
+ window.YoshiPracticeExit?.register({
+  controls:'#backToFavorites',
+  snapshot:()=>queue.length&&!$('favoriteReview').hidden?{total:index+Number(answered),right:reviewRight,xp:0,
+   canSave:false,note:'お気に入りの復習は、途中保存やXP付与の対象外です。'}:null,
+  discard:()=>{queue=[];}
+ });
  $('nextFavorite').onclick=()=>{
   if(++index<queue.length){renderQuestion();return;}
   listScreen();renderList();status.textContent='復習が完了しました。';$('filterSubject').focus();

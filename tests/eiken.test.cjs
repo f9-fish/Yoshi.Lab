@@ -90,14 +90,21 @@ function ui({data=Array.from({length:10},(_,i)=>fixture(i,i%4+1)),account=accoun
     classList:{values:new Set(),add(x){this.values.add(x)},remove(x){this.values.delete(x)},contains(x){return this.values.has(x)}},append(...v){this.children.push(...v)},replaceChildren(){this.children=[]},focus(){}};}
   for(const [,id] of read('eiken.html').matchAll(/\bid="([^"]+)"/g))nodes.set(id,node());
   const grades=['pre2','2'].map(grade=>Object.assign(node(),{dataset:{grade}}));
-  const window={YoshiAccount:account.api,addEventListener:(name,fn)=>events.set(name,fn)};
+  let exit;
+  const window={YoshiAccount:account.api,addEventListener:(name,fn)=>events.set(name,fn),
+    YoshiPracticeExit:{register(adapter){exit=adapter;}}};
   const local=context({window,document:{getElementById:id=>nodes.get(id),querySelectorAll:()=>grades,
     createElement:node,addEventListener:(name,fn)=>events.set(name,fn)},
     crypto:{randomUUID:()=>id},sessionStorage:{getItem:key=>storage.get(key)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     AbortController,setTimeout:()=>0,clearTimeout(){},confirm:()=>true,
     fetch:async url=>{assert.match(url,/^\.\/eiken_(pre2|2)\.json$/);if(fetchError)throw Error('fixture unavailable');return {ok:true,json:async()=>data};}});
   vm.runInContext(read('eiken-training.js'),local);vm.runInContext(read('eiken.js'),local,{timeout:1000});
-  return {nodes,grades,events,account,storage,async choose(index=0){await grades[index].onclick();},
+  nodes.get('quit').onclick=async()=>{
+    const result=exit.snapshot();
+    if(result?.canSave){try{await exit.save(result);}catch{}}
+    else {exit.discard();nodes.get('gradeScreen').hidden=false;}
+  };
+  return {nodes,grades,events,account,storage,exit,async choose(index=0){await grades[index].onclick();},
     async finish(){nodes.get('start').onclick();for(let i=0;i<Math.min(10,data.length);i++){
       const q=data.find(q=>q.sentence===nodes.get('sentence').textContent);
       nodes.get('choices').children[q.answer-1].onclick();nodes.get('choices').children[q.answer-1].onclick();

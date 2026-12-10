@@ -74,16 +74,16 @@ test('invalid scores and non-boolean policy markers cannot accidentally receive 
     grade: '2級', right: 10, total: 10, xpPolicyV2: 'true' }), /不正/);
 });
 test('normal practice saves the perfect-set policy only for four-choice vocabulary', async () => {
-  const html = read('index.html'), start = html.indexOf('async function saveSoloRecord(');
+  const html = read('index.html'), start = html.indexOf('function soloRecord(');
   assert.ok(start > 0);
-  const end = html.indexOf('\n}\n', start) + 2;
+  const end = html.indexOf('\n}\n', html.indexOf('async function saveSoloRecord(',start)) + 2;
   let saved;
   const nodes = new Map(), getNode = id => { if (!nodes.has(id)) nodes.set(id, {}); return nodes.get(id); };
   const sandbox = context({ window: { YoshiAccount: { user: { uid: 'fake' }, save: async r => { saved = r; },
     leaderboard: async () => ({}), syncXP: async () => ({ totalXP: 70 }) } },
     document: { getElementById: getNode }, $: getNode, subject: '英C', selectedLessonId: '1',
     unit: { name: '1' }, selectedStudyMode: 'vocabTyping', normalizedPart: x => x,
-    refreshPracticeAttemptCount() {}, showXPCelebration() {}, yoshiLevel: () => ({ level: 1 }),
+    awaitSoloExitWrite: work=>work, refreshPracticeAttemptCount() {}, showXPCelebration() {}, yoshiLevel: () => ({ level: 1 }),
   });
   vm.runInContext(html.slice(start, end), sandbox);
   await vm.runInContext("saveSoloRecord('vocab',10,10,2,30,false)", sandbox);

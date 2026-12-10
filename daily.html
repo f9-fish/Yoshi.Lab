@@ -205,12 +205,6 @@ html body:not(.unused-yoshilab-selector) {
 .daily-subjects .subject-btn.daily-completed.active{border-color:#b5c3d6!important;box-shadow:0 0 0 2px rgba(181,195,214,.2)!important}
 #result #retry{width:100%;margin-top:16px;background:linear-gradient(110deg,#1a8fdd,#1452c3);color:white;font-weight:800}
 </style><style id="daily-exit-dialog-style">
-#dailyExitOverlay{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:20px;background:rgba(1,8,23,.86);backdrop-filter:blur(9px)}
-#dailyExitOverlay.hidden{display:none!important}
-.daily-exit-card{width:min(100%,440px);padding:28px 22px;border-radius:24px;background:linear-gradient(150deg,#173454,#08182e);border:1px solid #db995f;box-shadow:0 20px 70px #000a;text-align:center}
-.daily-exit-icon{font-size:38px}.daily-exit-card h2{font-size:23px;margin:10px 0}.daily-exit-card p{color:#c3d5e9;line-height:1.7;font-size:14px}
-.daily-exit-alert{margin:20px 0;padding:15px;text-align:left;background:#6a352a55;border:1px solid #d98c67;border-radius:14px;color:#ffe4d2;line-height:2;font-weight:850}
-.daily-exit-card button{width:100%;margin-top:9px}.daily-exit-stay{background:linear-gradient(110deg,#33b6f8,#1262ed);color:white}.daily-exit-leave{background:#24344b;color:#f3d3c5;border:1px solid #9a6a60}
 </style><style id="daily-japanese-emphasis-v1">
 /* Same yellow highlighted Japanese targets as standard practice. */
 #quiz .daily-japanese-highlight{color:#FFE066!important;font-weight:900!important;background:rgba(255,224,102,.09);border-radius:3px;padding:0 1px}
@@ -232,38 +226,29 @@ html body:not(.unused-yoshilab-selector) {
 .daily-streak-day.is-done .daily-streak-mark{border-color:rgba(250,189,63,.72);background:rgba(241,172,47,.24);color:#ffe27a}
 .daily-streak-day.is-today .daily-streak-weekday{color:#ffdf86}
 @media(max-width:360px){.daily-streak-week{gap:2px}.daily-streak-mark{width:28px;height:28px}}
-</style><link rel="stylesheet" href="./favorites.css?v=4"></head><body><main><div class="top"><a class="brand" href="./index.html">♛ Yoshi<span>.Lab</span><small class="yoshi-brand-sub-v15">LEARN × LEVEL UP</small></a><a href="./ranking.html">🏆 ランキング</a></div><section class="panel daily-intro" id="welcome"><div class="daily-intro-art"><span class="daily-intro-limit">各科目 1日2回</span><span class="daily-intro-kicker">DAILY CHALLENGE</span><h1>デイリーチャレンジ</h1><p class="daily-intro-reward">全10問・全問正解で <strong>500 XP</strong></p></div><div class="daily-intro-content"><div class="daily-modes"><div class="daily-mode"><span class="daily-mode-icon">📖</span><b>3問</b><span>単語4択</span></div><div class="daily-mode"><span class="daily-mode-icon">⌨️</span><b>3問</b><span>単語タイピング</span></div><div class="daily-mode"><span class="daily-mode-icon">📝</span><b>4問</b><span>本文タイピング</span></div></div><div class="daily-rules"><div class="daily-rule"><span class="daily-rule-icon">📅</span><div><strong>各科目1日2回まで挑戦</strong><small>2回終了すると翌日まで挑戦できません</small></div></div><div class="daily-rule"><span class="daily-rule-icon">🏆</span><div><strong>満点で500 XP</strong><small>挑戦するたびに正答数に応じたXPを加算</small></div></div><div class="daily-rule"><span class="daily-rule-icon">🎯</span><div><strong>同じ日の2回は同じ10問</strong><small>問題形式内で順番だけシャッフル</small></div></div></div><div id="dailyStreak" class="daily-streak" aria-live="polite">🔥 今週の達成日数を確認中…</div><div class="daily-subjects"><button id="subjectEC" class="subject-btn" type="button">📖 英C Challenge<br><small id="ecAttempts">挑戦回数を確認中…</small></button><button id="subjectRP" class="subject-btn" type="button">✍️ 論表 Challenge<br><small id="rpAttempts">挑戦回数を確認中…</small></button></div><div id="selectedDaily" class="muted" style="margin:12px 0">科目を選択してください</div><button id="start" class="daily-action" disabled>▶　チャレンジを始める　→</button><p id="status" class="sub">問題データを読み込み中…</p></div></section><section class="panel hidden" id="quiz"><div class="quiz-head"><span class="pill" id="count">QUESTION 1 / 10</span><span class="muted">DAILY CHALLENGE</span></div><div class="progress" style="margin:16px 0"><div id="bar" style="width:0%"></div></div><p class="sub quiz-kind"><span id="questionType">問題形式を読み込み中…</span></p><div class="question" id="word"></div><div id="sentenceAnswers" class="hidden"></div><div id="options"></div><div id="typingArea" class="hidden"><input id="typingInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英語で入力"><button id="typingSubmit" style="width:100%;margin-top:10px">回答する</button></div><p id="feedback" class="sub" aria-live="polite"></p><button id="next" class="hidden">次の問題へ →</button></section><section class="panel hidden" id="result"><span class="pill">MISSION RESULT</span><h1 id="score"></h1><p id="reward" class="sub"></p><h2>10問の振り返り</h2><div id="review"></div><button id="retry">HOMEへ戻る</button><p class="muted">2回終了すると本日の挑戦は終了です。翌日0時（日本時間）に更新されます。</p></section></main><div id="dailyResultOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="dailyResultHeading"><div class="daily-result-card"><div class="daily-result-kicker" id="dailyResultHeading">DAILY CHALLENGE COMPLETE</div><div class="daily-result-score" id="dailyResultScore">0 <small>/ 10 正解</small></div><div class="daily-result-xp" id="dailyResultXP">+0 XP</div><div class="daily-result-status" id="dailyResultStatus" aria-live="polite">記録を保存中…</div><button id="dailyShowReview" type="button" disabled>正答・誤答を確認する →</button><button id="dailyOverlayHome" type="button" style="display:block;width:100%;margin-top:12px;background:#2b4059;color:#fff;border:1px solid #8299b6">HOMEへ戻る</button></div></div><div id="dailyExitOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="dailyExitTitle">
- <div class="daily-exit-card">
-  <div class="daily-exit-icon" aria-hidden="true">⚠️</div>
-  <h2 id="dailyExitTitle">チャレンジを終了しますか？</h2>
-  <p>まだ10問すべての回答が完了していません。</p>
-  <div id="dailyExitAlert" class="daily-exit-alert">⚠️ 挑戦回数を1回分消費します<br>✕ XPは加算されません</div>
-  <button type="button" id="dailyExitStay" class="daily-exit-stay">チャレンジを続ける</button>
-  <button type="button" id="dailyExitLeave" class="daily-exit-leave">終了して移動する</button>
- </div>
-</div><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./lesson-seasons.js?v=daily-plate"></script><script src="./studio-practice.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=question-favorites-1"></script>
+</style><link rel="stylesheet" href="./favorites.css?v=4"><link rel="stylesheet" href="./practice-exit.css"><script src="./practice-exit.js"></script></head><body><main><div class="top"><a class="brand" href="./index.html">♛ Yoshi<span>.Lab</span><small class="yoshi-brand-sub-v15">LEARN × LEVEL UP</small></a><a href="./ranking.html">🏆 ランキング</a></div><section class="panel daily-intro" id="welcome"><div class="daily-intro-art"><span class="daily-intro-limit">各科目 1日2回</span><span class="daily-intro-kicker">DAILY CHALLENGE</span><h1>デイリーチャレンジ</h1><p class="daily-intro-reward">全10問・全問正解で <strong>500 XP</strong></p></div><div class="daily-intro-content"><div class="daily-modes"><div class="daily-mode"><span class="daily-mode-icon">📖</span><b>3問</b><span>単語4択</span></div><div class="daily-mode"><span class="daily-mode-icon">⌨️</span><b>3問</b><span>単語タイピング</span></div><div class="daily-mode"><span class="daily-mode-icon">📝</span><b>4問</b><span>本文タイピング</span></div></div><div class="daily-rules"><div class="daily-rule"><span class="daily-rule-icon">📅</span><div><strong>各科目1日2回まで挑戦</strong><small>2回終了すると翌日まで挑戦できません</small></div></div><div class="daily-rule"><span class="daily-rule-icon">🏆</span><div><strong>満点で500 XP</strong><small>挑戦するたびに正答数に応じたXPを加算</small></div></div><div class="daily-rule"><span class="daily-rule-icon">🎯</span><div><strong>同じ日の2回は同じ10問</strong><small>問題形式内で順番だけシャッフル</small></div></div></div><div id="dailyStreak" class="daily-streak" aria-live="polite">🔥 今週の達成日数を確認中…</div><div class="daily-subjects"><button id="subjectEC" class="subject-btn" type="button">📖 英C Challenge<br><small id="ecAttempts">挑戦回数を確認中…</small></button><button id="subjectRP" class="subject-btn" type="button">✍️ 論表 Challenge<br><small id="rpAttempts">挑戦回数を確認中…</small></button></div><div id="selectedDaily" class="muted" style="margin:12px 0">科目を選択してください</div><button id="start" class="daily-action" disabled>▶　チャレンジを始める　→</button><p id="status" class="sub">問題データを読み込み中…</p></div></section><section class="panel hidden" id="quiz"><div class="quiz-head"><span class="pill" id="count">QUESTION 1 / 10</span><span class="muted">DAILY CHALLENGE</span></div><div class="progress" style="margin:16px 0"><div id="bar" style="width:0%"></div></div><p class="sub quiz-kind"><span id="questionType">問題形式を読み込み中…</span></p><div class="question" id="word"></div><div id="sentenceAnswers" class="hidden"></div><div id="options"></div><div id="typingArea" class="hidden"><input id="typingInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="英語で入力"><button id="typingSubmit" style="width:100%;margin-top:10px">回答する</button></div><p id="feedback" class="sub" aria-live="polite"></p><button id="next" class="hidden">次の問題へ →</button></section><section class="panel hidden" id="result"><span class="pill">MISSION RESULT</span><h1 id="score"></h1><p id="reward" class="sub"></p><h2>10問の振り返り</h2><div id="review"></div><button id="retry">HOMEへ戻る</button><p class="muted">2回終了すると本日の挑戦は終了です。翌日0時（日本時間）に更新されます。</p></section></main><div id="dailyResultOverlay" class="hidden" role="dialog" aria-modal="true" aria-labelledby="dailyResultHeading"><div class="daily-result-card"><div class="daily-result-kicker" id="dailyResultHeading">DAILY CHALLENGE COMPLETE</div><div class="daily-result-score" id="dailyResultScore">0 <small>/ 10 正解</small></div><div class="daily-result-xp" id="dailyResultXP">+0 XP</div><div class="daily-result-status" id="dailyResultStatus" aria-live="polite">記録を保存中…</div><button id="dailyShowReview" type="button" disabled>正答・誤答を確認する →</button><button id="dailyOverlayHome" type="button" style="display:block;width:100%;margin-top:12px;background:#2b4059;color:#fff;border:1px solid #8299b6">HOMEへ戻る</button></div></div><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./lesson-seasons.js?v=daily-plate"></script><script src="./studio-practice.js"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=question-favorites-1"></script>
 <script>
 
 const $=id=>document.getElementById(id);
 let words=[],sentences=[],deck=[],index=0,answers=[],chosen=false;
 let selectedSubject='', dailyUser=null, dailyRows=[], loadedData=null, running=false, activeDailySlot=null;
-let dailyAttemptFinished=false;
 let dailyIsTeacher=false, teacherPractice=false;
-let dailyExitApproved=false, dailyBackGuard=false;
+let dailyExitApproved=false;
 let dailySavePending=null;
-let dailySaving=false;
+let dailySaving=false,attemptUid=null;
 const dailySaveTimeout=ms=>new Promise((_,reject)=>setTimeout(()=>reject(new Error('保存処理がタイムアウトしました。通信状態を確認して再試行してください')),ms));
 async function verifyDailySaved(){
  if(teacherPractice)return true;
- if(!activeDailySlot)return false;
+ if(!activeDailySlot||attemptUid!==account()?.user?.uid)return false;
  const m=activeDailySlot.match(/^daily_(\d{4})(\d{2})(\d{2})_(ec|rp)_([12])$/);
  if(!m)return false;
  const rows=await Promise.race([account().records(),dailySaveTimeout(6000)]);
+ if(attemptUid!==account()?.user?.uid)return false;
  return rows.some(r=>r.dailyV1===true&&r.dailyCompleted===true&&r.dailyDate===`${m[1]}-${m[2]}-${m[3]}`&&r.dailySubject===m[4]&&Number(r.attemptNumber)===Number(m[5]));
 }
 function completeDailySave(){
  refreshDaily().catch(()=>{});
- dailySavePending=null;dailySaving=false;dailyAttemptFinished=true;running=false;
+ dailySavePending=null;dailySaving=false;running=false;
  $('retry').disabled=false;$('retry').textContent='HOMEへ戻る';
 }
 function showDailySaveExit(){
@@ -271,6 +256,7 @@ function showDailySaveExit(){
  if(!b){b=document.createElement('button');b.id='dailySaveExit';b.type='button';b.style.cssText='width:100%;margin-top:10px;background:#39475b;color:#fff;border:1px solid #9aa8bb';b.textContent='保存せずHOMEへ戻る';$('retry').after(b);}
  b.classList.remove('hidden');
  b.onclick=()=>{
+  if(dailyExitApproved){goDailyHome();return;}
   const yes=window.confirm('記録の保存を確認できていません。HOMEへ戻ると、今回の得点とXPが反映されない可能性があります。戻りますか？');
   if(yes){dailyExitApproved=true;window.location.assign('./index.html');}
  };
@@ -278,10 +264,13 @@ function showDailySaveExit(){
 function hideDailySaveExit(){$('dailySaveExit')?.classList.add('hidden');}
 async function retryDailySave(){
  if(dailySaving || !dailySavePending)return;
+ if(attemptUid!==account()?.user?.uid)throw Error('開始時のアカウントでログインしてください');
+ dailySaving=true;
  const b=$('dailyRetrySave');
  b.disabled=true;b.textContent='保存を再確認中…';
  try{
   if(!await verifyDailySaved()&&!teacherPractice){
+   if(attemptUid!==account()?.user?.uid)throw Error('ログイン状態が変わりました');
    await Promise.race([account().finishDailyAttempt(activeDailySlot,{
     right:dailySavePending.score,dailyScoreXP:dailySavePending.earned,dailyDeltaXP:dailySavePending.delta
    }),dailySaveTimeout(12000)]);
@@ -293,12 +282,12 @@ async function retryDailySave(){
   $('dailyResultStatus').textContent='記録保存済み';
  }catch(e){
   $('reward').textContent='保存できません：'+e.message+'。保存せずHOMEへ戻ることもできます。';
- }finally{b.disabled=false;b.textContent='保存を再試行する';}
+ }finally{dailySaving=false;b.disabled=false;b.textContent='保存を再試行する';}
 }
 function showDailyRetry(){
  let b=$('dailyRetrySave');
  if(!b){b=document.createElement('button');b.id='dailyRetrySave';b.type='button';b.style.cssText='width:100%;margin-top:10px';b.textContent='保存を再試行する';$('retry').before(b);}
- b.classList.remove('hidden');b.onclick=retryDailySave;
+ b.classList.remove('hidden');b.onclick=()=>retryDailySave().catch(error=>{$('reward').textContent=error.message;});
 }
 
 function goDailyHome(){
@@ -306,14 +295,12 @@ function goDailyHome(){
  window.location.href='./index.html';
 }
 function confirmUnsavedDailyExit(){
- if(teacherPractice || !dailySavePending){goDailyHome();return;}
+ if(dailyExitApproved || teacherPractice || !dailySavePending){goDailyHome();return;}
  if(window.confirm('今回の得点の保存を確認できていません。HOMEへ戻るとXPが反映されない可能性があります。戻りますか？'))goDailyHome();
 }
 $('dailyOverlayHome').onclick=confirmUnsavedDailyExit;
 
 
-const abandonWarning='チャレンジを途中で終了すると、挑戦回数を1回分消費します。XP（ポイント）は加算されません。終了しますか？';
-const hasUnfinishedAttempt=()=>running && activeDailySlot && !dailyAttemptFinished;
 const dailyXP=[0,5,15,30,55,90,140,205,285,385,500];
 const jstDay=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const account=()=>window.YoshiAccount;
@@ -445,6 +432,7 @@ async function start(){
  ];
  if(dailyRowsFor(selectedSubject).length>=1){deck=[...seededShuffle(deck.slice(0,3),seed+'|choice|2'),...seededShuffle(deck.slice(3,6),seed+'|word|2'),...seededShuffle(deck.slice(6,10),seed+'|sentence|2')];}
  // Reserve this attempt on Firebase before showing any question. Abandoned attempts remain spent.
+ attemptUid=account()?.user?.uid;
  const attemptNumber=dailyRowsFor(selectedSubject).length+1;
  $('start').disabled=true;
  $('status').textContent='挑戦回数を記録中…';
@@ -461,11 +449,8 @@ async function start(){
   await refreshDaily().catch(()=>{});
   return;
  }
- dailyAttemptFinished=false;
- // A same-document history entry allows us to intercept the browser Back button.
- if(!dailyBackGuard){history.pushState({yoshiDailyBackGuard:true},'');dailyBackGuard=true;}
  $('dailyResultOverlay').classList.add('hidden');
- index=0;answers=[];$('welcome').classList.add('hidden');$('result').classList.add('hidden');$('quiz').classList.remove('hidden');render();
+ index=0;answers=[];$('welcome').classList.add('hidden');$('result').classList.add('hidden');$('quiz').classList.remove('hidden');render();dailyExit?.arm();
 }
 function render(){
  chosen=false;const q=deck[index];
@@ -579,7 +564,6 @@ async function next(){
  $('dailyShowReview').disabled=false;
  $('dailyShowReview').onclick=()=>{$('dailyResultOverlay').classList.add('hidden');$('result').classList.remove('hidden');};
 
- dailyAttemptFinished=true; // The quiz itself is complete, regardless of Firebase response.
  const weeklyBonusBefore=YoshiWeeklyDaily.progress(dailyRows).bonusXP;
  const score=answers.filter(a=>a.ok).length;
  // Every completed Daily Challenge earns its full score XP, independently of previous attempts.
@@ -595,7 +579,7 @@ async function next(){
  dailySavePending={score,earned,delta};
  let saved=false;
  try{
-  if(!teacherPractice&&!activeDailySlot)throw Error('開始記録が見つかりません');
+  if(!teacherPractice&&(!activeDailySlot||attemptUid!==account()?.user?.uid))throw Error('開始時のアカウントでログインしてください');
   if(!teacherPractice){
    // Saving the attempt is critical; refreshing counters and XP display is not.
    await Promise.race([account().finishDailyAttempt(activeDailySlot,{right:score,dailyScoreXP:earned,dailyDeltaXP:delta}),dailySaveTimeout(12000)]);
@@ -655,47 +639,21 @@ async function next(){
   $('result').scrollIntoView({block:'start',behavior:'smooth'});
  };
 }
-// Custom warning for app navigation and browser Back. Browser reload/close
-// must retain the browser-native beforeunload confirmation.
-let dailyExitAction=null;
-function showDailyExit(action){
- if(!hasUnfinishedAttempt()){action();return;}
- dailyExitAction=action;
- $('dailyExitAlert').innerHTML=teacherPractice
-  ? '✓ 教員用練習のため、挑戦回数は消費しません<br>✕ XPは加算されません'
-  : '⚠️ <strong>挑戦回数を1回分消費します</strong><br>✕ <strong>XPは加算されません</strong>';
- $('dailyExitOverlay').classList.remove('hidden');
- $('dailyExitStay').focus();
-}
-function closeDailyExit(){
- $('dailyExitOverlay').classList.add('hidden');
- dailyExitAction=null;
-}
-$('dailyExitStay').onclick=closeDailyExit;
-$('dailyExitLeave').onclick=()=>{
- const action=dailyExitAction;
- closeDailyExit();
- if(action){dailyExitApproved=true;action();}
-};
-document.querySelectorAll('a[href]').forEach(link=>{
- link.addEventListener('click',e=>{
-  if(!hasUnfinishedAttempt() || e.defaultPrevented || e.button!==0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)return;
-  e.preventDefault();
-  showDailyExit(()=>window.location.assign(link.href));
- });
-});
-window.addEventListener('popstate',()=>{
- if(!dailyBackGuard || !hasUnfinishedAttempt() || dailyExitApproved)return;
- // Restore the guard entry while the user decides whether to leave.
- history.pushState({yoshiDailyBackGuard:true},'');
- showDailyExit(()=>{
-  if(history.length>2)history.go(-2);
-  else window.location.assign('./index.html');
- });
-});
-window.addEventListener('beforeunload',e=>{
- if(!hasUnfinishedAttempt() || dailyExitApproved)return;
- e.preventDefault();e.returnValue='';
+const dailyExit=window.YoshiPracticeExit?.register({
+ controls:'#retry,#dailyOverlayHome,#dailySaveExit',
+ snapshot:()=>{
+  if(dailyExitApproved||!activeDailySlot||!running&&!dailySavePending)return null;
+  const total=answers.length,right=answers.filter(a=>a.ok).length;
+  return {total,right,xp:!teacherPractice&&total===deck.length?dailyXP[right]:0,
+   saving:dailySaving,canSave:!teacherPractice&&total===deck.length&&!dailySaving,
+   note:dailySaving?'保存が完了するまでお待ちください。':teacherPractice?'教員用練習のため、記録とXPは保存されません。':total<deck.length?'途中終了では挑戦回数を1回消費し、XPは加算されません。':''};
+ },
+ save:async()=>{
+  if(dailySavePending)await retryDailySave();
+  else await next();
+  if(dailySavePending)throw Error('保存を確認できません');
+ },
+ discard:()=>{dailyExitApproved=true;}
 });
 $('start').onclick=start;
 $('retry').onclick=confirmUnsavedDailyExit;

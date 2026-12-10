@@ -95,21 +95,39 @@
   if(index===session.questions.length-1)finishSession();
   else{index++;renderQuestion();}
  };
- function finishSession(){
+ function finishSession(autoSave=true){
   if(!session||session.finished||!session.answers.length)return;
   session.plannedTotal=session.questions.length;
   session.completedSet=session.answers.length===session.plannedTotal;
   session.questions=session.questions.slice(0,session.answers.length);
   session.durationSeconds=Math.max(0,(Date.now()-session.startedAt)/1000);
-  keepPending();renderResult();void save();
+  keepPending();renderResult();if(autoSave)void save();
  }
- $('quit').onclick=()=>{
-  if(!session||session.finished)return;
-  const answered=session.answers.length;
-  if(!confirm(answered?'ここまでの解答結果と正解分のXPで終了しますか？':'まだ解答していないため記録・XPは保存されません。終了しますか？'))return;
-  if(answered)finishSession();
-  else{session=null;show('gradeScreen');authUI();}
- };
+ $('quit').dataset.exitResult='';
+ $('quit').onclick=()=>{session=null;show('gradeScreen');authUI();};
+ window.YoshiPracticeExit?.register({
+  controls:'#quit,#again,#resultGrades',preserveAfterSave:true,
+  snapshot:()=>{
+   if(!active()&&!(complete()&&session.uid&&!session.celebrated))return null;
+   const total=session.answers.length;
+   const {right,xp}=total?core.score({...session,questions:session.questions.slice(0,total)}):{right:0,xp:0};
+   return {total,right,xp:session.uid?xp:0,saving,canSave:!!session.uid&&total>0&&!saving,
+    note:saving?'保存が完了するまでお待ちください。':!session.uid?'ゲスト学習のため、記録とXPは保存されません。':!total?'解答してから保存できます。':''};
+  },
+  save:async()=>{
+   if(!session.finished)finishSession(false);
+   if(!await save())throw Error('保存を確認できません');
+  },
+  discard:()=>{
+   if(session?.uid){
+    try{
+     const key=pendingKey(session.uid);
+     if(JSON.parse(sessionStorage.getItem(key)||'null')?.id===session.id)sessionStorage.removeItem(key);
+    }catch{}
+   }
+   session=null;
+  }
+ });
  function renderResult(){
   session.finished=true;
   show('resultScreen');const result=core.score(session);
@@ -156,6 +174,7 @@
    $('setupProfile').hidden=!!updated;$('retrySave').hidden=true;
    if(!currentSession.celebrated){showXPResult(updated?(currentSession.awardedXP??result.xp):0,updated?.totalXP||0,updated?'今回の学習で獲得したXPです。累計XPに反映されました。':'記録は保存済みです。XP反映にはMY PAGEでプロフィール登録が必要です。');currentSession.celebrated=true;}
    try{const data=JSON.parse(sessionStorage.getItem(pendingKey(currentSession.uid))||'null');if(data?.id===currentSession.id)sessionStorage.removeItem(pendingKey(currentSession.uid));}catch{}
+   return true;
   }catch(e){
    keepPending();$('retrySave').hidden=false;
    $('saveStatus').textContent=(currentSession.saved?'記録は保存済みですが、XPの同期を確認できません。':'保存を確認できません。')+'再試行してください。'+e.message;
@@ -184,5 +203,5 @@
  }
  $('again').onclick=()=>leaveResult(()=>void chooseGrade(grade));
  $('resultGrades').onclick=()=>leaveResult(()=>show('gradeScreen'));
- window.addEventListener('beforeunload',e=>{if(active()||saving){e.preventDefault();e.returnValue='';}});
+
 })();

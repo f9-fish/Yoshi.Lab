@@ -324,7 +324,7 @@ html body:not(.unused-yoshilab-selector) {
 #qaExit:focus-visible{outline:2px solid #ffd0d6;outline-offset:3px;}
 #qaExitActions:has(#qaExit.hidden){display:none;}
 </style>
-<link rel="stylesheet" href="./pair-menu.css?v=1"><link rel="stylesheet" href="./favorites.css?v=4"><link rel="stylesheet" href="./practice-next.css?v=2"><link rel="stylesheet" href="./lesson-seasons.css"><link rel="stylesheet" href="./pair-arena.css?v=217"></head><body><div class="wrap"><a class="pair-return" href="./index.html">← 通常練習に戻る</a><header class="pair-header"><h1 class="pair-brand">Yoshi<span class="brand-accent">.Lab</span><span class="pair-suffix">PAIR</span></h1><p class="sub pair-header-motto">LEARN × LEVEL UP</p>
+<link rel="stylesheet" href="./pair-menu.css?v=1"><link rel="stylesheet" href="./favorites.css?v=4"><link rel="stylesheet" href="./practice-next.css?v=2"><link rel="stylesheet" href="./lesson-seasons.css"><link rel="stylesheet" href="./pair-arena.css?v=217"><link rel="stylesheet" href="./practice-exit.css"><script src="./practice-exit.js"></script></head><body><div class="wrap"><a class="pair-return" href="./index.html">← 通常練習に戻る</a><header class="pair-header"><h1 class="pair-brand">Yoshi<span class="brand-accent">.Lab</span><span class="pair-suffix">PAIR</span></h1><p class="sub pair-header-motto">LEARN × LEVEL UP</p>
 <div class="row pair-sound"><button id="soundToggle" type="button" aria-pressed="false"><span class="arena-sound-icon" aria-hidden="true"></span><span id="soundToggleLabel">🔇 効果音をON</span></button><span class="muted pair-sound-help">各スマホで一度押してね</span></div>
 <div id="status" class="status" role="status">Firebaseに接続しています…</div></header>
 <section id="lobby" class="panel hidden"><div id="wizard"><div class="step-label" id="stepLabel">STEP 1 / 5</div><h2 id="stepTitle">科目を選ぼう</h2><button type="button" id="stepBack" class="step-back hidden">← 戻る</button><div id="stepChoices"></div><p class="status" id="stepMessage"></p></div><div class="join-area"><h2>参加コードを持っている人（生徒B）</h2><p class="muted">生徒Aが作った6桁のコードを入力して参加してね。</p><div class="row"><input id="joinCode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6桁のコード" aria-label="参加コード"><button id="join">参加（生徒B）</button></div></div></section>
@@ -741,7 +741,7 @@ async function qaAction(action,extra={}){
 }
 $('qaAnswerOpen').onclick=()=>qaAction('answer-open');
 $('qaHintRequest').onclick=()=>qaAction('hint-request');
-$('qaExit').onclick=()=>{if(!qaView||qaView.ended||qaSending)return;if(confirm('2人のペアワークを終了しますか？'))void qaAction('end');};
+$('qaExit').onclick=()=>{if(!qaView||qaView.ended||qaSending)return;pairExit?.request(async()=>{try{await qaAction('end');}finally{leavingPair=false;}});};
 let favoriteQACatalog, favoriteQAContext='';
 function showPairQAFavorite(view){
  const Q=window.YoshiFavoriteQuestions,F=window.YoshiFavorites;
@@ -800,6 +800,18 @@ function renderArenaModel(view){
   node.append(row);
  }
 }
+let leavingPair=false;
+const pairExit=window.YoshiPracticeExit?.register({
+ controls:'#back,#cancel',
+ snapshot:()=>{
+  const state=qaView?.state||room?.state;
+  if(leavingPair||!state?.started||qaView?.ended||state.index>=(qaView?.count??getCards(room).length))return null;
+  const reveal=qaView?.reveal||(room?.reveal?.index===state.index?room.reveal:null);
+  return {total:state.total+Number(!!reveal),right:state.right+Number(reveal?.ok===true),xp:0,canSave:false,
+   note:'ペアの進行は共有されています。途中の個人XPは保存できません。終了ボタンを使うと、2人のQ&Aが終了します。'};
+ },
+ discard:()=>{leavingPair=true;}
+});
 function renderQA(){
  const v=qaView;if(!v)return;const started=v.state.started,joined=v.guestJoined,done=!!v.ended||v.state.index>=v.count;
  showPairQAFavorite(joined&&started&&!done?v:null);
@@ -808,6 +820,7 @@ function renderQA(){
  if(!joined){msg('生徒Bの参加待ち');return;}
  if(!started){if(!v.rotation)renderRotationSetup();else renderBriefing();msg('ペア接続完了：役割を確認しよう');return;}
  if(done){const score=v.ended?v.summary:v.state;$('result').textContent=score.right+' / '+score.total+' 問正解';$('detail').textContent=(v.ended?'ペアワークを途中で終了しました。 ':'')+'正答率 '+(score.total?Math.round(100*score.right/score.total):0)+'%';return;}
+ pairExit?.arm();
  const isAsker=side===v.asker,revealed=!!v.reveal,answerer=v.asker==='A'?'B':'A';
  if(qaLastRole&&qaLastRole.index!==v.state.index&&qaLastRole.asker!==v.asker)showPairRoleChange(v.state.index);
  qaLastRole={index:v.state.index,asker:v.asker};
@@ -902,7 +915,7 @@ if(revealed){
   const key=code+':'+i;
   if(lastSoundKey!==key){lastSoundKey=key;playJudgment(!!room.reveal.ok)}
 }
-msg('ペア接続中：'+code);if(i>=cards.length){$('result').textContent=s.right+' / '+s.total+' 問正解';$('detail').textContent='正答率 '+(s.total?Math.round(100*s.right/s.total):0)+'%';return}let asker=(pairAsker(room,i)),answerer=asker==='A'?'B':'A',isAsker=side===asker;let [en,ja]=cards[i];
+pairExit?.arm();msg('ペア接続中：'+code);if(i>=cards.length){$('result').textContent=s.right+' / '+s.total+' 問正解';$('detail').textContent='正答率 '+(s.total?Math.round(100*s.right/s.total):0)+'%';return}let asker=(pairAsker(room,i)),answerer=asker==='A'?'B':'A',isAsker=side===asker;let [en,ja]=cards[i];
 if(window.YoshiFavorites){
  const Q=window.YoshiFavoriteQuestions;
  const tfQuestion=room.mode==='textTF'?YoshiPairReadingTF.parse(room.tfQuestions)[i]:null;
