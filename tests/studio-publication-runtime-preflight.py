@@ -30,6 +30,18 @@ class PublicationPreflight(unittest.TestCase):
         self.after = {**self.before, 'index.js':b'with #108'}
         self.archive = zip_bytes({**self.before, 'untouched':b'archive member'})
 
+    def test_issue235_updates_only_the_english_open_qa_prompt_module(self):
+        release = preflight.ISSUE235
+        self.assertEqual(release.before, preflight.ISSUE227.after)
+        preflight.verify_staged_main(release.after, release)
+        files = (*preflight.question.FILES, *release.common)
+        previous = preflight.runtime.source_at(release.before, files)
+        reviewed = preflight.runtime.source_at(release.after, files)
+        archive = zip_bytes({**previous, 'archive-member': b'preserve'})
+        baseline, changes, planned = preflight.plan_update(archive, previous, reviewed, release)
+        self.assertEqual((baseline, changes), ('pre-issue235', ['studio-core.cjs']))
+        self.assertEqual(preflight.runtime.zip_contents(planned), {**reviewed, 'archive-member': b'preserve'})
+
     def test_only_index_is_patched_and_repeated_check_is_noop(self):
         baseline, files, planned = preflight.plan_update(self.archive,self.before,self.after)
         self.assertEqual((baseline,files),('pre-pr108',['index.js']))

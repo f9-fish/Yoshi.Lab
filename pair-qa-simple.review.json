@@ -6,7 +6,7 @@
     "part": "1",
     "originalQuestion": "Where did the couple transfer to a seaplane?",
     "originalAnswer": "They transferred to a seaplane at the airport.",
-    "question": "Where did they board a seaplane?",
+    "question": "Where did they change to a seaplane?",
     "answer": "At the airport."
   },
   {
@@ -36,7 +36,7 @@
     "part": "1",
     "originalQuestion": "What was the highlight of their trip?",
     "originalAnswer": "It was a whale shark watching tour.",
-    "question": "What was the highlight of their trip?",
+    "question": "What was the best part of their trip?",
     "answer": "A whale shark watching tour."
   },
   {
@@ -117,7 +117,7 @@
     "originalQuestion": "Why is it difficult to handle the garbage?",
     "originalAnswer": "Because there are far more tourists than residents.",
     "question": "Why is the garbage hard to manage?",
-    "answer": "Tourists far outnumber local people."
+    "answer": "There are many more tourists."
   },
   {
     "source": "legacy",
@@ -246,7 +246,7 @@
     "part": "1",
     "originalQuestion": "How did Kazu gradually learn the basics of special effects makeup?",
     "originalAnswer": "He exchanged letters with Dick Smith with the help of his English teacher.",
-    "question": "How did Kazu learn basic makeup skills?",
+    "question": "How did Kazu learn special effects makeup?",
     "answer": "By writing to Dick with his teacher’s help."
   },
   {
@@ -319,7 +319,7 @@
     "originalQuestion": "Which historic person was Gary Oldman going to play in his new movie?",
     "originalAnswer": "He was going to play Winston Churchill, the former British prime minister.",
     "question": "Who was Gary Oldman going to play?",
-    "answer": "Winston Churchill, a former British prime minister."
+    "answer": "He was going to play Winston Churchill."
   },
   {
     "source": "studio",
@@ -336,7 +336,7 @@
     "part": "3",
     "originalQuestion": "What were people astonished to see on the screen?",
     "originalAnswer": "They were astonished to see the wartime leader move and speak on the screen.",
-    "question": "What surprised people on the screen?",
+    "question": "What did people see that surprised them?",
     "answer": "Seeing the wartime leader move and speak."
   },
   {
