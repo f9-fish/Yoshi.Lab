@@ -432,39 +432,39 @@
       "trueFalse": [],
       "discussion": [
         {
-          "question": "Who asked Kazu to handle the special effects makeup for a new movie in 2016?",
-          "answer": "The famous British actor Gary Oldman asked him.",
-          "translation": "2016年に誰がカズに新しい映画の特殊メイクを担当するよう頼みましたか。",
+          "question": "Who asked Kazu to do the makeup?",
+          "answer": "Gary Oldman.",
+          "translation": "誰がカズにメイクを担当するよう頼みましたか。",
           "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:1"
         },
         {
-          "question": "Which historic person was Gary Oldman going to play in his new movie?",
-          "answer": "He was going to play Winston Churchill, the former British prime minister.",
-          "translation": "ゲイリー・オールドマンは新しい映画でどの歴史的人物を演じる予定でしたか。",
+          "question": "Who was Gary going to play?",
+          "answer": "Winston Churchill.",
+          "translation": "ゲイリーは誰を演じる予定でしたか。",
           "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:2"
         },
         {
-          "question": "Why did Kazu decide to accept the offer to return to the movie industry?",
-          "answer": "Because he wanted to show his respect for Dick Smith, who had once transformed an actor into Lincoln.",
-          "translation": "なぜカズは映画界に戻るオファーを受け入れることにしたのですか。",
+          "question": "Why did Kazu accept the offer?",
+          "answer": "To show respect for Dick Smith.",
+          "translation": "なぜカズはその申し出を受け入れましたか。",
           "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:3"
         },
         {
-          "question": "What were people astonished to see on the screen?",
-          "answer": "They were astonished to see the wartime leader move and speak on the screen.",
-          "translation": "人々はスクリーン上で何を見て驚きましたか。",
+          "question": "What surprised people in the movie?",
+          "answer": "Churchill moving and speaking.",
+          "translation": "映画の中で何が人々を驚かせましたか。",
           "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:4"
         },
         {
-          "question": "When was Kazu given the Academy Award for Best Makeup and Hairstyling?",
-          "answer": "He was given the award in 2018.",
-          "translation": "カズはいつアカデミー主演男優賞ではなくメイクアップ＆ヘアスタイリング賞を与えられましたか。",
+          "question": "When did Kazu win the Academy Award?",
+          "answer": "In 2018.",
+          "translation": "カズはいつアカデミー賞を受賞しましたか。",
           "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:5"
         },
         {
-          "question": "What did Kazu understand about his work after his success?",
-          "answer": "He understood the importance of doing what he likes without putting a limit on his work.",
-          "translation": "成功の後、カズは自身の仕事について何を理解しましたか。",
+          "question": "What did Kazu learn about his work?",
+          "answer": "Do what you like without limits.",
+          "translation": "カズは自分の仕事について何を学びましたか。",
           "studioQuestionId": "0caca70c-9601-4aad-bd3c-9b886b995bba:discussion:6"
         }
       ],
