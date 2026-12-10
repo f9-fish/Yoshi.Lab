@@ -124,9 +124,10 @@ function dailyHarness(options) {
   const sandbox = context({
     window: { YoshiAccount: account.api, location: {}, confirm: () => false,
       addEventListener: (name, callback) => listeners.set(name, callback) },
-    document: { getElementById: getElement, createElement: element,
+    crypto:{randomUUID:()=> 'daily-test'},
+    document: { getElementById: getElement, createElement: element, addEventListener() {},
       createTextNode: text => ({ textContent: text }), querySelectorAll: () => [] },
-    history: { pushState() {}, go() {}, length: 1 },
+    history: { pushState() {}, replaceState() {}, go() {}, length: 1 },
     setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
     AbortSignal,
     fetch: url => {
@@ -157,6 +158,7 @@ function dailyHarness(options) {
           : lessonSeasons.partsInSeason(subject, season, id, part),
       };`, sandbox);
   }
+  vm.runInContext(read('practice-exit.js'), sandbox, { filename: 'practice-exit.js' });
   const scripts = [...read('daily.html').matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
   const matches = scripts.filter(([, , code]) => code.includes('const dailyXP='));
   assert.equal(matches.length, 1, 'Daily application script must be identified unambiguously');

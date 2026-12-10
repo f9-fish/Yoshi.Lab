@@ -1257,7 +1257,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 @media(max-width:600px){
  #ronpyoInput .ronpyo-blank-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-</style><link rel="stylesheet" href="./home-neon.css?v=mobile-home-compact"><link rel="stylesheet" href="./learning-selection.css?v=text-reorder-186"><link rel="stylesheet" href="./lesson-seasons.css?v=order-gloss-1"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=typing-feedback"></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
+</style><link rel="stylesheet" href="./home-neon.css?v=mobile-home-compact"><link rel="stylesheet" href="./learning-selection.css?v=text-reorder-186"><link rel="stylesheet" href="./lesson-seasons.css?v=order-gloss-1"><link rel="stylesheet" href="./writing-home.css?v=3"><link rel="stylesheet" href="./wordbook-home.css?v=4"><link rel="stylesheet" href="./home-card-consistency.css?v=1"><link rel="stylesheet" href="./favorites.css?v=5"><link rel="stylesheet" href="./home-updates.css"><link rel="stylesheet" href="./season-achievements.css"><link rel="stylesheet" href="./season2-opening.css?v=2"><link rel="stylesheet" href="./practice-next.css?v=typing-feedback"><link rel="stylesheet" href="./practice-exit.css"><script src="./practice-exit.js"></script></head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
   <div class="welcome-hero"><a class="welcome-hero-link welcome-hero-link-mypage" href="mypage.html" aria-label="MY PAGE"></a><a class="welcome-hero-link welcome-hero-link-home" href="./" aria-label="HOME"></a><div class="welcome-crown" aria-hidden="true">♕</div><div class="welcome-logo">Yoshi<span>.Lab</span></div><div class="welcome-tagline">YOUR ENGLISH<br>PRACTICE SPACE</div><div class="welcome-motto">LEARN × LEVEL UP</div><div class="welcome-line"></div></div>
   <section aria-label="使い方"><h2 class="welcome-how">🎮 HOW TO USE <span>学び方を選ぼう！</span></h2><div class="welcome-steps">
     <div class="welcome-step"><div class="welcome-symbol welcome-symbol-word" aria-hidden="true"></div><div class="welcome-step-content"><div class="welcome-step-title">単語を勉強したい</div><div class="welcome-desc">重要単語を覚えて英語の土台をつくろう！</div><div class="welcome-path"><span class="welcome-chip">科目</span><span class="welcome-chevron">›</span><span class="welcome-chip">Lesson</span><span class="welcome-chevron">›</span><span class="welcome-chip">Part</span><span class="welcome-chevron">›</span><span class="welcome-chip end">単語チェック</span></div></div></div>
@@ -1399,12 +1399,12 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <section class="panel"><h2>🏆 スコアボード</h2><div class="grid2"><div class="stat"><strong id="scoreA">0 / 0</strong><span>生徒A（正解 / 回答）</span></div><div class="stat"><strong id="scoreB">0 / 0</strong><span>生徒B（正解 / 回答）</span></div></div><div class="space"></div><button class="outline" id="export">結果をCSV保存</button></section>
 <section class="panel hidden"><details id="editor"><summary>✏️ 先生用：熟語リストを編集する</summary><div><p class="muted">1行に「英語 | 日本語」を入力。タブ区切りもOK。保存した内容はこの端末のブラウザに記憶されます。生徒の端末へ共有する場合は、下の「共有用HTMLを保存」を使ってください。</p><textarea id="terms" spellcheck="false"></textarea><div class="space"></div><div class="controls"><button class="primary" id="save">この端末に保存</button><button id="restore">初期リストに戻す</button><button id="share">共有用HTMLを保存</button></div><p id="editMessage" class="notice"></p></div></details></section></div><div class="footer">Yoshi<span class="brand-accent">.Lab</span></div></div>
 <div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire" id="streakFire">🔥</div><div class="streak-count"><b id="streakNumber">5</b> <span>STREAK!</span></div><div class="streak-praise" id="streakPraise">AWESOME!</div></div></div>
-<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=optional-final-period"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./text-reorder.js"></script><script src="./lesson-seasons.js?v=daily-plate"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=vocab-only-repeat-xp" id="homeAccountModule"></script>
+<script src="./studio-practice.js?v=2"></script><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=optional-final-period"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./text-reorder.js"></script><script src="./lesson-seasons.js?v=daily-plate"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=practice-exit-234" id="homeAccountModule"></script>
 <script>
 const $=id=>document.getElementById(id);
 let accountAttached=false;
 function attachAccount(){if(accountAttached||!window.YoshiAccount)return;accountAttached=true;const a=window.YoshiAccount;
-a.subscribe(u=>{$('accountStatus').textContent=u?(u.displayName||'ログイン中'):'学習記録を保存するにはGoogleログイン';$('accountDetail').textContent=u?(u.email||''):'Googleアカウントを使用';$('googleLogin').classList.toggle('hidden',!!u);if(u){a.profile().then(p=>{if(a.user?.uid===u.uid&&!p&&!sessionStorage.getItem('yoshiProfilePrompted')){sessionStorage.setItem('yoshiProfilePrompted','1');window.location.href='./mypage.html'}}).catch(e=>console.warn('プロフィール確認:',e))}});
+a.subscribe(u=>{$('accountStatus').textContent=u?(u.displayName||'ログイン中'):'学習記録を保存するにはGoogleログイン';$('accountDetail').textContent=u?(u.email||''):'Googleアカウントを使用';$('googleLogin').classList.toggle('hidden',!!u);if(u){a.profile().then(p=>{if(a.user?.uid===u.uid&&!p&&!sessionStorage.getItem('yoshiProfilePrompted')){const action=()=>{sessionStorage.setItem('yoshiProfilePrompted','1');window.location.href='./mypage.html';};if(soloExit)soloExit.request(action);else action();}}).catch(e=>console.warn('プロフィール確認:',e))}});
 $('googleLogin').onclick=async()=>{try{await a.login()}catch(e){alert('ログインできませんでした：'+e.message)}};
 }
 document.addEventListener('yoshi-auth-ready',attachAccount);setTimeout(attachAccount,0);
@@ -1454,10 +1454,17 @@ function showXPCelebration(earned,level,leveledUp){
  overlay.classList.add('open');
 }
 document.addEventListener('click',e=>{if(e.target?.id==='xpCelebrationClose'||e.target?.id==='xpCelebrationOverlay')document.getElementById('xpCelebrationOverlay').classList.remove('open')});
-async function saveSoloRecord(mode,right,total,best,durationSeconds,completedSet=false,eligible=true,session){
+let pendingSoloExit=null;
+function soloRecord(mode,right,total,best,durationSeconds,completedSet,session){
  const entry={subject:String(subject||''),lesson:String(selectedLessonId||''),part:normalizedPart(unit?.name||selectedVocabulary?.name||''),mode,xpMode:selectedStudyMode,right,total,xpPolicyV2:true,...(selectedStudyMode==='vocab'?{repeatPolicyV2:true}:{}),completedSet:!!completedSet,bestStreak:best,durationSeconds:Math.max(0,Math.round(Number(durationSeconds)||0))};
- if(session)Object.assign(entry,{subject:session.subject||'論表',lesson:session.lesson,part:session.part,xpMode:session.xpMode||'textTyping'});
+ if(session?.lesson!=null)Object.assign(entry,{subject:session.subject||'論表',lesson:session.lesson,part:session.part,xpMode:session.xpMode||'textTyping'});
+ return entry;
+}
+async function saveSoloRecord(mode,right,total,best,durationSeconds,completedSet=false,eligible=true,session){
+ const entry=soloRecord(mode,right,total,best,durationSeconds,completedSet,session);
  if(!total||!eligible)return;
+ const pending=session?.uid?{identity:session,entry,saving:true}:null;
+ if(pending)pendingSoloExit=pending;
  // Firebase may still be restoring the previous Google session when a game ends.
  if(!window.YoshiAccount?.user){
   await new Promise(resolve=>{
@@ -1468,6 +1475,7 @@ async function saveSoloRecord(mode,right,total,best,durationSeconds,completedSet
  }
  const a=window.YoshiAccount;
  if(!a?.user){
+  if(pending)pending.saving=false;
   const msg='XPを保存できませんでした。Googleログイン状態を確認し、再度学習してください。';
   console.warn('[Yoshi.Lab]',msg);
   $('accountDetail').textContent=msg;
@@ -1476,10 +1484,12 @@ async function saveSoloRecord(mode,right,total,best,durationSeconds,completedSet
   return;
  }
  try{
-  await a.save(entry,session?{sessionId:session.id}:undefined);
+  const savedRecord=await awaitSoloExitWrite(a.save(entry,session?.uid?{sessionId:session.id,expectedUid:session.uid,ordinary:session.lesson==null}:session?.lesson!=null?{sessionId:session.id}:undefined));
+  if(pending)pending.savedRecord=savedRecord;
   console.info('[Yoshi.Lab] 学習記録を保存しました');
   void refreshPracticeAttemptCount();
  }catch(e){
+  if(pending)pending.saving=false;
   console.error('[Yoshi.Lab] 学習記録の保存に失敗:',e.code||'',e);
   $('accountDetail').textContent='学習記録の保存に失敗しました：'+(e.code||e.message||'不明なエラー');
   showXPCelebration(0,1,false);
@@ -1487,10 +1497,14 @@ async function saveSoloRecord(mode,right,total,best,durationSeconds,completedSet
   return;
  }
  try{
-  const before=await a.leaderboard().then(all=>Number(all[a.user.uid]?.totalXP||0)).catch(()=>0);
-  const updated=await a.syncXP(session?{[session.xpMode==='textReorder'?'textReorderSessionId':'ronpyoSessionId']:session.id}:undefined);
+  if(session?.uid&&a.user?.uid!==session.uid)throw Error('ログイン状態が変わりました');
+  const before=await awaitSoloExitWrite(a.leaderboard()).then(all=>Number(all[a.user?.uid]?.totalXP||0)).catch(()=>0);
+  if(session?.uid&&a.user?.uid!==session.uid)throw Error('ログイン状態が変わりました');
+  const updated=await awaitSoloExitWrite(a.syncXP(session?.lesson!=null?{[session.xpMode==='textReorder'?'textReorderSessionId':'ronpyoSessionId']:session.id}:undefined));
+  if(session?.uid&&a.user?.uid!==session.uid)throw Error('ログイン状態が変わりました');
+  if(pending&&pendingSoloExit===pending)pendingSoloExit=null;
   if(updated){
-   const earned=session?updated.earnedXP:Math.max(0,updated.totalXP-before),level=yoshiLevel(updated.totalXP).level,previousLevel=yoshiLevel(before).level;
+   const earned=session?.lesson!=null?updated.earnedXP:Math.max(0,updated.totalXP-before),level=yoshiLevel(updated.totalXP).level,previousLevel=yoshiLevel(before).level;
    showXPCelebration(earned,level,level>previousLevel);
    return earned;
   }else{
@@ -1499,6 +1513,7 @@ async function saveSoloRecord(mode,right,total,best,durationSeconds,completedSet
    document.getElementById('xpCelebrationMessage').textContent=$('accountDetail').textContent;
   }
  }catch(e){
+  if(pending)pending.saving=false;
   console.error('[Yoshi.Lab] XP更新エラー（学習記録は保存済み）:',e.code||'',e);
   $('accountDetail').textContent='学習記録は保存済みです。XPの更新に失敗：'+(e.code||e.message||'不明なエラー')+'。MY PAGEから再同期できます。';
   showXPCelebration(0,1,false);
@@ -1522,6 +1537,8 @@ function showStreakCelebration(n){
 function clearStreakCelebration(){clearTimeout(streakHideTimer);document.getElementById('streakCelebration').hidden=true}
 
 let vocabularyGroups=[], selectedVocabulary=null, vocabDeck=[],vocabIndex=0,vocabCorrect=0,vocabStreak=0,vocabBestStreak=0,vocabPoints=0,vocabAnswered=false;
+let soloIdentity,vocabIdentity;
+const newPracticeIdentity=()=>({id:crypto.randomUUID(),uid:window.YoshiAccount?.user?.uid||null});
 let soloStreak={A:0,B:0},soloNextPending=false,soloBestStreak=0,soloSaved=false;
 function updateSoloStreak(){if($('soloStreakChip'))$('soloStreakChip').textContent='🔥 '+soloStreak[active]+' STREAK'}
 let groups=[], subject='', unit=null, terms=[], deck=[], availableIndices=[],seen=0,last=-1,current=-1,flipped=false,round=0,dir='en',active='A',running=false,paused=false,remaining=30,deadline=0,tick=null,stats={A:{right:0,total:0},B:{right:0,total:0}},history=[];
@@ -1768,7 +1785,7 @@ function start(){
  if(running||!availableIndices.length)return;
  clearInterval(tick);tick=null;running=true;paused=false;activeTimer.start();document.body.classList.add('yoshi-game-started');
  active='A';stats={A:{right:0,total:0},B:{right:0,total:0}};
- history=[];deck=[];round=0;last=-1;soloStreak={A:0,B:0};soloBestStreak=0;soloSaved=false;soloAnsweredIndices.clear();clearStreakCelebration();lockSettings(true);
+ history=[];deck=[];round=0;last=-1;soloStreak={A:0,B:0};soloBestStreak=0;soloSaved=false;soloIdentity=newPracticeIdentity();soloAnsweredIndices.clear();clearStreakCelebration();lockSettings(true);
  $('finishSession').disabled=false;$('pause').textContent='一時停止';$('pause').disabled=false;$('skip').disabled=false;$('switch').disabled=true;
  next();tick=setInterval(updateClock,200);display();
  $('message').textContent='各問題ごとにタイマーがリセットされます。時間切れは不正解として次の問題へ進みます。';
@@ -1786,13 +1803,13 @@ function updateClock(){
 function finish(){
  window.YoshiFavorites?.show($('question'),null);
  stopClozeSpeech();show('clozeSpeechControls',false);show('soloTypingArea',false);
- if(!soloSaved&&stats.A.total+stats.B.total){soloSaved=true;saveSoloRecord('text',stats.A.right+stats.B.right,stats.A.total+stats.B.total,soloBestStreak,activeTimer.stop(),availableIndices.length>0&&soloAnsweredIndices.size>=availableIndices.length,!studioPractice)}
+ if(!soloSaved&&stats.A.total+stats.B.total){soloSaved=true;saveSoloRecord('text',stats.A.right+stats.B.right,stats.A.total+stats.B.total,soloBestStreak,activeTimer.stop(),availableIndices.length>0&&soloAnsweredIndices.size>=availableIndices.length,!studioPractice,soloIdentity)}
  clearInterval(tick);tick=null;running=false;paused=false;document.body.classList.remove('yoshi-game-started');lockSettings(false);
  ['reveal','correct','wrong','skip','switch','pause','finishSession'].forEach(x=>$(x).disabled=true);
  $('cardLabel').textContent='終了';$('question').textContent='おつかれさま！';show('answer',false);
  $('cardHint').textContent='スコアを確認しよう';
 }
-function reset(){window.YoshiFavorites?.show($('question'),null);$('soloInitialText').textContent='';$('soloInitialHint').disabled=true;stopClozeSpeech();show('clozeSpeechControls',false);if(running&&!soloSaved&&stats.A.total+stats.B.total){soloSaved=true;saveSoloRecord('text',stats.A.right+stats.B.right,stats.A.total+stats.B.total,soloBestStreak,activeTimer.stop(),availableIndices.length>0&&soloAnsweredIndices.size>=availableIndices.length,!studioPractice)}else activeTimer.cancel();soloStreak={A:0,B:0};soloAnsweredIndices.clear();soloNextPending=false;clearStreakCelebration();clearInterval(tick);tick=null;running=false;paused=false;lockSettings(false);['reveal','correct','wrong','skip','switch','pause','finishSession'].forEach(x=>$(x).disabled=true);stats={A:{right:0,total:0},B:{right:0,total:0}};history=[];deck=[];round=0;seen=0;availableIndices=terms.map((_,i)=>i).filter(i=>$('mode').value!=='cloze'||hasBlank(terms[i][0]));active='A';remaining=selectedSeconds();$('question').textContent='Ready?';$('cardLabel').textContent='STARTを押して開始';show('answer',false);$('message').textContent='全問出題したら、選択した出題順序で次の周回に入ります。';display()}
+function reset(){window.YoshiFavorites?.show($('question'),null);$('soloInitialText').textContent='';$('soloInitialHint').disabled=true;stopClozeSpeech();show('clozeSpeechControls',false);if(running&&!soloSaved&&stats.A.total+stats.B.total){soloSaved=true;saveSoloRecord('text',stats.A.right+stats.B.right,stats.A.total+stats.B.total,soloBestStreak,activeTimer.stop(),availableIndices.length>0&&soloAnsweredIndices.size>=availableIndices.length,!studioPractice,soloIdentity)}else activeTimer.cancel();soloStreak={A:0,B:0};soloAnsweredIndices.clear();soloNextPending=false;clearStreakCelebration();clearInterval(tick);tick=null;running=false;paused=false;lockSettings(false);['reveal','correct','wrong','skip','switch','pause','finishSession'].forEach(x=>$(x).disabled=true);stats={A:{right:0,total:0},B:{right:0,total:0}};history=[];deck=[];round=0;seen=0;availableIndices=terms.map((_,i)=>i).filter(i=>$('mode').value!=='cloze'||hasBlank(terms[i][0]));active='A';remaining=selectedSeconds();$('question').textContent='Ready?';$('cardLabel').textContent='STARTを押して開始';show('answer',false);$('message').textContent='全問出題したら、選択した出題順序で次の周回に入ります。';display()}
 function mark(ok){if(!running||!flipped||soloNextPending)return;soloAnsweredIndices.add(current);soloNextPending=true;stats[active].total++;if(ok){stats[active].right++;soloStreak[active]++;soloBestStreak=Math.max(soloBestStreak,soloStreak[active])}else soloStreak[active]=0;history.push({role:active,english:terms[current][0],japanese:terms[current][1],correct:ok?'正解':'不正解'});display();if(ok&&streakLabel(soloStreak[active]))showStreakCelebration(soloStreak[active]);stopClozeSpeech();const advance=()=>{soloNextPending=false;if(running)next()};if($('mode').value==='cloze'){playSoloJudgment(ok,advance)}else{playSoloJudgment(ok,()=>{if(!running)return;if('speechSynthesis' in window)speakClozeSentence(advance);else advance();setTimeout(()=>{if(soloNextPending)advance()},15000)})}}
 $('finishSession').onclick=finish;
 $('mode').onchange=()=>{if(!running){reset();updateMode()}};$('start').onclick=start;$('reset').onclick=reset;$('pause').onclick=()=>{if(!running)return;if(!paused){updateClock();paused=true;$('pause').textContent='▶ 再開';$('reveal').disabled=true;$('correct').disabled=true;$('wrong').disabled=true;$('skip').disabled=true}else{paused=false;deadline=Date.now()+remaining*1000;$('pause').textContent='一時停止';$('reveal').disabled=flipped;$('correct').disabled=!flipped;$('wrong').disabled=!flipped;$('skip').disabled=false}};
@@ -2050,7 +2067,7 @@ function finishTextReorder(){
 function openTextReorder(group){
  const questions=YoshiTextReorder.questions(group.cards);
  if(!questions.length){chooseLesson(selectedLessonId);return;}
- textReorderSession={id:crypto.randomUUID(),subject:'英C',xpMode:'textReorder',lesson:selectedLessonId,
+ textReorderSession={...newPracticeIdentity(),subject:'英C',xpMode:'textReorder',lesson:selectedLessonId,
   part:group.name,questions,answered:0,right:0,streak:0,best:0,started:Date.now()};
  $('textReorderHeading').textContent=lessonLabel(selectedLessonId)+' / '+(group.name==='全部'?'全Part':partLabel(group.name))+'｜本文並べ替え';
  $('textReorderResult').textContent='';
@@ -2174,7 +2191,7 @@ function openLogicLesson(id){
    }
   }
   logicIndex=0;
-  logicSession={id:crypto.randomUUID(),lesson:id,part,length:rows.length,answered:0,right:0,streak:0,best:0,started:Date.now()};
+  logicSession={...newPracticeIdentity(),lesson:id,part,length:rows.length,answered:0,right:0,streak:0,best:0,started:Date.now()};
   show('ronpyoOrder',false);
   $('pageSub').textContent='正解1問につき10 XP';
   showLogicQuestion();
@@ -2281,14 +2298,14 @@ $('vocabSpeak').onclick=()=>{if(vocabSpeaking)stopVocabSpeech();else speakVocabW
 $('vocabSpeechSpeed').onclick=()=>{vocabSpeechRate=vocabSpeechRate===1?0.75:1;$('vocabSpeechSpeed').textContent=vocabSpeechRate===1?'通常速度':'ゆっくり';speakVocabWord()};
 let vocabSessionRunning=false;
 // One full run means every question in this selected set has been answered.
-function finishVocabularySession(){
+function finishVocabularySession(saveRecord=true){
  window.YoshiFavorites?.show($('vocabWord'),null);
  if(!vocabSessionRunning)return;
  stopVocabSpeech();show('vocabPronunciation',false);
  vocabSessionRunning=false;document.body.classList.remove('yoshi-game-started');
  const elapsed=activeTimer.stop();
  const answered=vocabIndex+(vocabAnswered?1:0);
- if(answered>0)saveSoloRecord('vocab',vocabCorrect,answered,vocabBestStreak,elapsed,answered===vocabDeck.length,!studioVocabularySelected());
+ if(saveRecord&&answered>0)saveSoloRecord('vocab',vocabCorrect,answered,vocabBestStreak,elapsed,answered===vocabDeck.length,!studioVocabularySelected(),vocabIdentity);
  $('vocabStart').textContent='▶ ゲームスタート！';
  $('vocabStart').classList.remove('green');
  $('vocabType').disabled=false;$('vocabSource').disabled=false;
@@ -2384,7 +2401,7 @@ $('vocabStart').onclick=()=>{
  stopVocabSpeech();show('vocabPronunciation',false);
  if(vocabSessionRunning){finishVocabularySession();return;}
  vocabDeck=selectedVocabulary.words.filter(w=>w.word&&w.meaning).map(w=>({...w})).sort(()=>Math.random()-.5);
- vocabIndex=0;vocabCorrect=0;vocabStreak=0;vocabBestStreak=0;vocabPoints=0;clearStreakCelebration();activeTimer.start();vocabSessionRunning=true;document.body.classList.add('yoshi-game-started');
+ vocabIndex=0;vocabCorrect=0;vocabStreak=0;vocabBestStreak=0;vocabPoints=0;clearStreakCelebration();activeTimer.start();vocabSessionRunning=true;vocabIdentity=newPracticeIdentity();document.body.classList.add('yoshi-game-started');
  $('vocabStart').textContent='■ 終了して記録';$('vocabStart').classList.add('green');$('vocabType').disabled=true;$('vocabSource').disabled=true;
  show('vocabGame',true);vocabQuestion();
 };
@@ -2418,7 +2435,6 @@ function chooseUnit(g){
 
 }
 function leaveUnit(){
- if(running&&!confirm('進行中の記録はリセットされます。戻りますか？'))return;
  reset();subject==='論表'&&!studioPractice?chooseStudyMode('text'):chooseLesson(selectedLessonId);
 }
 $('toUnits').onclick=leaveUnit;
@@ -2503,7 +2519,7 @@ const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabu
   setTimeout(()=>{
    if(restoring)return;
    const next=route(),prev=window.history.state?.yoshiScreen;
-   if(!equal(prev,next))window.history.pushState({...window.history.state,yoshiScreen:next},'');
+   if(!equal(prev,next))window.history.pushState({...window.history.state,yoshiPracticeBase:null,yoshiPracticeExit:null,yoshiScreen:next},'');
   },0);
  },true);
  $('goHomeLink').addEventListener('click',event=>{
@@ -2512,7 +2528,7 @@ const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabu
   if(vocabSessionRunning)finishVocabularySession();
   home();
   const next=route(),prev=window.history.state?.yoshiScreen;
-  if(!equal(prev,next))window.history.pushState({...window.history.state,yoshiScreen:next},'');
+  if(!equal(prev,next))window.history.pushState({...window.history.state,yoshiPracticeBase:null,yoshiPracticeExit:null,yoshiScreen:next},'');
   window.scrollTo(0,0);
  });
  function home(){
@@ -2564,6 +2580,71 @@ const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabu
   finally{restoring=false}
  });
 })();
+
+function exitSoloSnapshot(){
+ if(pendingSoloExit){
+  const {identity,entry,saving,savedRecord}=pendingSoloExit;
+  return {...pendingSoloExit,total:entry.total,right:entry.right,xp:null,canSave:!saving,
+   preview:()=>previewSoloXP(identity,entry,savedRecord),
+   note:saving?'保存が完了するまでお待ちください。':'直前の学習結果の保存を確認できませんでした。'};
+ }
+ let identity,mode,total,right,best,seconds,complete,eligible=true;
+ if(logicSession||textReorderSession){
+  identity=logicSession||textReorderSession;
+  ({answered:total,right,best}=identity);
+  mode='text';seconds=(Date.now()-identity.started)/1000;
+  complete=total===(identity.questions?.length??identity.length);
+ }else if(vocabSessionRunning){
+  identity=vocabIdentity;mode='vocab';total=vocabIndex+Number(vocabAnswered);right=vocabCorrect;best=vocabBestStreak;
+  seconds=activeTimer.seconds();complete=total===vocabDeck.length;eligible=!studioVocabularySelected();
+ }else if(running&&!soloSaved){
+  identity=soloIdentity;mode='text';total=stats.A.total+stats.B.total;right=stats.A.right+stats.B.right;best=soloBestStreak;
+  seconds=activeTimer.seconds();complete=availableIndices.length>0&&soloAnsweredIndices.size>=availableIndices.length;eligible=!studioPractice;
+ }else return null;
+ const entry=soloRecord(mode,right,total,best,seconds,complete,identity);
+ const canSave=!!identity?.uid&&eligible&&total>0;
+ const preview=canSave?()=>previewSoloXP(identity,entry):undefined;
+ return {total,right,xp:canSave?null:0,preview,canSave,identity,entry,
+  note:!eligible?'この練習はXP・記録の保存対象外です。':!identity?.uid?'開始時にログインしていないため、記録とXPは保存されません。':!total?'解答してから保存できます。':''};
+}
+async function previewSoloXP(identity,entry,savedRecord){
+ const a=window.YoshiAccount;
+ if(a?.user?.uid!==identity.uid)throw Error('アカウントが変わりました');
+ const records=entry.repeatPolicyV2?await a.records():[];
+ const stored=savedRecord&&records.find(row=>row.createdAt===savedRecord.createdAt&&Object.keys(entry).every(key=>row[key]===entry[key]));
+ const candidate=stored||{...entry,createdAt:savedRecord?.createdAt??Date.now()};
+ let xp=0;
+ YoshiLearningXP.forEachEarned(stored?records:[...records,candidate],(row,value)=>{if(row===candidate)xp=value;});
+ return xp;
+}
+function clearExitSolo(){
+ pendingSoloExit=null;
+ soloSaved=true;
+ if(running)reset();
+ if(vocabSessionRunning)finishVocabularySession(false);
+ logicSession=textReorderSession=null;
+}
+function awaitSoloExitWrite(work){
+ let timer;
+ return Promise.race([work,new Promise((_,reject)=>{
+  timer=setTimeout(()=>reject(Error('保存を確認できません')),12000);
+ })]).finally(()=>clearTimeout(timer));
+}
+const soloExit=window.YoshiPracticeExit?.register({
+ controls:'#goHomeLink,#start,#vocabStart:not(.green),#ronpyoOrdered,#ronpyoRandom,#reset,#toUnits,#toLessons,#toSubjects,#modeBack,#vocabBack,#textReorderBack,#ronpyoBack,#selectionHome,#selectionSubjectBack,#backToLessons',
+ snapshot:exitSoloSnapshot,
+ save:async({identity,entry})=>{
+  const a=window.YoshiAccount;
+  if(a?.user?.uid!==identity.uid)throw Error('開始時のアカウントでログインしてください');
+  await awaitSoloExitWrite(a.save(entry,{sessionId:identity.id,expectedUid:identity.uid,ordinary:identity.lesson==null}));
+  if(a.user?.uid!==identity.uid)throw Error('ログイン状態が変わりました');
+  await awaitSoloExitWrite(a.syncXP());
+  if(a.user?.uid!==identity.uid)throw Error('ログイン状態が変わりました');
+  clearExitSolo();
+ },
+ discard:clearExitSolo
+});
+
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js?v=37').catch(console.warn))}
 </script><div id="xpCelebrationOverlay" role="dialog" aria-modal="true" aria-label="XP獲得">
 <div id="xpCelebrationCard"><div style="font-size:15px;color:#d8e4ff;font-weight:700">⚡ XP GET!</div>

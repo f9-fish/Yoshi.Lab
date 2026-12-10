@@ -62,7 +62,15 @@
  };
  $('next').onclick=()=>{if(!answered)return;if(index+1<set.length){index++;renderQuestion();}else finish();};
  function finish(){screen('resultScreen');$('resultSummary').textContent=set.length+'問中 正解 '+records.filter(r=>r.status==='correct').length+'問・要確認 '+records.filter(r=>r.status==='review').length+'問'+(records.some(r=>r.status==='self-check')?'・自己確認 '+records.filter(r=>r.status==='self-check').length+'問':'');$('review').replaceChildren();records.forEach((row,i)=>{const article=document.createElement('article');article.className='review-item';const h=document.createElement('h3');h.textContent=(i+1)+'. '+set[i].japanese+' / '+(row.status==='self-check'?'自己確認':row.status==='correct'?'正解':'要確認');const body=document.createElement('div');details(body,set[i],row);article.append(h,body);$('review').append(article);});$('resultScreen').querySelector('h2').focus();}
- function leave(action){if((records.length||$('answer').value.trim())&& !confirm('画面を戻ると今回の解答記録が消えます。戻りますか？'))return;records=[];action();}
+ const writingExit=window.YoshiPracticeExit?.register({
+  snapshot:()=>$('quizScreen').hidden?null:{total:records.length,right:records.filter(r=>r.status==='correct').length,
+   xp:0,canSave:false,note:'英作文練習の結果はこの画面で確認できます。途中保存やXP付与には対応していません。'},
+  discard:()=>{records=[];$('quizScreen').hidden=true;}
+ });
+ function leave(action){
+  if(writingExit)writingExit.request(()=>{records=[];action();});
+  else {records=[];action();}
+ }
  document.querySelectorAll('[data-writing-subject]').forEach(b=>b.onclick=()=>chooseSubject(b.dataset.writingSubject));
  $('backSubjects').onclick=()=>leave(()=>{screen('subjectScreen');$('subjectScreen').querySelector('h2').focus();});
  $('backLessons').onclick=()=>leave(()=>chooseSubject(subject));$('retry').onclick=()=>start(lesson);
