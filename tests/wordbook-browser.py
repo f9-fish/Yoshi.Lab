@@ -57,7 +57,7 @@ with sync_playwright() as p:
    page.locator('#wbSelectAll').click();assert page.locator('#wbUnitList button[aria-pressed="true"]').count()==n
    page.locator('#wbRangeStart').click();page.locator('#wbModeList button').filter(has_text='スペリング').click()
    assert page.locator('#wbCount').inner_text()=='1 / 10問'
-   page.locator('#wbFinish').click();page.locator('#wbChoose').click();page.locator('#wbUnitNav').click()
+   page.locator('#wbFinish').click();page.get_by_role('button',name='保存せずに終了する').click();page.locator('#wbUnitNav').click()
    page.locator('#wbClearUnits').click();assert page.locator('#wbRangeStart').is_disabled()
    page.locator('#wbStageNav').click()
   page.locator('#wbStageList button').filter(has_text='STAGE 1').click();page.locator('#wbUnitList').get_by_role('button',name=re.compile(r'^Unit 1\s')).click();page.locator('#wbRangeStart').click()
@@ -85,7 +85,7 @@ with sync_playwright() as p:
      page.locator('#wbSubmit').click()
     page.locator('#wbFeedback').wait_for(state='visible');assert page.locator('#wbJudgment').inner_text()==('正解！' if index==0 else '不正解');assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
     if index==0:page.screenshot(path=f'/tmp/wordbook-{mode}-{width}.png',full_page=True);page.locator('#wbNext').click()
-   page.locator('#wbFinish').click();page.locator('#wbResult').wait_for(state='visible');assert '2問解答 / 正解 1問' in page.locator('#wbSummary').inner_text();assert page.locator('#wbReview article').count()==2;page.wait_for_function("document.getElementById('wbSaveStatus').textContent.includes('保存しました')");assert page.locator('#wbEarnedXP').inner_text()=='獲得 +'+str({'choice':3,'spelling':6,'reorder':10}[mode])+' XP'
+   page.locator('#wbFinish').click();page.get_by_role('button',name='保存して終了する',exact=True).click();page.locator('#wbResult').wait_for(state='visible');assert '2問解答 / 正解 1問' in page.locator('#wbSummary').inner_text();assert page.locator('#wbReview article').count()==2;page.wait_for_function("document.getElementById('wbSaveStatus').textContent.includes('保存しました')");assert page.locator('#wbEarnedXP').inner_text()=='獲得 +'+str({'choice':3,'spelling':6,'reorder':10}[mode])+' XP'
    popup=page.locator('#xpCelebrationOverlay');popup.wait_for(state='visible');assert page.locator('#xpCelebrationEarned').inner_text()=='+'+str({'choice':3,'spelling':6,'reorder':10}[mode])+' XP'
    assert page.locator('main').evaluate('el=>el.inert');page.keyboard.press('Tab');assert page.locator('#xpCelebrationClose').evaluate('el=>el===document.activeElement')
    if mode=='choice':page.screenshot(path=f'/tmp/wordbook-xp-popup-{width}.png',full_page=False);page.locator('#xpCelebrationClose').click()
@@ -115,27 +115,32 @@ with sync_playwright() as p:
   if case=='missing-profile':page.evaluate('()=>{window.YoshiAccount.syncXP=async()=>null;}')
   page.locator('#wbFinish').click()
   if case in ['guest','empty']:
-   assert '保存されません' in page.locator('#wbSaveStatus').inner_text();assert page.evaluate('window.__wbMock.calls')==0
+   assert page.get_by_role('button',name='保存して終了する',exact=True).is_disabled()
+   assert '0 XP' in page.locator('.practice-exit dd').last.inner_text()
+   page.get_by_role('button',name='保存せずに終了する').click()
+   assert page.locator('#wbResult').is_hidden()
+   assert page.evaluate('window.__wbMock.calls')==0
    assert not page.locator('#xpCelebrationOverlay').is_visible()
-  elif case=='zero-xp':
+  else:page.get_by_role('button',name='保存して終了する',exact=True).click()
+  if case=='zero-xp':
    page.wait_for_function("document.getElementById('wbSaveStatus').textContent.includes('保存しました')");assert not page.locator('#xpCelebrationOverlay').is_visible()
   elif case=='lost-ack':
-   page.locator('#wbRetrySave').wait_for(state='visible');assert not page.locator('#xpCelebrationOverlay').is_visible();assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('wbMockRecords'))).length")==1
+   page.get_by_role('button',name='保存を再試行して終了する').wait_for(state='visible');assert not page.locator('#xpCelebrationOverlay').is_visible();assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('wbMockRecords'))).length")==1
    page.reload();page.locator('#wbRestorePending').wait_for(state='visible');page.locator('#wbRestorePending').click()
    page.wait_for_function("document.getElementById('wbSaveStatus').textContent.includes('保存しました')")
    assert page.locator('#wbEarnedXP').inner_text()=='獲得 +3 XP';assert page.locator('#xpCelebrationOverlay').is_visible();assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('wbMockRecords'))).length")==1
    assert page.evaluate("sessionStorage.getItem('yoshiWordbookPendingV1:mock-student')") is None
   elif case=='changed-login':
-   page.locator('#wbRetrySave').wait_for(state='visible');assert not page.locator('#xpCelebrationOverlay').is_visible();assert page.evaluate('window.__wbMock.calls')==0
+   page.get_by_role('button',name='保存を再試行して終了する').wait_for(state='visible');assert not page.locator('#xpCelebrationOverlay').is_visible();assert page.evaluate('window.__wbMock.calls')==0
    assert not page.locator('#xpCelebrationOverlay').is_visible()
    assert '開始時' in page.locator('#wbSaveStatus').inner_text()
-   page.evaluate("window.YoshiAccount.user={uid:'mock-student'}");page.locator('#wbRetrySave').click()
+   page.evaluate("window.YoshiAccount.user={uid:'mock-student'}");page.get_by_role('button',name='保存を再試行して終了する').click()
    page.wait_for_function("document.getElementById('wbSaveStatus').textContent.includes('保存しました')")
   elif case=='sync-failure':
-   page.locator('#wbRetrySave').wait_for(state='visible');assert not page.locator('#xpCelebrationOverlay').is_visible();page.evaluate('window.__wbFailSync=false');page.locator('#wbRetrySave').click()
+   page.get_by_role('button',name='保存を再試行して終了する').wait_for(state='visible');assert not page.locator('#xpCelebrationOverlay').is_visible();page.evaluate('window.__wbFailSync=false');page.get_by_role('button',name='保存を再試行して終了する').click()
    page.wait_for_function("document.getElementById('wbSaveStatus').textContent.includes('保存しました')")
    assert page.locator('#wbEarnedXP').inner_text()=='獲得 +3 XP';assert page.locator('#xpCelebrationOverlay').is_visible();assert page.evaluate("Object.keys(JSON.parse(localStorage.getItem('wbMockRecords'))).length")==1
-  else:
+  elif case=='missing-profile':
    page.locator('#wbSetupProfile').wait_for(state='visible');assert not page.locator('#xpCelebrationOverlay').is_visible();assert page.locator('#wbEarnedXP').inner_text()=='記録済み・反映予定 +3 XP'
   ctx.close();print('PASS XP flow',case,flush=True)
  ctx=browser.new_context(viewport={'width':390,'height':950});page=ctx.new_page();page.route('**/*',routes(auth=True));begin(page)
