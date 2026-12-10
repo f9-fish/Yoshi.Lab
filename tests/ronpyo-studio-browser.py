@@ -21,7 +21,7 @@ def route(request):
     elif url.path=='/studio-content.json':
         request.fulfill(json=[group,{**group,"name":"3","publishedAt":None}])
     elif url.path=='/account.js':
-        request.fulfill(body='window.saved=[];window.YoshiAccount={user:{uid:"mock"},records:async()=>[],save:async(x,o)=>saved.push({x,o}),leaderboard:async()=>({}),syncXP:async({ronpyoSessionId}={})=>{const row=saved.find(r=>r.o?.sessionId===ronpyoSessionId);return {totalXP:40,earnedXP:(row?.x.right||0)*10};}};',content_type='text/javascript')
+        request.fulfill(body='import "./learning-xp.js";window.saved=[];window.YoshiAccount={user:{uid:"mock"},records:async()=>[],save:async(x,o)=>saved.push({x,o}),leaderboard:async()=>({}),syncXP:async({ronpyoSessionId}={})=>{const row=saved.find(r=>r.o?.sessionId===ronpyoSessionId);return {totalXP:40,earnedXP:(row?.x.right||0)*10};}};',content_type='text/javascript')
     elif (root/url.path.lstrip('/')).is_file():
         path=root/url.path.lstrip('/')
         request.fulfill(body=path.read_bytes(),content_type=mimetypes.guess_type(path)[0] or 'application/octet-stream')
@@ -180,6 +180,7 @@ with sync_playwright() as p:
             expect(page.locator('#ronpyoProgress')).to_have_text('1 / 18 問')
             page.locator('#ronpyoReveal').click()
             page.locator('#ronpyoBack').click()
+            page.get_by_role('button',name='保存せずに終了する').click()
             assert page.evaluate('window.saved.length===0')
         elif state=='alternate':
             page.locator('#pickTextReview').click()
@@ -209,6 +210,7 @@ with sync_playwright() as p:
             page.get_by_role('button',name='答え合わせ').click()
             expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
             page.locator('#ronpyoBack').click()
+            page.get_by_role('button',name='保存して終了する',exact=True).click()
             page.wait_for_function('window.saved.length===1')
             assert page.evaluate('window.saved[0].x.lesson')=='12 不定詞(1)'
             assert page.evaluate('window.saved[0].x.completedSet') is False
