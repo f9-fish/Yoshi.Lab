@@ -47,10 +47,38 @@
   }catch{}
   throw Error('本文Q&Aを読み込めませんでした。通信を確認して再試行してください。');
  }
+ const validSimple=row=>row&&['legacy','studio'].includes(row.source)&&
+  (row.source!=='legacy'||typeof row.id==='string')&&
+  ['lesson','part','originalQuestion','originalAnswer','question','answer'].every(field=>
+   typeof row[field]==='string'&&row[field].trim()&&row[field].length<=1000)&&
+  /^[^?\r\n]+\?$/.test(row.question)&&!/[\r\n]/.test(row.answer);
+ function simplify(rows,variants,{source,lesson,part,closedQuestions=new Set()}){
+  return rows.map(row=>{
+   if(closedQuestions.has(row.question))return row;
+   const match=variants.filter(item=>validSimple(item)&&item.source===source&&
+    item.lesson===lesson&&item.part===part&&(source!=='legacy'||item.id===row.id)&&
+    item.originalQuestion===row.question&&item.originalAnswer===row.modelAnswer);
+   if(match.length!==1)return row;
+   const [{question,answer}]=match;
+   // Spark stores both answers in its existing protected model-answer cell.
+   const encoded='簡単 ver.：'+answer+'\n難しい ver.：'+row.modelAnswer;
+   return encoded.length<=4000?{...row,question,shortAnswer:answer}:row;
+  });
+ }
+ async function loadSimple(){
+  try{
+   const response=await root.fetch('./pair-qa-simple.json',{cache:'no-store',signal:AbortSignal.timeout(2500)});
+   if(response.ok){
+    const rows=await response.json();
+    if(Array.isArray(rows))return rows;
+   }
+  }catch{}
+  return [];
+ }
  async function version(rows){
   const digest=await root.crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(rows)));
   return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('');
  }
- const api={modes,combine,entries,decodeLesson,load,version};
+ const api={modes,combine,entries,decodeLesson,load,version,simplify,loadSimple};
  if(typeof module==='object')module.exports=api;else root.YoshiPairStudioQA=api;
 })(typeof window==='object'?window:globalThis);

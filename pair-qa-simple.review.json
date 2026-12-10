@@ -1,0 +1,414 @@
+[
+  {
+    "source": "legacy",
+    "id": "QA-001",
+    "lesson": "7",
+    "part": "1",
+    "originalQuestion": "Where did the couple transfer to a seaplane?",
+    "originalAnswer": "They transferred to a seaplane at the airport.",
+    "question": "Where did they change to a seaplane?",
+    "answer": "At the airport."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-002",
+    "lesson": "7",
+    "part": "1",
+    "originalQuestion": "What activities did the couple enjoy in the sea?",
+    "originalAnswer": "They enjoyed swimming and snorkeling.",
+    "question": "What did they do in the sea?",
+    "answer": "Swimming and snorkeling."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-003",
+    "lesson": "7",
+    "part": "1",
+    "originalQuestion": "What did the couple do in their hammocks at night?",
+    "originalAnswer": "They looked up at the stars.",
+    "question": "What did they do in their hammocks?",
+    "answer": "They looked up at the stars."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-004",
+    "lesson": "7",
+    "part": "1",
+    "originalQuestion": "What was the highlight of their trip?",
+    "originalAnswer": "It was a whale shark watching tour.",
+    "question": "What was the best part of their trip?",
+    "answer": "A whale shark watching tour."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-005",
+    "lesson": "7",
+    "part": "1",
+    "originalQuestion": "How did the whale shark move in front of them?",
+    "originalAnswer": "It passed slowly in front of them.",
+    "question": "How did the whale shark swim past them?",
+    "answer": "It swam past them slowly."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-006",
+    "lesson": "7",
+    "part": "2",
+    "originalQuestion": "Where is the Republic of Maldives located?",
+    "originalAnswer": "It is located to the southwest of India.",
+    "question": "Where is the Maldives?",
+    "answer": "To the southwest of India."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-007",
+    "lesson": "7",
+    "part": "2",
+    "originalQuestion": "How many islands does the Maldives consist of?",
+    "originalAnswer": "It consists of nearly 1,200 islands.",
+    "question": "How many islands are in the Maldives?",
+    "answer": "Nearly 1,200 islands."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-008",
+    "lesson": "7",
+    "part": "2",
+    "originalQuestion": "How many of its islands do people live on?",
+    "originalAnswer": "People live on about 200 of them.",
+    "question": "How many islands do people live on?",
+    "answer": "About 200 islands."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-009",
+    "lesson": "7",
+    "part": "2",
+    "originalQuestion": "What is the population of the Maldives?",
+    "originalAnswer": "It is around 550,000.",
+    "question": "How many people live in the Maldives?",
+    "answer": "Around 550,000 people."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-010",
+    "lesson": "7",
+    "part": "2",
+    "originalQuestion": "Why might it be difficult for tourists to interact with local people?",
+    "originalAnswer": "Because tourists and residents stay on different islands.",
+    "question": "Why is it hard for tourists to meet local people?",
+    "answer": "They stay on different islands."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-011",
+    "lesson": "7",
+    "part": "3",
+    "originalQuestion": "What serious problem does the Maldives suffer from?",
+    "originalAnswer": "It suffers from a serious garbage problem.",
+    "question": "What big problem does the Maldives have?",
+    "answer": "A serious garbage problem."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-012",
+    "lesson": "7",
+    "part": "3",
+    "originalQuestion": "Why is it difficult to handle the garbage?",
+    "originalAnswer": "Because there are far more tourists than residents.",
+    "question": "Why is the garbage hard to manage?",
+    "answer": "There are many more tourists."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-013",
+    "lesson": "7",
+    "part": "3",
+    "originalQuestion": "What did the government decide to use as a garbage dump in 1991?",
+    "originalAnswer": "It decided to use the Thilafalhu lagoon.",
+    "question": "Where did the government plan to dump garbage in 1991?",
+    "answer": "In the Thilafalhu lagoon."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-014",
+    "lesson": "7",
+    "part": "3",
+    "originalQuestion": "What are two problems caused by the garbage?",
+    "originalAnswer": "It pollutes the sea and sometimes burns spontaneously.",
+    "question": "What two problems does the garbage cause?",
+    "answer": "It pollutes the sea and sometimes catches fire."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-015",
+    "lesson": "7",
+    "part": "3",
+    "originalQuestion": "What do local people want tourists to understand?",
+    "originalAnswer": "They want tourists to understand that they may damage the environment.",
+    "question": "What do locals want tourists to know?",
+    "answer": "Tourists may harm the environment."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-016",
+    "lesson": "7",
+    "part": "PUS",
+    "originalQuestion": "What polluted the sea in Boracay?",
+    "originalAnswer": "Wastewater from hotels polluted the sea.",
+    "question": "What polluted the sea in Boracay?",
+    "answer": "Wastewater from hotels."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-017",
+    "lesson": "7",
+    "part": "PUS",
+    "originalQuestion": "What did the government do to reduce the number of tourists in Boracay?",
+    "originalAnswer": "It temporarily closed the beach and banned cruise ships during peak seasons.",
+    "question": "How did the government limit tourists in Boracay?",
+    "answer": "It closed the beach temporarily and banned cruise ships at busy times."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-018",
+    "lesson": "7",
+    "part": "PUS",
+    "originalQuestion": "Why can't local residents move around freely in Venice?",
+    "originalAnswer": "Because there are too many tourists.",
+    "question": "Why is it hard for locals to get around Venice?",
+    "answer": "There are too many tourists."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-019",
+    "lesson": "7",
+    "part": "PUS",
+    "originalQuestion": "Who can go through the gates in Venice?",
+    "originalAnswer": "Only residents with passes can go through the gates.",
+    "question": "Who can go through the gates in Venice?",
+    "answer": "Residents with passes."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-020",
+    "lesson": "7",
+    "part": "PUS",
+    "originalQuestion": "What did Nijo-jo Castle do to attract tourists?",
+    "originalAnswer": "It opened earlier in the morning and served a special breakfast.",
+    "question": "How did Nijo-jo Castle attract visitors?",
+    "answer": "It opened earlier and served a special breakfast."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-021",
+    "lesson": "7",
+    "part": "PUS",
+    "originalQuestion": "How did the special breakfast at Nijo-jo Castle help reduce crowding?",
+    "originalAnswer": "It helped reduce the crowds in the daytime.",
+    "question": "How did the castle breakfast help?",
+    "answer": "It helped reduce daytime crowds."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-AI-L08P1-009",
+    "lesson": "8",
+    "part": "1",
+    "originalQuestion": "Where was Kazu Hiro born?",
+    "originalAnswer": "He was born in Kyoto.",
+    "question": "Where was Kazu Hiro born?",
+    "answer": "In Kyoto."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-AI-L08P1-010",
+    "lesson": "8",
+    "part": "1",
+    "originalQuestion": "What inspired Kazu during his high school days?",
+    "originalAnswer": "Various kinds of special effects inspired him.",
+    "question": "What inspired Kazu in high school?",
+    "answer": "Many kinds of special effects."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-AI-L08P1-011",
+    "lesson": "8",
+    "part": "1",
+    "originalQuestion": "Why did the actor look like Abraham Lincoln?",
+    "originalAnswer": "Because of special effects makeup.",
+    "question": "Why did the actor look like Abraham Lincoln?",
+    "answer": "Because of special effects makeup."
+  },
+  {
+    "source": "legacy",
+    "id": "QA-AI-L08P1-012",
+    "lesson": "8",
+    "part": "1",
+    "originalQuestion": "How did Kazu gradually learn the basics of special effects makeup?",
+    "originalAnswer": "He exchanged letters with Dick Smith with the help of his English teacher.",
+    "question": "How did Kazu learn special effects makeup?",
+    "answer": "By writing to Dick with his teacher’s help."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "2",
+    "originalQuestion": "When did Dick visit Tokyo and meet Kazu?",
+    "originalAnswer": "He visited Tokyo and met Kazu in 1987.",
+    "question": "When did Dick meet Kazu in Tokyo?",
+    "answer": "In 1987."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "2",
+    "originalQuestion": "What job did Dick offer to Kazu?",
+    "originalAnswer": "He offered him a job as a special effects makeup artist for a Japanese horror movie.",
+    "question": "What job did Dick offer Kazu?",
+    "answer": "Special effects makeup for a Japanese horror movie."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "2",
+    "originalQuestion": "When did Kazu finally get a chance to work on a Hollywood movie?",
+    "originalAnswer": "He got a chance to work on a Hollywood movie in 1995.",
+    "question": "When did Kazu first get to work on a Hollywood movie?",
+    "answer": "In 1995."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "2",
+    "originalQuestion": "Which Hollywood movie did Kazu work on in 1995?",
+    "originalAnswer": "He worked on Men in Black.",
+    "question": "Which movie did Kazu work on in 1995?",
+    "answer": "Men in Black."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "2",
+    "originalQuestion": "Why did Kazu decide to leave Hollywood and move to the field of modern art?",
+    "originalAnswer": "Because the movie industry always focuses on time and money, and he wanted to be free to pursue his artistic ideals.",
+    "question": "Why did Kazu leave Hollywood for art?",
+    "answer": "Movies focused on time and money. He wanted artistic freedom."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "2",
+    "originalQuestion": "When did Kazu move to the field of modern art?",
+    "originalAnswer": "He moved to the field of modern art in 2012.",
+    "question": "When did Kazu move into modern art?",
+    "answer": "In 2012."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "3",
+    "originalQuestion": "Who asked Kazu to handle the special effects makeup for a new movie in 2016?",
+    "originalAnswer": "The famous British actor Gary Oldman asked him.",
+    "question": "Who asked Kazu to do movie makeup in 2016?",
+    "answer": "The British actor Gary Oldman."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "3",
+    "originalQuestion": "Which historic person was Gary Oldman going to play in his new movie?",
+    "originalAnswer": "He was going to play Winston Churchill, the former British prime minister.",
+    "question": "Who was Gary Oldman going to play?",
+    "answer": "He was going to play Winston Churchill."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "3",
+    "originalQuestion": "Why did Kazu decide to accept the offer to return to the movie industry?",
+    "originalAnswer": "Because he wanted to show his respect for Dick Smith, who had once transformed an actor into Lincoln.",
+    "question": "Why did Kazu accept the offer?",
+    "answer": "To show respect for Dick Smith."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "3",
+    "originalQuestion": "What were people astonished to see on the screen?",
+    "originalAnswer": "They were astonished to see the wartime leader move and speak on the screen.",
+    "question": "What did people see that surprised them?",
+    "answer": "Seeing the wartime leader move and speak."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "3",
+    "originalQuestion": "When was Kazu given the Academy Award for Best Makeup and Hairstyling?",
+    "originalAnswer": "He was given the award in 2018.",
+    "question": "When did Kazu win the makeup award?",
+    "answer": "In 2018."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "3",
+    "originalQuestion": "What did Kazu understand about his work after his success?",
+    "originalAnswer": "He understood the importance of doing what he likes without putting a limit on his work.",
+    "question": "What did Kazu learn about his work?",
+    "answer": "Do what you love without limits."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "4",
+    "originalQuestion": "Whose two memorable suggestions does the speaker introduce in this talk?",
+    "originalAnswer": "The speaker introduces Kazu Hiro's suggestions.",
+    "question": "Whose advice does the speaker share?",
+    "answer": "Kazu Hiro’s advice."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "4",
+    "originalQuestion": "What may happen when you are pursuing your dream?",
+    "originalAnswer": "You may lose confidence and want to give up.",
+    "question": "What can happen when you follow your dream?",
+    "answer": "You may lose confidence and want to quit."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "4",
+    "originalQuestion": "Why does Kazu say it is meaningless to compare yourself with other people?",
+    "originalAnswer": "Because you should spend your time working toward your own goal rather than worrying about others.",
+    "question": "Why shouldn’t you compare yourself with others?",
+    "answer": "Spend that time working toward your own goal."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "4",
+    "originalQuestion": "How long does Kazu suggest you should continue to do something you like?",
+    "originalAnswer": "He suggests continuing to do it for at least 10 years.",
+    "question": "How long should you keep doing what you like?",
+    "answer": "For at least ten years."
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "4",
+    "originalQuestion": "Which Japanese proverb is mentioned in the passage?",
+    "originalAnswer": "The proverb \"Three years on a stone\" is mentioned.",
+    "question": "Which Japanese saying does the speaker mention?",
+    "answer": "“Three years on a stone.”"
+  },
+  {
+    "source": "studio",
+    "lesson": "8",
+    "part": "4",
+    "originalQuestion": "When did Kazu write to Dick Smith to realize his dream?",
+    "originalAnswer": "He wrote to Dick Smith in his school days.",
+    "question": "When did Kazu write to Dick Smith?",
+    "answer": "When he was in school."
+  }
+]

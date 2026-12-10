@@ -121,15 +121,27 @@
      return rows;
     }
     const source=studio?.decodeLesson(data.lesson);
-    if(!source?.studio)return legacyRows(data.lesson,data.version);
+    if(!source?.studio){
+     const rows=await legacyRows(data.lesson,data.version);
+     return studio.simplify(rows,await studio.loadSimple(),{source:'legacy',lesson:data.lesson,part:data.part});
+    }
     if(!Object.hasOwn(studio.modes,data.studioMode))throw Error('出題形式を確認してください');
-    const entry=studio.entries(await studio.load(),data.studioMode).find(g=>g.wireLesson===data.lesson&&g.name===data.part);
+    const published=await studio.load();
+    const find=mode=>studio.entries(published,mode).find(g=>g.wireLesson===data.lesson&&g.name===data.part);
+    const entry=find(data.studioMode);
     if(!entry||await studio.version(entry.rows)!==data.version)fail('failed-precondition','教材が更新されました。ページを再読み込みして選び直してください');
-    if(!data.legacyVersion)return entry.rows;
+    if(!data.legacyVersion&&(source.subject!=='英C'||data.studioMode==='closed'))return entry.rows;
+    const variants=await studio.loadSimple();
+    const slot={lesson:source.lesson,part:data.part};
+    const closedQuestions=new Set(data.studioMode==='both'?find('closed')?.rows.map(q=>q.question):[]);
+    const simplify=(rows,kind)=>studio.simplify(rows,variants,{...slot,source:kind,closedQuestions:kind==='studio'?closedQuestions:undefined});
+    if(!data.legacyVersion)return simplify(entry.rows,'studio');
     if(source.subject!=='英C'||data.studioMode==='closed')throw Error('出題形式を確認してください');
-    const combined=studio.combine(await legacyRows(source.lesson,data.legacyVersion),entry.rows);
+    const legacy=await legacyRows(source.lesson,data.legacyVersion);
+    const combined=studio.combine(legacy,entry.rows);
     if(combined.length>200)throw Error('このPartは問題数が多いため、別の出題形式を選んでください');
-    return combined;
+    const originals=new Set(legacy);
+    return combined.map(row=>simplify([row],originals.has(row)?'legacy':'studio')[0]);
    }});
   }).catch(e=>{connection=null;throw e;});return connection;
  }

@@ -364,7 +364,7 @@ html body:not(.unused-yoshilab-selector) {
 <footer class="arena-footer"><span>LEARN × LEVEL UP</span><div id="qaExitActions"><button id="qaExit" type="button" class="hidden" aria-label="2人のペアワークを終了" title="2台とも終了します">終了</button></div></footer>
 </div><div id="feedback" class="panel hidden"><div id="feedbackTitle" class="judgment" role="status">正答確認</div><div id="feedbackWordCard" class="hidden"><div class="feedback-word-label">正しい英単語</div><div id="feedbackWord" class="feedback-word"></div><div id="feedbackMeaning" class="feedback-meaning"></div></div><p id="feedbackAnswer" class="english"></p><button id="next" class="practice-next primary" style="width:100%">次の問題へ →</button><p id="nextHint" class="muted"></p></div></section><section id="change" class="panel hidden"><h2>🔄 役割交代！</h2><p><span id="changeExplanation">出題者と回答者が入れ替わるよ。</span></p></section></section>
 <div id="pairRoleOverlay" class="pair-role-overlay hidden" role="status" aria-live="polite"><div class="pair-role-overlay-card"><div class="pair-role-overlay-title">🔄 役割チェンジ！</div><div id="pairRoleOverlaySub" class="pair-role-overlay-sub"></div></div></div><section id="done" class="panel hidden"><h2>🎉 おつかれさま！</h2><p class="big" id="result"></p><p class="muted" id="detail"></p><button id="back" class="primary">Home</button></section></div>
-<script src="./lesson-seasons.js"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./pair-reading-tf.js?v=2"></script><script src="./answer-variants.js?v=1"></script><script src="./pair-qa-config.js?v=1"></script><script src="./pair-qa-spark-core.js?v=3"></script><script src="./studio-practice.js?v=open-qa-214"></script><script src="./pair-studio-qa.js?v=open-qa-backfill-214"></script><script src="./pair-qa-spark.js?v=open-qa-backfill-214"></script><script src="./pair-qa-client.js?v=3"></script><script type="module">
+<script src="./lesson-seasons.js"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./pair-reading-tf.js?v=2"></script><script src="./answer-variants.js?v=1"></script><script src="./pair-qa-config.js?v=1"></script><script src="./pair-qa-spark-core.js?v=3"></script><script src="./studio-practice.js?v=open-qa-214"></script><script src="./pair-studio-qa.js?v=simple-235"></script><script src="./pair-qa-spark.js?v=simple-235"></script><script src="./pair-qa-client.js?v=3"></script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
 import {getAuth,signInAnonymously,onAuthStateChanged,inMemoryPersistence,browserSessionPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
 import {getDatabase,ref,onValue,runTransaction,set} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-database.js';
@@ -793,7 +793,9 @@ function renderArenaModel(view){
  const lines=view.shortAnswer?[['簡単 ver.',view.shortAnswer],['難しい ver.',view.modelAnswer]]:[['模範解答',view.modelAnswer]];
  if(alternatives.length)lines.push(['許容解答',alternatives.join(' ／ ')]);
  for(const [label,value] of lines){
-  const row=document.createElement('div'),title=document.createElement('strong'),text=document.createElement('span');
+  const secondary=!!view.shortAnswer&&label!=='簡単 ver.';
+  const row=document.createElement(secondary?'details':'div');
+  const title=document.createElement(secondary?'summary':'strong'),text=document.createElement('span');
   title.textContent=label;
   text.textContent=value;
   row.append(title,text);

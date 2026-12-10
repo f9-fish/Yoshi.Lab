@@ -30,3 +30,31 @@ test('QA question hint: question remains available even when optional hints are 
 test('QA question hint: legacy plain hints are still displayed without reinterpreting text as HTML',async()=>{const f=fixture();await f.start();f.store.pairQaSpark.hints['012345']['0']['1']='legacy hint';await f.call('a','hint-next');const v=await f.call('b','get');assert.equal(v.hints[0].text,'legacy hint');assert.equal(v.modelAnswer,undefined);assert.equal(decodeHint('<img onerror=alert(1)>').hint,'<img onerror=alert(1)>');assert.deepEqual(decodeHint('{"kind":"different","question":"hidden"}'),{question:'',hint:'{"kind":"different","question":"hidden"}'});});
 test('QA question hint: all 21 encoded first hints fit existing 4000-character string Rules and contain no answers',()=>{for(const row of shipped){const value=encodeQuestionHint(row.question,row.hints[0]||''),parsed=JSON.parse(value);assert.ok(value.length<=4000);assert.deepEqual(Object.keys(parsed).sort(),['hint','kind','question']);assert.equal(decodeHint(value).question,row.question);assert.equal(decodeHint(value).hint,row.hints[0]||'');}assert.throws(()=>encodeQuestionHint('x'.repeat(4001)));});
 test('QA question hint: Functions response also keeps model answers hidden after the first hint',()=>{let r=server.createRoom({code:'012345',uid:'a',lesson:'7',part:'1',duration:0,expectedVersion:server.version(shipped.filter(q=>q.part==='1'))},shipped,1000);for(const [uid,action,data]of [['b','join',{}],['a','rotation',{rotation:'one'}],['a','start',{}],['b','hint-request',{index:0}],['a','hint-next',{index:0}]])r=server.act(r,uid,action,data,1000);const v=server.view(r,'b',1000);assert.equal(v.question,shipped[0].question);assert.equal(v.modelAnswer,undefined);assert.equal(v.acceptedAnswers,undefined);});
+
+test('reviewed shorter wording is frozen for both roles without revealing either answer early',async()=>{
+ const {simplify}=require('../pair-studio-qa.js');
+ const draft=require('../pair-qa-simple.review.json');
+ const rows=simplify(shipped.filter(q=>q.lesson==='7'&&q.part==='1').slice(0,2),draft,{source:'legacy',lesson:'7',part:'1'});
+ assert.equal(rows[0].question,'Where did they change to a seaplane?');
+ const f=fixture(rows);
+ await f.start();
+ const asker=await f.call('a','get');
+ assert.equal(asker.question,rows[0].question);
+ assert.equal(asker.shortAnswer,'At the airport.');
+ assert.equal(asker.modelAnswer,shipped[0].modelAnswer);
+ await f.call('b','hint-request');
+ await f.call('a','hint-next');
+ const hinted=await f.call('b','get');
+ assert.equal(hinted.question,asker.question);
+ assert.equal(hinted.shortAnswer,undefined);
+ assert.equal(hinted.modelAnswer,undefined);
+ await f.call('a','answer-open');
+ await f.call('a','grade',{ok:true});
+ const graded=await f.call('b','get');
+ assert.equal(graded.question,asker.question);
+ assert.equal(graded.shortAnswer,asker.shortAnswer);
+ assert.equal(graded.modelAnswer,asker.modelAnswer);
+ await f.call('a','next');
+ assert.equal((await f.call('b','get',{index:1})).shortAnswer,rows[1].shortAnswer);
+ assert.equal((await f.call('a','get',{index:1})).shortAnswer,undefined);
+});

@@ -48,3 +48,45 @@ test('published open QA retains both answer variants for one pair question and s
   assert.equal(writing.record(open,answer,result,new Set(),null).xp,0);
  }
 });
+
+test('reviewed open Q&A suggestions preserve source identities, full answers and original feed version',async()=>{
+ const pair=require('../pair-studio-qa.js');
+ const legacy=require('../pair_text_qa.json');
+ const published=require('../studio-content.json');
+ const proposal=require('../pair-qa-simple.review.json');
+ const original=entries(published,'open');
+ const before=await version(original.flatMap(g=>g.rows));
+ let matched=0;
+ for(const group of original.filter(g=>g.subject==='英C')){
+  const result=pair.simplify(group.rows,proposal,{source:'studio',lesson:group.id,part:group.name});
+  for(const [i,row] of result.entries()){
+   const source=group.rows[i];
+   assert.equal(row.id,source.id);
+   assert.equal(row.modelAnswer,source.modelAnswer);
+   assert.equal(row.explanation,source.explanation);
+   if(row!==source){assert.ok(row.shortAnswer);matched++;}
+  }
+ }
+ for(const row of legacy.filter(q=>q.status==='公開')){
+  const [simple]=pair.simplify([row],proposal,{...row,source:'legacy'});
+  assert.equal(simple.id,row.id);
+  assert.equal(simple.modelAnswer,row.modelAnswer);
+  assert.equal(simple.acceptedAnswers,row.acceptedAnswers);
+  if(simple!==row)matched++;
+ }
+ assert.equal(matched,proposal.length);
+ assert.equal(await version(entries(published,'open').flatMap(g=>g.rows)),before);
+});
+
+test('a changed original, another Part, duplicate proposal and Closed Q&A all keep the original row',()=>{
+ const {simplify}=require('../pair-studio-qa.js');
+ const row={id:'studio-1',question:'Why did Kazu decide to accept the offer?',modelAnswer:'He wanted to show his respect for Dick.'};
+ const slot={source:'studio',lesson:'8',part:'3'};
+ const proposal={...slot,originalQuestion:row.question,originalAnswer:row.modelAnswer,question:'Why did Kazu accept the offer?',answer:'To show respect for Dick.'};
+ assert.equal(simplify([row],[proposal],slot)[0].question,proposal.question);
+ const changed={...row,modelAnswer:'He had another reason.'};
+ assert.equal(simplify([changed],[proposal],slot)[0],changed);
+ assert.equal(simplify([row],[proposal],{...slot,part:'4'})[0],row);
+ assert.equal(simplify([row],[proposal,proposal],slot)[0],row);
+ assert.equal(simplify([row],[proposal],{...slot,closedQuestions:new Set([row.question])})[0],row);
+});
