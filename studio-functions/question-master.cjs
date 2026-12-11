@@ -1,7 +1,7 @@
 'use strict';
 
 const {createHash,randomUUID} = require('node:crypto');
-const {TYPES,compactQuestions,checkInput,checkQuestions,questionKey,sheetAnswer,readSheetQuestion,validGeneratedClosedQa} = require('./studio-core.cjs');
+const {TYPES,SHEET_TYPE_LABELS,canonicalSheetType,compactQuestions,checkInput,checkQuestions,questionKey,sheetAnswer,readSheetQuestion,validGeneratedClosedQa} = require('./studio-core.cjs');
 
 const HEADER = ['schema','batchId','questionId','subject','lesson','part','type','question','answer','translation',
  'status','accepted','createdAt','updatedAt','teacherUid','sourceHash','destination','commit','version','requestHash'];
@@ -24,6 +24,8 @@ function availableTitle(base,titles){
  throw fail(409,'利用できるタブ名を確認できません');
 }
 const rowData = rows => rows.map(row=>({values:row.map(stringValue=>({userEnteredValue:{stringValue}}))}));
+
+const sheetRows=rows=>rows.map(row=>row.map((value,index)=>index===6?SHEET_TYPE_LABELS[value]:value));
 
 function prepareBatch(body,uid,now) {
  const {batchId} = body;
@@ -171,7 +173,8 @@ async function valuesById(request,sheets,valueRenderOption){
 function managedBatch(values,sheetId){
  const input=Array.isArray(values)?values.slice(1):[];
  const firstDraft=input.findIndex(row=>row?.[0]===''||!row?.length);
- const rows=firstDraft<0?input:input.slice(0,firstDraft);
+ const rows=(firstDraft<0?input:input.slice(0,firstDraft)).map(row=>Array.isArray(row)?
+  row.map((value,index)=>index===6?canonicalSheetType(value):value):row);
  const drafts=firstDraft<0?[]:input.slice(firstDraft);
  if(drafts.some(row=>!Array.isArray(row)||row.some((value,index)=>(index<6||index>9)&&value!=='')))return null;
  const first=rows[0], id=first?.[1];
@@ -191,7 +194,7 @@ async function saveBatch(body,uid,options) {
  try{
   const request=await authenticatedSheets(options);
   const sheetId=numericId(batch.batchId);
-  const rows=rowData([HEADER,...batch.rows,batch.sourceRow]);
+  const rows=rowData([HEADER,...sheetRows([...batch.rows,batch.sourceRow])]);
   let sheets=await sheetProperties(request);
   for(let attempt=0;attempt<=3;attempt++){
    const found=sheets.find(sheet=>sheet.sheetId===sheetId);
@@ -460,7 +463,7 @@ async function writeRows(request,batchId,version,rows,batch,extra=[]) {
  }else if(batch&&endRow>batch.gridRows)requests.push({appendDimension:{sheetId,dimension:'ROWS',length:endRow-batch.gridRows}});
   const destination=batch?{range:{sheetId,startRowIndex:1,endRowIndex:endRow,startColumnIndex:0,endColumnIndex:HEADER.length}}:
    {start:{sheetId,rowIndex:1,columnIndex:0}};
-  requests.push({updateCells:{...destination,rows:rowData(content),fields:'userEnteredValue'}});
+  requests.push({updateCells:{...destination,rows:rowData(sheetRows(content)),fields:'userEnteredValue'}});
   const result=await request(':batchUpdate',{requests});
   if([400,409].includes(result.status))throw fail(409,'更新競合または保存形式の不一致です。履歴を再検索してください');
   if(!result.ok)throw fail(502,'変更を確認できません。履歴を再検索してください');
@@ -535,7 +538,7 @@ function stageChanges(values,batch,operationKey,uid,now){
      (raw[5]||'')!==(original?.[2]||''))
    throw fail(400,`編集タブの ${i+2} 行目の形式を確認してください`);
   const [type='',question='',answer='',translation='',action='']=raw;
-  const cells=[type,question,answer,translation].map(value=>value.trim());
+  const cells=[canonicalSheetType(type),...([question,answer,translation].map(value=>value.trim()))];
   const editing=original&&cells.some((value,j)=>value!==original[j+6]);
   const immutable=original&&['公開済','取下げ済'].includes(original[10]);
   if(action&&(!original||action!=='削除'))throw fail(400,`${i+2} 行目の操作欄を確認してください`);
@@ -544,7 +547,7 @@ function stageChanges(values,batch,operationKey,uid,now){
    changes.push({operation:'削除',before:original[7]});
    continue;
   }
-  if(!original&&cells.every(value=>!value))continue;
+  if(!original&&!type.trim()&&cells.slice(1).every(value=>!value))continue;
   if(!TYPES.includes(cells[0])||cells.slice(1).some(value=>!value))
    throw fail(400,`${i+2} 行目の分類・問題文・正解・訳を入力してください。削除は操作欄を使ってください`);
   if(original&&!editing){rows.push([...original]);continue;}
@@ -595,13 +598,13 @@ async function sheetEditing(body,uid,options,operation){
  let sheet=sheets.find(item=>item.sheetId===sheetId);
  if(!sheet&&operation==='open'){
   const title=availableTitle('編集_'+batchTitle(...batch.rows[0].slice(3,6))+'_v'+version,sheets.map(s=>s.title));
-  const rows=[[...STAGE_COLUMNS,base],...batch.rows.map(row=>[...row.slice(6,10),'',row[2]])];
+  const rows=[[...STAGE_COLUMNS,base],...batch.rows.map(row=>[SHEET_TYPE_LABELS[row[6]],...row.slice(7,10),'',row[2]])];
   const grid={sheetId,startRowIndex:1,endRowIndex:101,startColumnIndex:0,endColumnIndex:5};
   const created=await request(':batchUpdate',{requests:[
    {addSheet:{properties:{sheetId,title,gridProperties:{rowCount:101,columnCount:6,frozenRowCount:1}}}},
    {updateCells:{start:{sheetId,rowIndex:0,columnIndex:0},rows:rowData(rows),fields:'userEnteredValue'}},
    {repeatCell:{range:grid,cell:{userEnteredFormat:{numberFormat:{type:'TEXT'}}},fields:'userEnteredFormat.numberFormat'}},
-   ...[[0,TYPES],[4,['削除']]].map(([column,choices])=>({setDataValidation:{
+   ...[[0,[...TYPES.map(type=>SHEET_TYPE_LABELS[type]),...TYPES]],[4,['削除']]].map(([column,choices])=>({setDataValidation:{
     range:{...grid,startColumnIndex:column,endColumnIndex:column+1},
     rule:{condition:{type:'ONE_OF_LIST',values:choices.map(userEnteredValue=>({userEnteredValue}))},
      strict:true,showCustomUi:true},
@@ -703,7 +706,8 @@ async function manualSheetQuestion(body,uid,options,operation){
  const cells=(await response.json()).valueRanges?.[0]?.valueRange?.values?.[0];
  if(!Array.isArray(cells)||cells.length!==4||cells.some(value=>typeof value!=='string'||!value.trim()||value.startsWith('=')))
   throw fail(400,'分類・問題文・正解・日本語訳を文字で入力してください');
- const [type,question,answer,translation]=cells.map(value=>value.trim());
+ const [label,question,answer,translation]=cells.map(value=>value.trim());
+ const type=canonicalSheetType(label);
  if(!TYPES.includes(type))throw fail(400,'問題の分類を確認してください');
  const batch=await readBatch(request,batchId);
  const item=checkQuestions({[type]:[readSheetQuestion(type,question,answer,translation)]},{allowEmpty:true,requireAllTypes:false,subject:batch.rows[0][3]})[type][0];
@@ -750,7 +754,8 @@ function directManualInputs({rows,storedRows,raw,legacy,batchId}){
   try{
    if(fields.length!==4||fields.some(cell=>typeof cell!=='string'||!cell.trim()||cell.trimStart().startsWith('=')))
     throw fail(400,'分類・問題文・正解・日本語訳を文字で入力してください');
-   const [type,question,answer,translation]=fields.map(cell=>cell.trim());
+   const [categoryLabel,question,answer,translation]=fields.map(cell=>cell.trim());
+   const type=canonicalSheetType(categoryLabel);
    if(!TYPES.includes(type))throw fail(400,'問題の分類を確認してください');
    const [item]=checkQuestions({[type]:[readSheetQuestion(type,question,answer,translation)]},
     {subject:rows[0][3],allowEmpty:true,requireAllTypes:false})[type];
@@ -879,7 +884,8 @@ async function inlineManualQuestions(body,uid,options,operation){
   const fields=cells.slice(6,10);
   if(fields.length!==4||fields.some(value=>typeof value!=='string'||!value.trim()||value.startsWith('=')))
    throw fail(400,'選択した全行に分類・問題文・正解・訳を入力してください');
-  const [type,question,answer,translation]=fields.map(value=>value.trim());
+  const [label,question,answer,translation]=fields.map(value=>value.trim());
+  const type=canonicalSheetType(label);
   if(!TYPES.includes(type))throw fail(400,'問題の分類を確認してください');
   const id=batchId+':inline:'+hash(category(type)+':'+questionKey(question)).slice(0,24);
   const duplicate=rows.find(row=>category(row[6])===category(type)&&questionKey(row[7])===questionKey(question));
