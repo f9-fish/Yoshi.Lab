@@ -324,7 +324,7 @@ html body:not(.unused-yoshilab-selector) {
 #qaExit:focus-visible{outline:2px solid #ffd0d6;outline-offset:3px;}
 #qaExitActions:has(#qaExit.hidden){display:none;}
 </style>
-<link rel="stylesheet" href="./pair-menu.css?v=1"><link rel="stylesheet" href="./favorites.css?v=4"><link rel="stylesheet" href="./practice-next.css?v=2"><link rel="stylesheet" href="./lesson-seasons.css"><link rel="stylesheet" href="./pair-arena.css?v=217"><link rel="stylesheet" href="./practice-exit.css"><script src="./practice-exit.js"></script><link rel="stylesheet" href="./pair-qa-reading.css"></head><body><div class="wrap"><a class="pair-return" href="./index.html">← 通常練習に戻る</a><header class="pair-header"><h1 class="pair-brand">Yoshi<span class="brand-accent">.Lab</span><span class="pair-suffix">PAIR</span></h1><p class="sub pair-header-motto">LEARN × LEVEL UP</p>
+<link rel="stylesheet" href="./pair-menu.css?v=question-order"><link rel="stylesheet" href="./favorites.css?v=4"><link rel="stylesheet" href="./practice-next.css?v=2"><link rel="stylesheet" href="./lesson-seasons.css"><link rel="stylesheet" href="./pair-arena.css?v=217"><link rel="stylesheet" href="./practice-exit.css"><script src="./practice-exit.js"></script><link rel="stylesheet" href="./pair-qa-reading.css"></head><body><div class="wrap"><a class="pair-return" href="./index.html">← 通常練習に戻る</a><header class="pair-header"><h1 class="pair-brand">Yoshi<span class="brand-accent">.Lab</span><span class="pair-suffix">PAIR</span></h1><p class="sub pair-header-motto">LEARN × LEVEL UP</p>
 <div class="row pair-sound"><button id="soundToggle" type="button" aria-pressed="false"><span class="arena-sound-icon" aria-hidden="true"></span><span id="soundToggleLabel">🔇 効果音をON</span></button><span class="muted pair-sound-help">各スマホで一度押してね</span></div>
 <div id="status" class="status" role="status">Firebaseに接続しています…</div></header>
 <section id="lobby" class="panel hidden"><div id="wizard"><div class="step-label" id="stepLabel">STEP 1 / 5</div><h2 id="stepTitle">科目を選ぼう</h2><button type="button" id="stepBack" class="step-back hidden">← 戻る</button><div id="stepChoices"></div><p class="status" id="stepMessage"></p></div><div class="join-area"><h2>参加コードを持っている人（生徒B）</h2><p class="muted">生徒Aが作った6桁のコードを入力して参加してね。</p><div class="row"><input id="joinCode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6桁のコード" aria-label="参加コード"><button id="join">参加（生徒B）</button></div></div></section>
@@ -370,7 +370,7 @@ html body:not(.unused-yoshilab-selector) {
 <footer class="arena-footer"><span>LEARN × LEVEL UP</span><div id="qaExitActions"><button id="qaExit" type="button" class="hidden" aria-label="2人のペアワークを終了" title="2台とも終了します">終了</button></div></footer>
 </div><div id="feedback" class="panel hidden"><div id="feedbackTitle" class="judgment" role="status">正答確認</div><div id="feedbackWordCard" class="hidden"><div class="feedback-word-label">正しい英単語</div><div id="feedbackWord" class="feedback-word"></div><div id="feedbackMeaning" class="feedback-meaning"></div></div><p id="feedbackAnswer" class="english"></p><button id="next" class="practice-next primary" style="width:100%">次の問題へ →</button><p id="nextHint" class="muted"></p></div></section><section id="change" class="panel hidden"><h2>🔄 役割交代！</h2><p><span id="changeExplanation">出題者と回答者が入れ替わるよ。</span></p></section></section>
 <div id="pairRoleOverlay" class="pair-role-overlay hidden" role="status" aria-live="polite"><div class="pair-role-overlay-card"><div class="pair-role-overlay-title">🔄 役割チェンジ！</div><div id="pairRoleOverlaySub" class="pair-role-overlay-sub"></div></div></div><section id="done" class="panel hidden"><h2>🎉 おつかれさま！</h2><p class="big" id="result"></p><p class="muted" id="detail"></p><button id="back" class="primary">Home</button></section></div>
-<script src="./lesson-seasons.js"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./pair-reading-tf.js?v=2"></script><script src="./answer-variants.js?v=1"></script><script src="./pair-qa-config.js?v=1"></script><script src="./pair-qa-spark-core.js?v=3"></script><script src="./studio-practice.js?v=open-qa-214"></script><script src="./pair-studio-qa.js?v=simple-235"></script><script src="./pair-qa-spark.js?v=simple-235"></script><script src="./pair-qa-client.js?v=3"></script><script src="./pair-qa-reading-data.js"></script><script src="./pair-qa-reading.js"></script><script type="module">
+<script src="./lesson-seasons.js"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./pair-reading-tf.js?v=2"></script><script src="./answer-variants.js?v=1"></script><script src="./pair-qa-config.js?v=1"></script><script src="./pair-qa-spark-core.js?v=3"></script><script src="./studio-practice.js?v=open-qa-214"></script><script src="./pair-studio-qa.js?v=simple-235"></script><script src="./pair-qa-spark.js?v=question-order"></script><script src="./pair-qa-client.js?v=3"></script><script src="./pair-qa-reading-data.js"></script><script src="./pair-qa-reading.js"></script><script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js';
 import {getAuth,signInAnonymously,onAuthStateChanged,inMemoryPersistence,browserSessionPersistence,setPersistence} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
 import {getDatabase,ref,onValue,runTransaction,set} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-database.js';
@@ -503,7 +503,7 @@ const catalog=()=>{
 const vocabCards=entry=>(entry?.vocab||[]).map(w=>[vocabWord(w),String((Array.isArray(w)?w[1]:w?.meaning)??'')]).filter(c=>c[0]&&c[1]);
 let tfRows=[],studioTFRows=[],studioVocabulary=[],tfState='loading';
 const tfEntries=()=>YoshiPairReadingTF.entries([...tfRows,...studioTFRows]);
-let selection={subject:'',lesson:'',part:'',mode:'',duration:0},step=0;
+let selection={subject:'',lesson:'',part:'',mode:'',duration:0,questionOrder:'ordered'},step=0;
 const steps=['科目を選ぼう','学習内容を選ぼう','Lessonを選ぼう','Partを選ぼう','制限時間を選ぼう'];
 function choice(label,action,{detail='',disabled=false,featured=false,kind='',mount=$('stepChoices')}={}){
  const b=document.createElement('button');b.type='button';b.className='step-choice'+(featured?' featured':'');b.disabled=disabled;b.dataset.kind=kind;
@@ -565,6 +565,18 @@ function renderStep(){
 
   }else{
     $('stepMessage').textContent='無制限がおすすめ！自分のペースで回答できるよ。';
+    if(selection.mode==='textQA'&&window.YoshiPairQAConfig.backend==='spark'){
+      const order=document.createElement('fieldset'),legend=document.createElement('legend');
+      order.className='step-question-order';legend.textContent='出題順';order.append(legend);
+      for(const [value,label] of [['ordered','順番通り'],['random','ランダム']]){
+        const option=document.createElement('label'),input=document.createElement('input');
+        input.type='radio';input.name='pair-question-order';input.value=value;
+        input.checked=selection.questionOrder===value;
+        input.onchange=()=>{selection.questionOrder=value;};
+        option.append(input,label);order.append(option);
+      }
+      $('stepChoices').append(order);
+    }
     choice('∞ 無制限',()=>createRoom(0),{detail:'おすすめ・時間を気にせず練習',featured:true});
     const row=document.createElement('div');row.className='step-time';$('stepChoices').append(row);
     for(const [seconds,label] of [[10,'10秒'],[30,'30秒'],[60,'60秒']]){
@@ -630,7 +642,7 @@ async function createRoom(duration){
    const studioMode=entry.rows?selection.studioMode:'';
    const version=studioMode?await YoshiPairStudioQA.version(entry.rows):entry.version;
    await setPersistence(auth,browserSessionPersistence);
-   const v=await window.YoshiPairQA.call(app,{action:'create',lesson:entry.wireLesson||entry.id,part:entry.name,duration,version,...(studioMode?{studioMode,legacyVersion:entry.legacyVersion}:{})});
+   const v=await window.YoshiPairQA.call(app,{action:'create',lesson:entry.wireLesson||entry.id,part:entry.name,duration,version,...(window.YoshiPairQAConfig.backend==='spark'?{questionOrder:selection.questionOrder}:{}),...(studioMode?{studioMode,legacyVersion:entry.legacyVersion}:{})});
    qaWatch(v);return;
   }
   const g=currentEntry();if(!g)throw Error('Partを選び直してください');
