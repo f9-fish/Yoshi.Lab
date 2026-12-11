@@ -354,7 +354,7 @@ html body:not(.unused-yoshilab-selector) {
   <div class="arena-metrics">
    <div><span>TEAM SCORE</span><strong id="score">0 / 0</strong></div>
    <div><span>STREAK</span><strong id="pairStreakChip">0</strong></div>
-   <div><span>TIME</span><strong id="timer">00:30</strong></div>
+   <div><span>TIME</span><strong id="timer">∞</strong></div>
   </div>
   <span id="role" class="arena-sr-only"></span>
   <div class="card arena-card">
@@ -503,8 +503,8 @@ const catalog=()=>{
 const vocabCards=entry=>(entry?.vocab||[]).map(w=>[vocabWord(w),String((Array.isArray(w)?w[1]:w?.meaning)??'')]).filter(c=>c[0]&&c[1]);
 let tfRows=[],studioTFRows=[],studioVocabulary=[],tfState='loading';
 const tfEntries=()=>YoshiPairReadingTF.entries([...tfRows,...studioTFRows]);
-let selection={subject:'',lesson:'',part:'',mode:'',duration:0,questionOrder:'ordered'},step=0;
-const steps=['科目を選ぼう','学習内容を選ぼう','Lessonを選ぼう','Partを選ぼう','制限時間を選ぼう'];
+let selection={subject:'',lesson:'',part:'',mode:'',questionOrder:'ordered'},step=0;
+const steps=['科目を選ぼう','学習内容を選ぼう','Lessonを選ぼう','Partを選ぼう','ペアルームを作ろう'];
 function choice(label,action,{detail='',disabled=false,featured=false,kind='',mount=$('stepChoices')}={}){
  const b=document.createElement('button');b.type='button';b.className='step-choice'+(featured?' featured':'');b.disabled=disabled;b.dataset.kind=kind;
  if(kind){const icons={cloze:'M5 4h14v16H5zM8 8h8M8 12h5M8 16h8',vocab:'M4 5h16v14H4zM8 9h8M8 13h3',qa:'M4 4h16v12H9l-5 4zM8 8h8M8 12h5',tf:'m4 7 3 3 5-6M14 15l6 6m0-6-6 6'};const icon=document.createElement('span');icon.className='pair-menu-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[kind]+'"/></svg>';b.append(icon);}
@@ -564,7 +564,7 @@ function renderStep(){
     }
 
   }else{
-    $('stepMessage').textContent='無制限がおすすめ！自分のペースで回答できるよ。';
+    $('stepMessage').textContent='部屋を作ったら、参加コードを相手に伝えてね。';
     if(selection.mode==='textQA'&&window.YoshiPairQAConfig.backend==='spark'){
       const order=document.createElement('fieldset'),legend=document.createElement('legend');
       order.className='step-question-order';legend.textContent='出題順';order.append(legend);
@@ -577,11 +577,7 @@ function renderStep(){
       }
       $('stepChoices').append(order);
     }
-    choice('∞ 無制限',()=>createRoom(0),{detail:'おすすめ・時間を気にせず練習',featured:true});
-    const row=document.createElement('div');row.className='step-time';$('stepChoices').append(row);
-    for(const [seconds,label] of [[10,'10秒'],[30,'30秒'],[60,'60秒']]){
-      const b=document.createElement('button');b.className='step-choice';b.textContent=label;b.onclick=()=>createRoom(seconds);row.append(b);
-    }
+    choice('部屋を作る',createRoom,{featured:true});
     const summary=document.createElement('div');summary.className='step-summary';
     summary.textContent=selection.subject+' / '+lessonLabel(selection.lesson)+(isRonpyo?'':' / '+partLabel(selection.part))+' / '+(selection.mode==='textTF'?'True or False':selection.mode==='textQA'?'本文Q&A':selection.mode==='vocabChoice'?'単語チェック':selection.mode==='vocabTyping'?'単語チェック（タイピング）':selection.mode==='clozeTyping'?'本文穴埋め（タイピング）':'本文穴埋め');
     if(selection.studioMode)summary.textContent=summary.textContent.replace(/本文Q&A$/,YoshiPairStudioQA.modes[selection.studioMode]);
@@ -633,7 +629,8 @@ async function init(studioReady){
 onValue(ref(db,'.info/serverTimeOffset'),snapshot=>{serverOffset=snapshot.val()||0;offsetReady=true;},e=>{console.warn('時刻補正の取得に失敗',e);});
 const getCards=r=>{if(r.mode==='textTF')return YoshiPairReadingTF.cards(r.tfQuestions||[]);if(r.mode==='textQA')return Array.from({length:r.count},()=>['','']);let g=catalog().find(g=>g.subject===r.subject&&g.id===normLesson(r.lesson)&&g.name===normPart(r.part));return r.mode.startsWith('vocab')?vocabCards(g):(g?.text||[]).filter(c=>r.mode!=='cloze'||blank(String(c[0]??'')))};
 function watch(c){if(unsubscribe)unsubscribe();qaView=null;qaRemember('');code=c;unsubscribe=onValue(ref(db,'rooms/'+c),snap=>{let r=snap.val();if(!r){msg('ペアが終了したか、部屋が見つかりません。');return}room=r;render()},err)}
-async function createRoom(duration){
+async function createRoom(){
+ const duration=0;
  if(busy)return;busy=true;
  try{
   if(selection.mode==='textQA'){

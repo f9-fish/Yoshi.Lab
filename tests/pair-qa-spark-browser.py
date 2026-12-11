@@ -46,7 +46,7 @@ with sync_playwright() as p:
    context=browser.new_context(viewport={'width':width,'height':950});page=context.new_page();page.route('**/*',routes(uid));page.on('pageerror',lambda e:errors.append(str(e)));page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');contexts.append(context);pages.append(page)
   A,B=pages
   B.locator('#stepChoices button').filter(has_text='論表').click();assert B.locator('#stepChoices button').filter(has_text='オープンクエスチョン').is_disabled();B.locator('#stepBack').click()
-  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('オープンクエスチョン',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='無制限').click();A.locator('#waiting').wait_for(state='visible')
+  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('オープンクエスチョン',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='部屋を作る').click();A.locator('#waiting').wait_for(state='visible')
   code=A.locator('#roomCode').inner_text();assert re.fullmatch(r'0\d{5}',code)
   B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible');B.locator('#rotationSetup').wait_for(state='visible');assert B.locator('#rotationOptions button').count()==0
   A.locator('#rotationOptions button').filter(has_text={'half':'半分で交代する','one':'1問ずつ交代する','two':'2問ずつ交代する'}[rotation]).click();A.locator('#briefing').wait_for(state='visible');A.locator('#startPair').click();B.locator('#game').wait_for(state='visible')
@@ -169,7 +169,7 @@ with sync_playwright() as p:
   A.locator('#stepChoices button').filter(has_text='Lesson 9').click()
   assert A.locator('#stepChoices button').filter(has_text='Part 3').count()==0
   A.locator('#stepChoices button').filter(has_text='Part 2').click()
-  A.locator('#stepChoices button').filter(has_text='無制限').click()
+  A.locator('#stepChoices button').filter(has_text='部屋を作る').click()
   A.locator('#waiting').wait_for(state='visible')
   B.locator('#joinCode').fill(A.locator('#roomCode').inner_text());B.locator('#join').click()
   A.locator('#rotationOptions button').filter(has_text='1問ずつ交代する').click()
@@ -215,7 +215,7 @@ with sync_playwright() as p:
  part=page.locator('#stepChoices button').filter(has_text='Part 1')
  assert part.count()==1
  part.click()
- page.locator('#stepChoices button').filter(has_text='無制限').click()
+ page.locator('#stepChoices button').filter(has_text='部屋を作る').click()
  page.locator('#waiting').wait_for(state='visible')
  code=page.locator('#roomCode').inner_text()
  status,body=server({'op':'get','p':f'pairQaSpark/rooms/{code}','uid':'A'})
@@ -237,7 +237,7 @@ with sync_playwright() as p:
  expected=part.locator('small').inner_text()
  assert '19語' in expected,expected
  part.click()
- A.locator('#stepChoices button').filter(has_text='無制限').click()
+ A.locator('#stepChoices button').filter(has_text='部屋を作る').click()
  A.locator('#waiting').wait_for(state='visible')
  B.locator('#joinCode').fill(A.locator('#roomCode').inner_text());B.locator('#join').click()
  A.locator('#rotationOptions button').filter(has_text='1問ずつ交代する').click()

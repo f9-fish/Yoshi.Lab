@@ -41,7 +41,7 @@ with sync_playwright() as p:
   assert A.locator('#stepChoices button[data-kind=qa], #stepChoices button[data-kind=tf]').count()==4
   assert 'linear-gradient' in A.locator('[data-kind=tf]').evaluate('el=>getComputedStyle(el).backgroundImage')
   assert A.evaluate('document.documentElement.scrollWidth<=innerWidth');A.screenshot(path=f'/tmp/pair-menu-{width}.png',full_page=True)
-  A.locator('[data-kind=tf]').click();A.locator('#stepChoices button').filter(has_text='Lesson 8').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='無制限').click();A.locator('#waiting').wait_for(state='visible');code=A.locator('#roomCode').inner_text();assert re.fullmatch(r'[1-9]\d{5}',code)
+  A.locator('[data-kind=tf]').click();A.locator('#stepChoices button').filter(has_text='Lesson 8').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='部屋を作る').click();A.locator('#waiting').wait_for(state='visible');code=A.locator('#roomCode').inner_text();assert re.fullmatch(r'[1-9]\d{5}',code)
   # Guest sees a later empty catalog, yet joins the host's frozen question set.
   resynced=True;B.reload();B.locator('#lobby').wait_for(state='visible');B.locator('#stepChoices button').filter(has_text='英C').click();B.wait_for_function("document.querySelector('[data-kind=tf]').disabled")
   B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible')

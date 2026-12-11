@@ -1393,8 +1393,8 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
  <p id="ronpyoStatus" role="status"></p>
 </section>
 <div id="practice" class="hidden">
-<section class="panel" id="soloSessionSettings"><h2>⚙️ セッション設定</h2><div class="settings"><div class="field"><label for="mode">学習モード</label><select id="mode"><option value="cloze">穴埋めモード</option><option value="normal">英→日モード</option></select></div><div class="field" id="directionField"><label for="direction">出題方向</label><select id="direction"><option value="en">英語 → 日本語</option><option value="ja">日本語 → 英語</option><option value="mix">毎問ランダム</option></select></div><div class="field"><label for="duration">制限時間</label><select id="duration"><option value="10">10秒</option><option value="30">30秒</option><option value="60">1分</option><option value="0" selected>無制限</option></select></div><div class="field"><label for="order">出題順序</label><select id="order"><option value="ordered" selected>順番通り</option><option value="random">ランダム</option></select></div></div><div class="space"></div><div class="controls"><button class="primary" id="start">▶ スタート</button><button id="pause" disabled>一時停止</button><button class="outline" id="reset">リセット</button><button id="finishSession" class="green" disabled>終了して記録</button></div></section>
-<section class="panel"><div class="statrow"><div class="stat hidden" id="textClozeTimerStat"><strong id="timer">00:30</strong><span>この問題の残り時間</span></div><div class="stat"><strong id="role">A</strong><span>回答者</span></div><div class="stat"><strong id="score">0 / 0</strong><span>正解 / 回答</span></div><div class="stat"><strong id="progress">0 / 8</strong><span>出題済み / 全問</span></div></div><div class="solo-streak-banner"><span class="streak-chip" id="soloStreakChip">🔥 0 STREAK</span><div class="hint-button-stack solo-hint-top"><button type="button" class="question-hint-button" id="soloInitialHint" disabled>💡 ヒント</button><small class="hint-button-caption">各語の頭文字を見る</small></div></div><div class="space"></div><div class="card" aria-live="polite"><div class="hint" id="cardLabel">STARTを押して開始</div><div class="question-hint-row solo-question-row"><div class="prompt" id="question">Ready?</div></div><div id="soloInitialText" class="question-hint-output" aria-live="polite"></div><div class="answer hidden" id="answer"></div><div class="hint" id="cardHint">回答者は画面を見ずに、出題者が読み上げてもOK！</div><div id="clozeSpeechControls" class="controls hidden" style="width:100%;margin-top:8px"><button type="button" id="clozeSpeak" class="primary">🔊 もう一度聞く</button><button type="button" id="clozeSpeechSpeed">通常速度</button></div></div><div class="space"></div><div id="soloTypingArea" class="hidden" style="margin:12px 0"><p style="margin:0 0 7px;color:#d2e8ff">英文中の空欄をそれぞれ入力してね（Enterで次の欄へ）</p><input id="soloTypingInput" class="hidden" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="soloTypingSubmit" class="primary" style="width:100%;margin-top:8px">回答する</button><p id="soloTypingFeedback" aria-live="polite"></p><button type="button" id="soloTypingNext" class="practice-next primary hidden" style="width:100%;margin-top:10px">次の問題へ →</button></div><button class="primary" id="reveal" style="width:100%" disabled>答えを見る</button><div class="space"></div><div class="grid2"><button class="green" id="correct" disabled>✓ 正解</button><button class="red" id="wrong" disabled>✕ 不正解</button></div><div class="space"></div><div class="controls"><button id="skip" disabled>スキップ</button><button id="switch" disabled>⇄ A / B 交代</button></div><p class="muted" id="message">全問出題したら、選択した出題順序で次の周回に入ります。</p></section>
+<section class="panel" id="soloSessionSettings"><h2>⚙️ セッション設定</h2><div class="settings"><div class="field"><label for="mode">学習モード</label><select id="mode"><option value="cloze">穴埋めモード</option><option value="normal">英→日モード</option></select></div><div class="field" id="directionField"><label for="direction">出題方向</label><select id="direction"><option value="en">英語 → 日本語</option><option value="ja">日本語 → 英語</option><option value="mix">毎問ランダム</option></select></div><div class="field"><label for="order">出題順序</label><select id="order"><option value="ordered" selected>順番通り</option><option value="random">ランダム</option></select></div></div><div class="space"></div><div class="controls"><button class="primary" id="start">▶ スタート</button><button id="pause" disabled>一時停止</button><button class="outline" id="reset">リセット</button><button id="finishSession" class="green" disabled>終了して記録</button></div></section>
+<section class="panel"><div class="statrow"><div class="stat"><strong id="role">A</strong><span>回答者</span></div><div class="stat"><strong id="score">0 / 0</strong><span>正解 / 回答</span></div><div class="stat"><strong id="progress">0 / 8</strong><span>出題済み / 全問</span></div></div><div class="solo-streak-banner"><span class="streak-chip" id="soloStreakChip">🔥 0 STREAK</span><div class="hint-button-stack solo-hint-top"><button type="button" class="question-hint-button" id="soloInitialHint" disabled>💡 ヒント</button><small class="hint-button-caption">各語の頭文字を見る</small></div></div><div class="space"></div><div class="card" aria-live="polite"><div class="hint" id="cardLabel">STARTを押して開始</div><div class="question-hint-row solo-question-row"><div class="prompt" id="question">Ready?</div></div><div id="soloInitialText" class="question-hint-output" aria-live="polite"></div><div class="answer hidden" id="answer"></div><div class="hint" id="cardHint">回答者は画面を見ずに、出題者が読み上げてもOK！</div><div id="clozeSpeechControls" class="controls hidden" style="width:100%;margin-top:8px"><button type="button" id="clozeSpeak" class="primary">🔊 もう一度聞く</button><button type="button" id="clozeSpeechSpeed">通常速度</button></div></div><div class="space"></div><div id="soloTypingArea" class="hidden" style="margin:12px 0"><p style="margin:0 0 7px;color:#d2e8ff">英文中の空欄をそれぞれ入力してね（Enterで次の欄へ）</p><input id="soloTypingInput" class="hidden" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="soloTypingSubmit" class="primary" style="width:100%;margin-top:8px">回答する</button><p id="soloTypingFeedback" aria-live="polite"></p><button type="button" id="soloTypingNext" class="practice-next primary hidden" style="width:100%;margin-top:10px">次の問題へ →</button></div><button class="primary" id="reveal" style="width:100%" disabled>答えを見る</button><div class="space"></div><div class="grid2"><button class="green" id="correct" disabled>✓ 正解</button><button class="red" id="wrong" disabled>✕ 不正解</button></div><div class="space"></div><div class="controls"><button id="skip" disabled>スキップ</button><button id="switch" disabled>⇄ A / B 交代</button></div><p class="muted" id="message">全問出題したら、選択した出題順序で次の周回に入ります。</p></section>
 <div id="typingSessionControls" class="controls hidden" style="margin:12px 0"></div>
 <section class="panel"><h2>🏆 スコアボード</h2><div class="grid2"><div class="stat"><strong id="scoreA">0 / 0</strong><span>生徒A（正解 / 回答）</span></div><div class="stat"><strong id="scoreB">0 / 0</strong><span>生徒B（正解 / 回答）</span></div></div><div class="space"></div><button class="outline" id="export">結果をCSV保存</button></section>
 <section class="panel hidden"><details id="editor"><summary>✏️ 先生用：熟語リストを編集する</summary><div><p class="muted">1行に「英語 | 日本語」を入力。タブ区切りもOK。保存した内容はこの端末のブラウザに記憶されます。生徒の端末へ共有する場合は、下の「共有用HTMLを保存」を使ってください。</p><textarea id="terms" spellcheck="false"></textarea><div class="space"></div><div class="controls"><button class="primary" id="save">この端末に保存</button><button id="restore">初期リストに戻す</button><button id="share">共有用HTMLを保存</button></div><p id="editMessage" class="notice"></p></div></details></section></div><div class="footer">Yoshi<span class="brand-accent">.Lab</span></div></div>
@@ -1541,7 +1541,7 @@ let soloIdentity,vocabIdentity;
 const newPracticeIdentity=()=>({id:crypto.randomUUID(),uid:window.YoshiAccount?.user?.uid||null});
 let soloStreak={A:0,B:0},soloNextPending=false,soloBestStreak=0,soloSaved=false;
 function updateSoloStreak(){if($('soloStreakChip'))$('soloStreakChip').textContent='🔥 '+soloStreak[active]+' STREAK'}
-let groups=[], subject='', unit=null, terms=[], deck=[], availableIndices=[],seen=0,last=-1,current=-1,flipped=false,round=0,dir='en',active='A',running=false,paused=false,remaining=30,deadline=0,tick=null,stats={A:{right:0,total:0},B:{right:0,total:0}},history=[];
+let groups=[], subject='', unit=null, terms=[], deck=[], availableIndices=[],seen=0,last=-1,current=-1,flipped=false,round=0,dir='en',active='A',running=false,paused=false,stats={A:{right:0,total:0},B:{right:0,total:0}},history=[];
 const show=(id,yes)=>$(id).classList.toggle('hidden',!yes);
 
 // Keep the existing navigation screens; place pair work below the active choice panel.
@@ -1590,7 +1590,7 @@ const pairObserver=new MutationObserver(syncPairPlacement);
 selectionScreens.forEach(id=>pairObserver.observe($(id),{attributes:true,attributeFilter:['class']}));
 syncPairPlacement();
 
-function display(){ $('role').textContent=active;$('scoreA').textContent=stats.A.right+' / '+stats.A.total;$('scoreB').textContent=stats.B.right+' / '+stats.B.total;let s=stats.A.right+stats.B.right,t=stats.A.total+stats.B.total;$('score').textContent=s+' / '+t;$('progress').textContent=seen+' / '+availableIndices.length;updateSoloStreak();$('timer').textContent=remaining===Infinity?'∞':String(Math.floor(Math.max(0,remaining)/60)).padStart(2,'0')+':'+String(Math.max(0,remaining)%60).padStart(2,'0')}
+function display(){ $('role').textContent=active;$('scoreA').textContent=stats.A.right+' / '+stats.A.total;$('scoreB').textContent=stats.B.right+' / '+stats.B.total;let s=stats.A.right+stats.B.right,t=stats.A.total+stats.B.total;$('score').textContent=s+' / '+t;$('progress').textContent=seen+' / '+availableIndices.length;updateSoloStreak()}
 function shuffle(){let arr=availableIndices.slice();if($('order').value==='random'){for(let i=arr.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}if(arr.length>1&&arr[0]===last)[arr[0],arr[1]]=[arr[1],arr[0]];}else if(arr.length>1&&arr[0]===last){/* 順番通りではシートの並びを優先 */}deck=arr.reverse();seen=0;round++}
 // 丸括弧の中身を空欄にする。複数箇所の指定にも対応。
 const hasBlank=english=>/\([^()]+\)/.test(english);
@@ -1759,8 +1759,6 @@ function next(){
  $('soloInitialText').textContent='';$('soloInitialHint').disabled=false;
  stopClozeSpeech();show('clozeSpeechControls',false);
  if(!deck.length)shuffle();
- remaining=selectedSeconds();
- deadline=remaining===Infinity?0:Date.now()+remaining*1000;
  current=deck.pop();last=current;seen++;flipped=false;
  const cloze=$('mode').value==='cloze';
  window.YoshiFavorites?.show($('question'),studioPractice?null:window.YoshiFavoriteQuestions.text(subject,cloze?(selectedStudyMode==='textTyping'?'textTyping':'cloze'):'translation',...terms[current]));
@@ -1777,42 +1775,31 @@ function next(){
  $('cardHint').textContent=cloze?'（　　　）に入る英語を答えよう':dir==='en'?'日本語で答えよう':'英語で答えよう';
  show('soloTypingArea',selectedStudyMode==='textTyping'&&cloze);$('soloTypingInput').value='';$('soloTypingInput').disabled=false;$('soloTypingSubmit').disabled=false;$('soloTypingFeedback').textContent='';delete $('soloTypingFeedback').dataset.result;show('soloTypingNext',false);show('reveal',selectedStudyMode!=='textTyping');$('reveal').disabled=selectedStudyMode==='textTyping';$('correct').disabled=true;$('wrong').disabled=true;display()
 }
-function selectedSeconds(){const n=Number($('duration').value);return n===0?Infinity:n}
-function lockSettings(b){['direction','duration','order','mode','start'].forEach(x=>$(x).disabled=b)}
+function lockSettings(b){['direction','order','mode','start'].forEach(x=>$(x).disabled=b)}
 const soloAnsweredIndices=new Set();
 function start(){
  show('reveal',selectedStudyMode!=='textTyping');
  if(running||!availableIndices.length)return;
- clearInterval(tick);tick=null;running=true;paused=false;activeTimer.start();document.body.classList.add('yoshi-game-started');
+ running=true;paused=false;activeTimer.start();document.body.classList.add('yoshi-game-started');
  active='A';stats={A:{right:0,total:0},B:{right:0,total:0}};
  history=[];deck=[];round=0;last=-1;soloStreak={A:0,B:0};soloBestStreak=0;soloSaved=false;soloIdentity=newPracticeIdentity();soloAnsweredIndices.clear();clearStreakCelebration();lockSettings(true);
  $('finishSession').disabled=false;$('pause').textContent='一時停止';$('pause').disabled=false;$('skip').disabled=false;$('switch').disabled=true;
- next();tick=setInterval(updateClock,200);display();
- $('message').textContent='各問題ごとにタイマーがリセットされます。時間切れは不正解として次の問題へ進みます。';
-}
-function updateClock(){
- if(!running||paused||soloNextPending||remaining===Infinity||(selectedStudyMode==='textTyping'&&flipped))return;
- remaining=Math.max(0,Math.ceil((deadline-Date.now())/1000));display();
- if(remaining===0){
-  soloAnsweredIndices.add(current);
-  soloStreak[active]=0;stats[active].total++;
-  history.push({role:active,english:terms[current][0],japanese:terms[current][1],correct:'時間切れ'});
-  next();
- }
+ next();display();
+ $('message').textContent='自分のペースで問題に答えよう。';
 }
 function finish(){
  window.YoshiFavorites?.show($('question'),null);
  stopClozeSpeech();show('clozeSpeechControls',false);show('soloTypingArea',false);
  if(!soloSaved&&stats.A.total+stats.B.total){soloSaved=true;saveSoloRecord('text',stats.A.right+stats.B.right,stats.A.total+stats.B.total,soloBestStreak,activeTimer.stop(),availableIndices.length>0&&soloAnsweredIndices.size>=availableIndices.length,!studioPractice,soloIdentity)}
- clearInterval(tick);tick=null;running=false;paused=false;document.body.classList.remove('yoshi-game-started');lockSettings(false);
+ running=false;paused=false;document.body.classList.remove('yoshi-game-started');lockSettings(false);
  ['reveal','correct','wrong','skip','switch','pause','finishSession'].forEach(x=>$(x).disabled=true);
  $('cardLabel').textContent='終了';$('question').textContent='おつかれさま！';show('answer',false);
  $('cardHint').textContent='スコアを確認しよう';
 }
-function reset(){window.YoshiFavorites?.show($('question'),null);$('soloInitialText').textContent='';$('soloInitialHint').disabled=true;stopClozeSpeech();show('clozeSpeechControls',false);if(running&&!soloSaved&&stats.A.total+stats.B.total){soloSaved=true;saveSoloRecord('text',stats.A.right+stats.B.right,stats.A.total+stats.B.total,soloBestStreak,activeTimer.stop(),availableIndices.length>0&&soloAnsweredIndices.size>=availableIndices.length,!studioPractice,soloIdentity)}else activeTimer.cancel();soloStreak={A:0,B:0};soloAnsweredIndices.clear();soloNextPending=false;clearStreakCelebration();clearInterval(tick);tick=null;running=false;paused=false;lockSettings(false);['reveal','correct','wrong','skip','switch','pause','finishSession'].forEach(x=>$(x).disabled=true);stats={A:{right:0,total:0},B:{right:0,total:0}};history=[];deck=[];round=0;seen=0;availableIndices=terms.map((_,i)=>i).filter(i=>$('mode').value!=='cloze'||hasBlank(terms[i][0]));active='A';remaining=selectedSeconds();$('question').textContent='Ready?';$('cardLabel').textContent='STARTを押して開始';show('answer',false);$('message').textContent='全問出題したら、選択した出題順序で次の周回に入ります。';display()}
+function reset(){window.YoshiFavorites?.show($('question'),null);$('soloInitialText').textContent='';$('soloInitialHint').disabled=true;stopClozeSpeech();show('clozeSpeechControls',false);if(running&&!soloSaved&&stats.A.total+stats.B.total){soloSaved=true;saveSoloRecord('text',stats.A.right+stats.B.right,stats.A.total+stats.B.total,soloBestStreak,activeTimer.stop(),availableIndices.length>0&&soloAnsweredIndices.size>=availableIndices.length,!studioPractice,soloIdentity)}else activeTimer.cancel();soloStreak={A:0,B:0};soloAnsweredIndices.clear();soloNextPending=false;clearStreakCelebration();running=false;paused=false;lockSettings(false);['reveal','correct','wrong','skip','switch','pause','finishSession'].forEach(x=>$(x).disabled=true);stats={A:{right:0,total:0},B:{right:0,total:0}};history=[];deck=[];round=0;seen=0;availableIndices=terms.map((_,i)=>i).filter(i=>$('mode').value!=='cloze'||hasBlank(terms[i][0]));active='A';$('question').textContent='Ready?';$('cardLabel').textContent='STARTを押して開始';show('answer',false);$('message').textContent='全問出題したら、選択した出題順序で次の周回に入ります。';display()}
 function mark(ok){if(!running||!flipped||soloNextPending)return;soloAnsweredIndices.add(current);soloNextPending=true;stats[active].total++;if(ok){stats[active].right++;soloStreak[active]++;soloBestStreak=Math.max(soloBestStreak,soloStreak[active])}else soloStreak[active]=0;history.push({role:active,english:terms[current][0],japanese:terms[current][1],correct:ok?'正解':'不正解'});display();if(ok&&streakLabel(soloStreak[active]))showStreakCelebration(soloStreak[active]);stopClozeSpeech();const advance=()=>{soloNextPending=false;if(running)next()};if($('mode').value==='cloze'){playSoloJudgment(ok,advance)}else{playSoloJudgment(ok,()=>{if(!running)return;if('speechSynthesis' in window)speakClozeSentence(advance);else advance();setTimeout(()=>{if(soloNextPending)advance()},15000)})}}
 $('finishSession').onclick=finish;
-$('mode').onchange=()=>{if(!running){reset();updateMode()}};$('start').onclick=start;$('reset').onclick=reset;$('pause').onclick=()=>{if(!running)return;if(!paused){updateClock();paused=true;$('pause').textContent='▶ 再開';$('reveal').disabled=true;$('correct').disabled=true;$('wrong').disabled=true;$('skip').disabled=true}else{paused=false;deadline=Date.now()+remaining*1000;$('pause').textContent='一時停止';$('reveal').disabled=flipped;$('correct').disabled=!flipped;$('wrong').disabled=!flipped;$('skip').disabled=false}};
+$('mode').onchange=()=>{if(!running){reset();updateMode()}};$('start').onclick=start;$('reset').onclick=reset;$('pause').onclick=()=>{if(!running)return;if(!paused){paused=true;$('pause').textContent='▶ 再開';$('reveal').disabled=true;$('correct').disabled=true;$('wrong').disabled=true;$('skip').disabled=true}else{paused=false;$('pause').textContent='一時停止';$('reveal').disabled=flipped;$('correct').disabled=!flipped;$('wrong').disabled=!flipped;$('skip').disabled=false}};
 function firstLetter(text){const m=String(text||'').trim().match(/[A-Za-z\u3040-\u30ff\u3400-\u9fff]/u);return m?m[0]:''}
 $('soloInitialHint').onclick=()=>{if(!running||paused||current==null)return;if($('mode').value==='cloze'){if(selectedStudyMode==='textTyping'){
  const fields=$('question').querySelectorAll('.cloze-inline-input');
@@ -1883,7 +1870,7 @@ $('soloTypingSubmit').onclick=()=>{
  playSoloJudgment(ok,()=>{});
  show('soloTypingNext',true);
 };
-$('soloTypingNext').onclick=()=>{if(running&&!paused&&flipped&&selectedStudyMode==='textTyping')next()};$('soloTypingInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('soloTypingSubmit').click()});$('reveal').onclick=()=>{if(!running||paused)return;flipped=true;show('answer',true);$('reveal').disabled=true;$('correct').disabled=selectedStudyMode==='textTyping';$('wrong').disabled=selectedStudyMode==='textTyping';show('clozeSpeechControls',true);if($('mode').value==='cloze')speakClozeSentence()};$('correct').onclick=()=>mark(true);$('wrong').onclick=()=>mark(false);$('skip').onclick=()=>{if(running&&!paused)next()};$('switch').onclick=()=>{};$('duration').onchange=()=>{if(!running){remaining=selectedSeconds();display()}};
+$('soloTypingNext').onclick=()=>{if(running&&!paused&&flipped&&selectedStudyMode==='textTyping')next()};$('soloTypingInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('soloTypingSubmit').click()});$('reveal').onclick=()=>{if(!running||paused)return;flipped=true;show('answer',true);$('reveal').disabled=true;$('correct').disabled=selectedStudyMode==='textTyping';$('wrong').disabled=selectedStudyMode==='textTyping';show('clozeSpeechControls',true);if($('mode').value==='cloze')speakClozeSentence()};$('correct').onclick=()=>mark(true);$('wrong').onclick=()=>mark(false);$('skip').onclick=()=>{if(running&&!paused)next()};$('switch').onclick=()=>{};
 function download(name,content,type){let blob=new Blob([content],{type});let url=URL.createObjectURL(blob);let a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)}
 $('export').onclick=()=>{let rows=[['回答者','英語','日本語','結果'],...history.map(x=>[x.role,x.english,x.japanese,x.correct])];let csv='\ufeff'+rows.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');download('pairflash_results.csv',csv,'text/csv;charset=utf-8')};
 function lessonLabel(id){return YoshiLessonSeasons.label(String(id??'').trim())}
@@ -2425,12 +2412,8 @@ function chooseUnit(g){
  $('pageSub').textContent=studioPractice?'公開済みの追加文法問題（XPなし）':selectedStudyMode==='textTyping'?'穴埋めの英語を入力して自動採点！':'本文を口頭で答えて正誤を記録！';
  const typingOnly=selectedStudyMode==='textTyping';
  show('soloSessionSettings',!typingOnly);show('typingSessionControls',typingOnly);
- // 本文穴埋めでは残り時間を表示せず、制限時間も無制限にする。
- const isTextCloze=typingOnly||$('mode').value==='cloze';
- show('textClozeTimerStat',!isTextCloze);
- if(isTextCloze)$('duration').value='0';
  const finishButton=$('finishSession');
- if(typingOnly){$('duration').value='0';$('order').value='ordered';$('mode').value='cloze';$('typingSessionControls').appendChild(finishButton);start();}
+ if(typingOnly){$('order').value='ordered';$('mode').value='cloze';$('typingSessionControls').appendChild(finishButton);start();}
  else {document.querySelector('#soloSessionSettings .controls').appendChild(finishButton);}
 
 }
