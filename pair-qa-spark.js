@@ -14,6 +14,16 @@
  }
  function inflate(raw){return {...raw,guestUid:raw.guestUid||'',rotation:raw.rotation||'',reveal:raw.reveal||null,questions:Array.from({length:raw.count},(_,i)=>({question:'',modelAnswer:'',acceptedAnswers:[],explanation:'',hints:[raw.hintMasks[i]&1?'hint':'',raw.hintMasks[i]&2?'hint':'']}))};}
  function pack(room,action){const {questions,...raw}=room;return {...raw,lastAction:action};}
+ function questionOrder(rows,order='ordered',random=Math.random){
+  if(order==='ordered')return rows;
+  if(order!=='random')fail('invalid-argument','出題順を確認してください');
+  const shuffled=[...rows];
+  for(let i=shuffled.length-1;i>0;i--){
+   const j=Math.floor(random()*(i+1));
+   [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+  return shuffled;
+ }
  function factory({db,uid,api,core,loadQuestions,now=Date.now,random=()=>crypto.getRandomValues(new Uint32Array(1))[0]%100000}){
   const path=(area,code,suffix='')=>api.ref(db,`${base}/${area}/${code}${suffix}`);
   const member=r=>r.hostUid===uid||r.guestUid===uid;
@@ -54,7 +64,7 @@
   async function call(data){
    if(!uid)fail('unauthenticated','匿名ログインが必要です');
    if(data.action==='create'){
-    const rows=await loadQuestions(data),firstHints=rows.map(q=>encodeQuestionHint(q.question)),time=now();
+    const rows=questionOrder(await loadQuestions(data),data.questionOrder),firstHints=rows.map(q=>encodeQuestionHint(q.question)),time=now();
     for(let attempt=0;attempt<8;attempt++){
      const code=String(random()).padStart(6,'0'),count=rows.length;
      const raw={code,hostUid:uid,guestUid:'',lesson:data.lesson,part:data.part,mode:'textQA',duration:data.duration,count,version:data.version,hintMasks:'1'.repeat(count),createdAt:time,expiresAt:time+10800000,revision:0,rotation:'',hintStage:0,hintRequested:false,answerOpen:false,ready:false,lastAction:'create',state:{started:false,index:0,right:0,total:0,startedAt:0,streakA:0,streakB:0}};
@@ -145,6 +155,6 @@
    }});
   }).catch(e=>{connection=null;throw e;});return connection;
  }
- const api={factory,inflate,pack,encodeQuestionHint,decodeHint,call:async(app,data)=>(await connect(app)).call(data),watch(app,code,accept,error){let cancelled=false,stop;void connect(app).then(c=>{if(!cancelled)stop=c.watch(code,accept,error);}).catch(e=>{if(!cancelled)error(e,{stopped:true});});return ()=>{cancelled=true;stop?.();};}};
+ const api={questionOrder,factory,inflate,pack,encodeQuestionHint,decodeHint,call:async(app,data)=>(await connect(app)).call(data),watch(app,code,accept,error){let cancelled=false,stop;void connect(app).then(c=>{if(!cancelled)stop=c.watch(code,accept,error);}).catch(e=>{if(!cancelled)error(e,{stopped:true});});return ()=>{cancelled=true;stop?.();};}};
  if(typeof module==='object')module.exports=api;else root.YoshiPairQASpark=api;
 })(typeof window==='object'?window:globalThis);

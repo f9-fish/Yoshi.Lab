@@ -58,3 +58,19 @@ test('reviewed shorter wording is frozen for both roles without revealing either
  assert.equal((await f.call('b','get',{index:1})).shortAnswer,rows[1].shortAnswer);
  assert.equal((await f.call('a','get',{index:1})).shortAnswer,undefined);
 });
+
+test('selectable question order keeps all IDs and freezes the same question and hint for the two partners',async()=>{
+ const {questionOrder}=require('../pair-qa-spark.js');
+ const rows=shipped.filter(row=>row.lesson==='7'&&row.part==='1').slice(0,3);
+ assert.equal(questionOrder(rows),rows);
+ const shuffled=questionOrder(rows,'random',()=>0);
+ assert.notDeepEqual(shuffled.map(row=>row.id),rows.map(row=>row.id));
+ assert.deepEqual(shuffled.map(row=>row.id).sort(),rows.map(row=>row.id).sort());
+ assert.throws(()=>questionOrder(rows,'invalid'));
+ const f=fixture(shuffled);
+ await f.start();
+ await f.call('b','hint-request');
+ await f.call('a','hint-next');
+ assert.equal((await f.call('a','get')).question,shuffled[0].question);
+ assert.equal((await f.call('b','get')).question,shuffled[0].question);
+});

@@ -22,3 +22,14 @@
 #lobby #join{background:linear-gradient(120deg,#1f7195,#254c80)!important;border-color:#81c1df88!important;}
 #lobby .step-time .step-choice{min-height:48px!important;padding:12px!important;}
 @media(max-width:600px){#lobby .step-choice{padding:16px!important;min-height:86px!important;}}
+
+.step-question-order {
+ display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;padding:8px 10px 10px;
+ border:1px solid #6c91be77;border-radius:12px;color:#ddebff;
+}
+.step-question-order legend {padding:0 5px;font-weight:700}
+.step-question-order label {
+ display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;
+ border-radius:8px;background:#233854;cursor:pointer;
+}
+.step-question-order input {margin:0;width:auto;accent-color:#8ed7ff}
