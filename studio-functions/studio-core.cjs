@@ -4,6 +4,16 @@ const PRACTICE_TYPES=['vocabulary','idiom','cloze','qa','discussion'];
 const ronpyo=require('./ronpyo-format.js');
 const LOGIC_ONLY=['wordForm','reorder','composition'];
 const TYPES=[...LEGACY_TYPES,'idiom',...LOGIC_ONLY];
+const SHEET_TYPE_LABELS=Object.freeze({
+ vocabulary:'単語',idiom:'熟語',cloze:'穴あき問題',qa:'クローズドQ&A',discussion:'オープンQ&A',
+ trueFalse:'T/F問題',wordForm:'語形変化',reorder:'並べ替え',composition:'英作文',source:'教材本文',
+});
+const SHEET_TYPES_BY_LABEL=new Map(Object.entries(SHEET_TYPE_LABELS).map(([type,label])=>[label,type]));
+function canonicalSheetType(value){
+ if(typeof value!=='string')return '';
+ const type=value.normalize('NFKC').trim();
+ return Object.hasOwn(SHEET_TYPE_LABELS,type)?type:SHEET_TYPES_BY_LABEL.get(type)||'';
+}
 const compactQuestions=map=>Object.fromEntries(Object.entries(map).filter(([type,items])=>!LOGIC_ONLY.includes(type)||items.length));
 const CLOSED_QA_PROMPT="qa: question=an English Yes/No comprehension question grounded in the passage (no WH or either/or questions), answer=begin with Yes or No and give a grammatically matching short answer, e.g. Yes, he did. / No, he didn't. Optionally add brief supporting evidence. translation=Japanese translation of the question.";
 const OPEN_QA_PROMPT='discussion: question=an English non-Yes/No reading comprehension question starting with What, Who, Whom, Whose, When, Where, Why, How, or Which. Ask for information stated in the passage or a reasonable inference supported by it. Do not ask for personal opinions, experiences, hypotheticals, or discussion. answer=a specific English model answer based on the passage. translation=Japanese translation of the question.';
@@ -122,4 +132,4 @@ function containsQuestions(group,questions){
  return TYPES.every(type=>(questions[type]||[]).every(item=>(group?.questions[type]||[]).some(candidate=>
   candidate.question===item.question&&candidate.answer===item.answer&&candidate.translation===item.translation&&candidate.shortAnswer===item.shortAnswer)));
 }
-module.exports={sheetAnswer,readSheetQuestion,compactQuestions,RONPYO_TYPES:ronpyo.types,OPEN_QA_PROMPT,OPEN_QA_DUAL_PROMPT,validGeneratedOpenQa,CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};
+module.exports={SHEET_TYPE_LABELS,canonicalSheetType,sheetAnswer,readSheetQuestion,compactQuestions,RONPYO_TYPES:ronpyo.types,OPEN_QA_PROMPT,OPEN_QA_DUAL_PROMPT,validGeneratedOpenQa,CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};

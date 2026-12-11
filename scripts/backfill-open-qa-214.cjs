@@ -5,7 +5,7 @@ const path=require('node:path');
 const {createHash}=require('node:crypto');
 const {execFileSync}=require('node:child_process');
 const {parseArgs}=require('node:util');
-const {normalizedKey,readSheetQuestion,sheetAnswer}=require('../studio-functions/studio-core.cjs');
+const {normalizedKey,canonicalSheetType,readSheetQuestion,sheetAnswer}=require('../studio-functions/studio-core.cjs');
 const {HEADER,numericId,managedBatch}=require('../studio-functions/question-master.cjs');
 const {catalog}=require('../pair-qa-functions/core.cjs');
 
@@ -127,7 +127,7 @@ function sheetEdits(entries,snapshots,shorts){
   check(normalizedKey({subject:text(row[subject]),lesson:text(row[lesson]),part:text(row[part])})===normalizedKey(entry.slot)&&
    text(row[question])===entry.question&&text(decoded.answer)===entry.answer&&
    text(row[explanation])===(studio?entry.q.translation:entry.q.explanation)&&
-   (studio?row[status]==='公開済'&&row[6]==='discussion'&&row[11]==='true'&&row[16]===STUDIO:row[status]==='公開')&&
+   (studio?row[status]==='公開済'&&canonicalSheetType(row[6])==='discussion'&&row[11]==='true'&&row[16]===STUDIO:row[status]==='公開')&&
    typeof raw==='string'&&!raw.trimStart().startsWith('='),'公開教材とシートの原本・状態が一致しません: '+entry.key);
   const desired=entry.q.shortAnswer||shorts[entry.key];
   if(decoded.shortAnswer!==undefined){

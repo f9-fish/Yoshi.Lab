@@ -1,6 +1,6 @@
 'use strict';
 const {createHash}=require('node:crypto');
-const {checkInput,checkQuestions,normalizeContent,normalizedKey,questionKey,validGeneratedClosedQa,readSheetQuestion}=require('./studio-core.cjs');
+const {checkInput,checkQuestions,normalizeContent,normalizedKey,questionKey,validGeneratedClosedQa,canonicalSheetType,readSheetQuestion}=require('./studio-core.cjs');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const fields=['question','answer','translation','shortAnswer'];
@@ -30,7 +30,7 @@ function plan(content,slot,batchId,rows){
  const changes=[];
  for(const {type,item} of published){
   const id=item.studioQuestionId,row=byId.get(id);
-  if(counts.get(id)!==1||!row||row[6]!==type||row[10]!=='公開済'||row[11]!=='true'||row[16]!=='studio-content.json')
+  if(counts.get(id)!==1||!row||canonicalSheetType(row[6])!==type||row[10]!=='公開済'||row[11]!=='true'||row[16]!=='studio-content.json')
    throw fail(409,'公開済み問題のID・形式・状態を確認できません。削除や形式変更は反映できません');
   const before=Object.fromEntries(fields.filter(key=>item[key]!==undefined).map(key=>[key,item[key]]));
   const requested=readSheetQuestion(type,...row.slice(7,10));

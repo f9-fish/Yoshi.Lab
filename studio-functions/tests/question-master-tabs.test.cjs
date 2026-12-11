@@ -62,6 +62,8 @@ test('duplicate titles allocate ordered suffixes, and a lost response after rena
  await master.saveBatch(batch(ids[0]),'teacher',f.options);
  const tab=f.tabs.get(master.numericId(ids[0]));
  assert.equal(tab.properties.title,'英C_Lesson9_Part3_02');
+ assert.deepEqual(tab.rows.slice(1).map(row=>row[6]),['単語','穴あき問題','クローズドQ&A','T/F問題','オープンQ&A','教材本文']);
+ assert.equal((await master.searchBatches({type:'vocabulary'},f.options)).batches[0].items[0].type,'vocabulary');
  tab.properties.title='別の名前';
  await master.saveBatch(batch(ids[0]),'teacher',f.options);
  assert.equal(f.writes(),2);
@@ -138,7 +140,7 @@ test('manual add, edit and delete preserve question IDs, source row and version 
  assert.equal(stored.at(-2)[2],appended.questionId);
  await master.updateQuestion({batchId:ids[0],version:3,operation:'delete',questionId:appended.questionId},options);
  assert.equal(stored.length,initial.rows.length+2);
- assert.deepEqual(stored.at(-1),initial.sourceRow);
+ assert.deepEqual(stored.at(-1),initial.sourceRow.map((value,i)=>i===6?'教材本文':value));
 });
 
 test('protected edit tab imports typed rows once and a concurrent Studio CAS cannot overwrite the winner',async()=>{
@@ -231,7 +233,7 @@ test('protected edit tab imports typed rows once and a concurrent Studio CAS can
  assert.equal(stored[2][10],'公開済');
  assert.ok(!stored.some(row=>row[2]===initial.rows[2][2]));
  assert.match(stored.at(-2)[2],/:sheet:[a-f0-9]{24}$/);
- assert.deepEqual(stored.at(-1),initial.sourceRow);
+ assert.deepEqual(stored.at(-1),initial.sourceRow.map((value,i)=>i===6?'教材本文':value));
  assert.equal(nextStage.rows.at(-1)[1],'New question?');
 });
 
@@ -257,7 +259,7 @@ test('same-tab manual import validates the selected snapshot, appends one draft 
  const initial=master.prepareBatch(batch(batchId),'teacher','2026-11-29T00:00:00Z');
  initial.rows[0][10]='承認済';
  let stored=[master.HEADER,...initial.rows,initial.sourceRow];
- let cells=['vocabulary','library','図書館','語句の意味'];
+ let cells=['単語','library','図書館','語句の意味'];
  const config={STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'mock-private-master-12345',STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:owner};
  const info={sheetId,title:'英C_Lesson9_Part3',gridProperties:{rowCount:101,columnCount:24}};
  const range={sheetId,startRowIndex:1,endRowIndex:101,startColumnIndex:20,endColumnIndex:24};
@@ -297,7 +299,7 @@ test('same-tab manual import validates the selected snapshot, appends one draft 
  assert.equal(after.questionId,imported.questionId);
  await call('import',{fingerprint:after.fingerprint});
  assert.equal(writes,1);
- assert.deepEqual(stored.at(-1),initial.sourceRow);
+ assert.deepEqual(stored.at(-1),initial.sourceRow.map((value,i)=>i===6?'教材本文':value));
  await call('approve',{fingerprint:after.fingerprint});
  const approved=await call('inspect');
  const plan=await master.managedPublication(approved,{...options,manualQuestionId:approved.questionId},true);
@@ -414,7 +416,7 @@ test('inline bulk import preserves raw rows, formulas are rejected, and approval
  const initial=master.prepareBatch(batch(batchId),'teacher','2026-11-29T00:00:00Z');
  initial.rows[0][10]='承認済';
  const prefix=[master.HEADER,...initial.rows,initial.sourceRow];
- const rawRow=(name,answer)=>['','','','','','','vocabulary',name,answer,'訳'];
+ const rawRow=(name,answer)=>['','','','','','',name==='library'?'単語':'vocabulary',name,answer,'訳'];
  let rows=[...prefix,rawRow('library','図書館'),rawRow('museum','博物館')];
  let writes=0,injectConcurrentInput=false,capacity=101;
  const versionLocks=new Set();
@@ -626,4 +628,44 @@ test('direct input validates Logic question formats and reports original row num
  setup.raw[3][7]='This has no word tiles.';
  setup.legacy[1][2]='';
  assert.throws(()=>master.directManualInputs(setup),/G〜J 4行目.*並べ替え[^\n]*\nU〜X 2行目/);
+});
+
+test('Japanese draft and legacy source labels normalize equally for protected edits and migration',()=>{
+ const {plan,replacement,sameGrids}=require('../../scripts/translate-question-master-types-244.cjs');
+ const initial=master.prepareBatch(batch(ids[0]),'teacher','2026-11-29T00:00:00Z');
+ const sheetId=master.numericId(ids[0]);
+ const source=[master.HEADER,...initial.rows,initial.sourceRow];
+ const mixed=source.map(row=>[...row]);
+ mixed[1][6]='単語';
+ mixed.push(['','','','','','','idiom','look up','調べる','説明']);
+ const other={sheetId:703,values:[['unrelated'],['','','','','','','vocabulary']]};
+ const preview=plan([{sheetId,values:mixed},other]);
+ assert.deepEqual(preview.skipped,[703]);
+ assert.equal(preview.changes.length,6);
+ const next=mixed.map(row=>[...row]);
+ for(const change of preview.changes){
+  const request=replacement(change).findReplace;
+  assert.deepEqual(request.range,{sheetId,startRowIndex:change.row-1,endRowIndex:change.row,startColumnIndex:6,endColumnIndex:7});
+  assert.equal(request.matchEntireCell,true);
+  assert.equal(request.includeFormulas,false);
+  next[change.row-1][6]=change.after;
+ }
+ const after=plan([{sheetId,values:next},other]);
+ assert.equal(after.changes.length,0);
+ assert.ok(sameGrids(after,preview,'after'));
+ assert.deepEqual(master.managedBatch(next,sheetId),master.managedBatch(source,sheetId));
+ next[1][7]='edited concurrently';
+ assert.equal(sameGrids(plan([{sheetId,values:next},other]),preview,'after'),false);
+ next[1][16]='pending:1:none';
+ assert.throws(()=>plan([{sheetId,values:next}]),/公開保留/);
+});
+
+test('all question labels keep the same internal format including Logic & Expression',()=>{
+ const {TYPES,SHEET_TYPE_LABELS,canonicalSheetType}=require('../studio-core.cjs');
+ for(const type of [...TYPES,'source']){
+  assert.ok(SHEET_TYPE_LABELS[type]);
+  assert.equal(canonicalSheetType(type),type);
+  assert.equal(canonicalSheetType(' '+SHEET_TYPE_LABELS[type]+' '),type);
+ }
+ assert.equal(canonicalSheetType('=vocabulary'),'');
 });
