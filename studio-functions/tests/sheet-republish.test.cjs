@@ -89,7 +89,7 @@ test('Logic word form follows its existing structured answer validation and keep
  const after={...before,question:'The girl ( ) there is Mei. [sit]'};
  const prepared=prepareBatch({...slot,batchId,source:'Text',count:1,
   questions:{vocabulary:[],cloze:[],qa:[],trueFalse:[],discussion:[],wordForm:[after]}},'teacher','date');
- const row=prepared.rows[0];row[10]='公開済';row[16]='studio-content.json';
+ const row=prepared.rows[0];row[6]='語形変化';row[10]='公開済';row[16]='studio-content.json';
  const content=[{subject:'論表',id:'17',name:'1',questions:{...empty,wordForm:[{...before,studioQuestionId:logicalId}]}}];
  assert.deepEqual(plan(content,slot,batchId,[row]).next[0].questions.wordForm,[{...after,studioQuestionId:logicalId}]);
  row[8]='one / two';
