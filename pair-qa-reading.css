@@ -1,0 +1,17 @@
+#pairReadingControls {display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;align-items:center}
+#pairReadingControls[hidden],#pairReadingControls button[hidden]{display:none!important}
+#pairReadingControls button {
+ width:auto;min-height:44px;padding:5px 10px;border:1px solid #94b6dc75;
+ border-radius:10px;background:#162b46;color:#e1eeff;font-size:.82rem;font-weight:700;
+}
+#pairReadingControls button:hover,#pairReadingControls button[aria-pressed="true"] {border-color:#e4c584;color:#ffe2a5;background:#24364c}
+#pairReadingControls button:focus-visible{outline:2px solid #ffe2a5;outline-offset:2px}
+#pairReadingControls [role=status]{flex-basis:100%;color:#c1d1e7;font-size:.8rem}
+#pairReadingControls [role=status]:empty{display:none}
+#english .pair-reading-chunk{border-radius:.22em;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+#english.pair-reading-chunks .pair-reading-chunk:nth-of-type(4n+1){color:#bfe5ff}
+#english.pair-reading-chunks .pair-reading-chunk:nth-of-type(4n+3){color:#ffe2a2}
+#english .pair-reading-slash{color:#afc4dd;font-size:.77em;font-weight:500}
+#english .pair-reading-chunk.is-speaking{background:#294a67;outline:1px solid #d5ecff;text-decoration:underline;text-underline-offset:.18em}
+#english:has(.pair-reading-kana) .pair-reading-chunk{display:inline-grid;max-width:100%;vertical-align:top;margin-block-end:.18em}
+#english .pair-reading-kana{color:#c7d8ef;font:500 .78rem/1.45 system-ui,sans-serif;letter-spacing:.015em}
