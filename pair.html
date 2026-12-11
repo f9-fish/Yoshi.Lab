@@ -324,7 +324,7 @@ html body:not(.unused-yoshilab-selector) {
 #qaExit:focus-visible{outline:2px solid #ffd0d6;outline-offset:3px;}
 #qaExitActions:has(#qaExit.hidden){display:none;}
 </style>
-<link rel="stylesheet" href="./pair-menu.css?v=question-order"><link rel="stylesheet" href="./favorites.css?v=4"><link rel="stylesheet" href="./practice-next.css?v=2"><link rel="stylesheet" href="./lesson-seasons.css"><link rel="stylesheet" href="./pair-arena.css?v=217"><link rel="stylesheet" href="./practice-exit.css"><script src="./practice-exit.js"></script><link rel="stylesheet" href="./pair-qa-reading.css"></head><body><div class="wrap"><a class="pair-return" href="./index.html">← 通常練習に戻る</a><header class="pair-header"><h1 class="pair-brand">Yoshi<span class="brand-accent">.Lab</span><span class="pair-suffix">PAIR</span></h1><p class="sub pair-header-motto">LEARN × LEVEL UP</p>
+<link rel="stylesheet" href="./pair-menu.css?v=room-actions"><link rel="stylesheet" href="./favorites.css?v=4"><link rel="stylesheet" href="./practice-next.css?v=2"><link rel="stylesheet" href="./lesson-seasons.css"><link rel="stylesheet" href="./pair-arena.css?v=217"><link rel="stylesheet" href="./practice-exit.css"><script src="./practice-exit.js"></script><link rel="stylesheet" href="./pair-qa-reading.css"></head><body><div class="wrap"><a class="pair-return" href="./index.html">← 通常練習に戻る</a><header class="pair-header"><h1 class="pair-brand">Yoshi<span class="brand-accent">.Lab</span><span class="pair-suffix">PAIR</span></h1><p class="sub pair-header-motto">LEARN × LEVEL UP</p>
 <div class="row pair-sound"><button id="soundToggle" type="button" aria-pressed="false"><span class="arena-sound-icon" aria-hidden="true"></span><span id="soundToggleLabel">🔇 効果音をON</span></button><span class="muted pair-sound-help">各スマホで一度押してね</span></div>
 <div id="status" class="status" role="status">Firebaseに接続しています…</div></header>
 <section id="lobby" class="panel hidden"><div id="wizard"><div class="step-label" id="stepLabel">STEP 1 / 5</div><h2 id="stepTitle">科目を選ぼう</h2><button type="button" id="stepBack" class="step-back hidden">← 戻る</button><div id="stepChoices"></div><p class="status" id="stepMessage"></p></div><div class="join-area"><h2>参加コードを持っている人（生徒B）</h2><p class="muted">生徒Aが作った6桁のコードを入力して参加してね。</p><div class="row"><input id="joinCode" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6桁のコード" aria-label="参加コード"><button id="join">参加（生徒B）</button></div></div></section>
@@ -568,16 +568,30 @@ function renderStep(){
     if(selection.mode==='textQA'&&window.YoshiPairQAConfig.backend==='spark'){
       const order=document.createElement('fieldset'),legend=document.createElement('legend');
       order.className='step-question-order';legend.textContent='出題順';order.append(legend);
+      const choices=document.createElement('div');
+      choices.className='lesson-followup-order step-question-order-choices';
+      const icons={
+        ordered:'M4 5h16v14H4zM10 8h7m-7 4h7m-7 4h7M7 8h.01M7 12h.01M7 16h.01',
+        random:'M3 6h3c4 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c4 0 7-12 12-12h3m-4-4 4 4-4 4',
+      };
       for(const [value,label] of [['ordered','順番通り'],['random','ランダム']]){
         const option=document.createElement('label'),input=document.createElement('input');
+        option.className='practice-order-button';option.dataset.orderStyle=value;
         input.type='radio';input.name='pair-question-order';input.value=value;
         input.checked=selection.questionOrder===value;
         input.onchange=()=>{selection.questionOrder=value;};
-        option.append(input,label);order.append(option);
+        const face=document.createElement('span');face.className='practice-order-face';
+        face.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[value]+'"/></svg>';
+        const text=document.createElement('span');text.textContent=label;
+        const mark=document.createElement('span');mark.className='pair-order-selected';mark.textContent='✓';mark.setAttribute('aria-hidden','true');
+        face.append(text,mark);option.append(input,face);choices.append(option);
       }
+      order.append(choices);
       $('stepChoices').append(order);
     }
-    choice('部屋を作る',createRoom,{featured:true});
+    const createButton=document.createElement('button');
+    createButton.type='button';createButton.id='pairCreateRoom';createButton.textContent='部屋を作る';
+    createButton.onclick=createRoom;$('stepChoices').append(createButton);
     const summary=document.createElement('div');summary.className='step-summary';
     summary.textContent=selection.subject+' / '+lessonLabel(selection.lesson)+(isRonpyo?'':' / '+partLabel(selection.part))+' / '+(selection.mode==='textTF'?'True or False':selection.mode==='textQA'?'本文Q&A':selection.mode==='vocabChoice'?'単語チェック':selection.mode==='vocabTyping'?'単語チェック（タイピング）':selection.mode==='clozeTyping'?'本文穴埋め（タイピング）':'本文穴埋め');
     if(selection.studioMode)summary.textContent=summary.textContent.replace(/本文Q&A$/,YoshiPairStudioQA.modes[selection.studioMode]);
