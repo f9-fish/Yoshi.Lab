@@ -20,34 +20,29 @@
  }
  function create({questionNode,controls,voice=root.speechSynthesis,Utterance=root.SpeechSynthesisUtterance,data=root.YoshiPairReadingData||{}}){
   const doc=questionNode.ownerDocument;
-  const buttons=[...controls.querySelectorAll('[data-rate]')];
-  const plain=controls.querySelector('[data-plain]'),reading=controls.querySelector('[data-reading]'),status=controls.querySelector('[role=status]');
+  const button=controls.querySelector('[data-model-audio]');
+  const label=button.querySelector('[data-audio-label]'),status=controls.querySelector('[role=status]');
   const available=typeof Utterance==='function'&&typeof voice?.speak==='function'&&typeof voice?.cancel==='function';
-  let key=null,question='',rows=[],marks=[],utterance=null,rate=0,active=-1,showReading=false,plainText=false;
+  let key=null,question='',rows=[],marks=[],utterance=null,active=-1;
   function highlight(index){
    marks[active]?.classList.remove('is-speaking');
    active=index;
    marks[index]?.classList.add('is-speaking');
   }
-  function updateButtons(){
-   for(const button of buttons){
-    const on=!!utterance&&Number(button.dataset.rate)===rate;
-    button.textContent=on?'停止':button.dataset.label;
-    button.setAttribute('aria-label',on?'音声を停止':button.dataset.label);
-   }
+  function updateButton(){
+   button.dataset.playing=String(!!utterance);
+   label.textContent=utterance?'再生を停止':'お手本を聞く';
   }
   function stop(){
    const playing=utterance;
    utterance=null;
    if(playing)voice.cancel();
    highlight(-1);
-   updateButtons();
+   updateButton();
   }
-  function play(speed){
+  function play(){
    if(!available||!key)return;
-   const sameSpeed=!!utterance&&rate===speed;
-   stop();
-   if(sameSpeed)return;
+   if(utterance){stop();return;}
    status.textContent='';
    try{
     const speech=new Utterance(question);
@@ -56,52 +51,38 @@
     const selected=english.find(item=>item.localService)||english[0];
     speech.lang=selected?.lang||'en-US';
     if(selected)speech.voice=selected;
-    speech.rate=speed;
+    speech.rate=.75;
     speech.onboundary=event=>{
      if(utterance!==speech||event.name!=='word'||!Number.isInteger(event.charIndex))return;
      const index=rows.findIndex(row=>event.charIndex>=row.start&&event.charIndex<row.end);
      if(index>=0)highlight(index);
     };
-    speech.onend=()=>{if(utterance===speech){utterance=null;highlight(-1);updateButtons();}};
+    speech.onend=()=>{if(utterance===speech){utterance=null;highlight(-1);updateButton();}};
     speech.onerror=()=>{if(utterance===speech){stop();status.textContent='音声を再生できません。このまま音読できます。';}};
-    utterance=speech;rate=speed;updateButtons();voice.speak(speech);
+    utterance=speech;updateButton();voice.speak(speech);
    }catch{
     stop();status.textContent='音声を再生できません。このまま音読できます。';
    }
   }
-  for(const button of buttons){
-   button.hidden=!available;
-   button.addEventListener('click',()=>play(Number(button.dataset.rate)));
-  }
+  button.hidden=!available;
+  button.addEventListener('click',play);
   function draw(){
    questionNode.replaceChildren();
-   questionNode.classList.toggle('pair-reading-chunks',!plainText);
+   questionNode.classList.add('pair-reading-chunks');
    marks=[];
-   const activeIndex=active;
    for(const [i,row] of rows.entries()){
     if(i>0){
      questionNode.append(doc.createTextNode(' '));
-     if(!plainText){
-      const slash=doc.createElement('span');
-      slash.className='pair-reading-slash';slash.setAttribute('aria-hidden','true');slash.textContent='/';
-      questionNode.append(slash,' ');
-     }
+     const slash=doc.createElement('span');
+     slash.className='pair-reading-slash';slash.setAttribute('aria-hidden','true');slash.textContent='/';
+     questionNode.append(slash,' ');
     }
     const mark=doc.createElement('span');
     mark.className='pair-reading-chunk';
     const text=doc.createElement('span');text.lang='en';text.textContent=row.text;mark.append(text);
-    if(showReading&&row.kana){
-     const kana=doc.createElement('small');
-     kana.className='pair-reading-kana';kana.lang='ja';kana.textContent=row.kana;mark.append(kana);
-    }
     questionNode.append(mark);marks.push(mark);
    }
-   highlight(activeIndex);
-   reading.setAttribute('aria-pressed',String(showReading));
-   plain.setAttribute('aria-pressed',String(plainText));
   }
-  reading.addEventListener('click',()=>{if(!key)return;showReading=!showReading;draw();});
-  plain.addEventListener('click',()=>{if(!key)return;plainText=!plainText;draw();});
   function set(next){
    if(!next?.question){
     stop();key=null;controls.hidden=true;questionNode.classList.remove('pair-reading-chunks');
@@ -110,7 +91,6 @@
    const identity=JSON.stringify([next.key,next.question]);
    if(key===identity)return true;
    stop();key=identity;question=next.question;rows=segments(question,data);
-   plain.hidden=rows.length<2;reading.hidden=!rows.some(row=>row.kana);
    status.textContent=available?'':'この端末ではお手本音声を利用できません。';
    controls.hidden=false;
    draw();
