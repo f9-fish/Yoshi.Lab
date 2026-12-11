@@ -19,7 +19,7 @@ def route(request):
         request.abort()
         return
     if url.path == '/studio-content.json':
-        request.fulfill(json=[group])
+        request.fulfill(json=[group,{**group,'id':'99','name':'1'}])
         return
     if url.path == '/writing_questions.json':
         request.fulfill(json=[])
@@ -27,7 +27,7 @@ def route(request):
     if url.path == '/account.js':
         request.fulfill(content_type='text/javascript',body='''
          window.savedPractice=[];
-         window.YoshiAccount={user:{uid:'mock'},records:async()=>[],save:async row=>window.savedPractice.push(row)};
+         window.YoshiAccount={user:{uid:'mock'},records:async()=>savedPractice,save:async row=>savedPractice.push(row),leaderboard:async()=>({}),syncXP:async()=>({totalXP:1})};
         ''')
         return
     path = (root/unquote(url.path).lstrip('/')).resolve()
@@ -76,8 +76,15 @@ def verify_current_public_data(browser,width):
     page.locator('#vocabStart').click()
     page.wait_for_function('window.savedPractice.length===1')
     assert page.evaluate('window.savedPractice[0].xpMode')=='vocabTyping'
+    page.locator('#xpCelebrationClose').click()
     page.locator('#vocabSource').select_option('studio')
     assert page.evaluate('selectedVocabulary.words.length')==len(slot['questions']['vocabulary'])+len(slot['questions']['idiom'])
+    assert 'XPなし' in page.locator('#pageSub').inner_text()
+    page.locator('#vocabStart').click()
+    page.locator('#vocabInput').fill(page.evaluate('vocabDeck[0].word'))
+    page.locator('#vocabSubmit').click()
+    page.locator('#vocabStart').click()
+    assert page.evaluate('savedPractice.length')==1
     page.close()
     for mode in ['#pickVocab','#pickVocabTyping']:
         page=browser.new_page(viewport={'width':width,'height':900})
@@ -88,18 +95,50 @@ def verify_current_public_data(browser,width):
         page.locator(mode).click()
         page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
         page.locator('#partList button').get_by_text('Part 2',exact=True).click()
-        assert page.locator('#vocabSource').input_value()=='studio'
+        assert page.locator('#vocabSource').input_value()=='regular'
         assert page.locator('#vocabSource').is_hidden()
-        assert 'XPなし' in page.locator('#pageSub').inner_text()
+        assert 'XPなし' not in page.locator('#pageSub').inner_text()
         assert page.evaluate('selectedVocabulary.words.length')==19
+        if mode=='#pickVocab':
+            page.wait_for_function("document.querySelector('#vocabPractice .practice-attempt-count b').textContent==='1回目'")
+            assert page.locator('#vocabPractice .repeat-xp-notice').is_visible()
+        else:
+            assert page.locator('#vocabPractice .repeat-xp-notice').is_hidden()
         page.locator('#vocabStart').click()
         if mode=='#pickVocab':
-            page.locator('#vocabOptions button').first.click()
+            assert page.evaluate('vocabDeck.length')==19
+            page.locator('#vocabOptions button').get_by_text(page.evaluate('vocabDeck[0].meaning'),exact=True).click()
         else:
             page.locator('#vocabInput').fill(page.evaluate('vocabDeck[0].word'))
             page.locator('#vocabSubmit').click()
         page.locator('#vocabStart').click()
-        assert page.evaluate('window.savedPractice.length')==0
+        page.wait_for_function('savedPractice.length===1')
+        record=page.evaluate('savedPractice[0]')
+        assert (record['subject'],record['lesson'],record['part'],record['right'],record['total'])==('英C','8','2',1,1)
+        assert record['xpMode']==('vocab' if mode=='#pickVocab' else 'vocabTyping')
+        assert record.get('repeatPolicyV2',False)==(mode=='#pickVocab')
+        assert not record['completedSet']
+        xp = 1 if mode=='#pickVocab' else 7
+        page.route('**/account.js?*',lambda request: request.fulfill(
+            content_type='text/javascript',body=f'''
+            window.YoshiAccount={{
+              user:{{uid:'mock'}},
+              subscribe(callback){{callback()}},
+              profile:async()=>({{name:'Fixture',classNumber:1,studentNumber:1}}),
+              records:async()=>{json.dumps([record])},
+              leaderboard:async()=>({{mock:{{totalXP:{xp}}}}}),
+              syncXP:async()=>({{totalXP:{xp}}})
+            }};
+            document.dispatchEvent(new Event('yoshi-auth-ready'));
+            '''))
+        page.goto('https://local.test/mypage.html')
+        page.locator('#report').wait_for()
+        page.locator('#subject').select_option('英C')
+        page.locator('#lesson').select_option('8')
+        page.locator('#part').select_option('2')
+        page.locator('#vocabMode').click()
+        assert page.locator('#count').inner_text()=='1回'
+        assert page.locator('#xpTotal').inner_text()==f'{xp} XP'
         page.close()
 
 with sync_playwright() as playwright:
@@ -112,7 +151,12 @@ with sync_playwright() as playwright:
         page.evaluate("document.getElementById('welcomeCover')?.remove()")
         page.locator('#subjects [data-subject="英C"]').click()
         assert page.locator('#pickStudioGrammar').count()==0
-        assert page.locator('#modePicker .mode-choice:visible').count()==4
+        assert page.locator('#modePicker .mode-choice:visible').count()==5
+        page.locator('#pickVocab').click()
+        page.locator('#unitList button').get_by_text('Lesson 99',exact=True).click()
+        page.locator('#partList button').get_by_text('Part 1',exact=True).click()
+        assert page.locator('#vocabSource').input_value()=='regular'
+        assert page.locator('#vocabPractice .repeat-xp-notice').is_visible()
         page.goto('https://local.test/writing.html')
         page.locator('[data-writing-subject="英C"]').click()
         page.locator('#lessonList button').get_by_text('Lesson 8',exact=True).click()
@@ -127,5 +171,5 @@ with sync_playwright() as playwright:
         assert page.locator('#judgment').inner_text()=='解答例で自己確認'
         assert page.evaluate('window.savedPractice.length')==0
         page.close()
-        print('PASS',width,'existing vocab practice and writing Q&A, no XP writes',flush=True)
+        print('PASS',width,'existing vocab, studio-only XP recording, future Part, writing Q&A',flush=True)
     browser.close()

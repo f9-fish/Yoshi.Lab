@@ -2023,6 +2023,10 @@ function chooseMode(name){
   }
   additionalVocabulary=additional.length?{subject,id:selectedLessonId,name:allParts?'全部':name,words:additional}:null;
   if(!regularVocabulary?.words?.length)regularVocabulary=null;
+  if(!studioPractice&&!regularVocabulary&&additionalVocabulary){
+   regularVocabulary={...additionalVocabulary,studioOnly:true};
+   additionalVocabulary=null;
+  }
   if(!regularVocabulary&&!additionalVocabulary){alert('この単元には単語問題がありません');chooseStudyMode(selectedStudyMode);return;}
   show('vocabPractice',true);show('practice',false);show('lessonNav',false);
   $('pageTitle').textContent='英単語チャレンジ 🔤';
@@ -2331,7 +2335,7 @@ function vocabQuestion(){
   finishVocabularySession();return;
  }
  const w=vocabDeck[vocabIndex],typing=$('vocabType').value==='typing';
- window.YoshiFavorites?.show($('vocabWord'),studioVocabularySelected()?null:window.YoshiFavoriteQuestions.word(subject,typing?'vocabTyping':'vocab',w.word,w.meaning));
+ window.YoshiFavorites?.show($('vocabWord'),(studioVocabularySelected()||selectedVocabulary?.studioOnly)?null:window.YoshiFavoriteQuestions.word(subject,typing?'vocabTyping':'vocab',w.word,w.meaning));
  $('vocabProgress').textContent=(vocabIndex+1)+' / '+vocabDeck.length;
  $('vocabScore').textContent=vocabCorrect;$('vocabStreak').textContent=vocabStreak;$('vocabPoints').textContent=vocabPoints;$('vocabStreakChip').textContent='🔥 '+vocabStreak+' STREAK';
  $('vocabPrompt').textContent=typing?'日本語に合う英単語を入力':'英単語の意味を選ぼう';
