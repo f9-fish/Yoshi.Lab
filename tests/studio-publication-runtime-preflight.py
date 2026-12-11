@@ -30,6 +30,17 @@ class PublicationPreflight(unittest.TestCase):
         self.after = {**self.before, 'index.js':b'with #108'}
         self.archive = zip_bytes({**self.before, 'untouched':b'archive member'})
 
+    def test_issue244_preserves_the_reviewed_runtime_baseline(self):
+        release = preflight.ISSUE244
+        self.assertEqual(release.before, preflight.ISSUE235.after)
+        preflight.verify_staged_main(release.after, release)
+        files = (*preflight.question.FILES, *release.common)
+        previous = preflight.runtime.source_at(release.before, files)
+        reviewed = preflight.runtime.source_at(release.after, files)
+        baseline, changes, _ = preflight.plan_update(zip_bytes(previous), previous, reviewed, release)
+        self.assertEqual(baseline, 'pre-issue244')
+        self.assertEqual(sorted(changes), ['question-master.cjs', 'sheet-republish.cjs', 'studio-core.cjs'])
+
     def test_issue235_updates_only_the_english_open_qa_prompt_module(self):
         release = preflight.ISSUE235
         self.assertEqual(release.before, preflight.ISSUE227.after)

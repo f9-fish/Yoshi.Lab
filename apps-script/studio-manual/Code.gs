@@ -34,7 +34,7 @@ function studioManualAction_(operation) {
     if (operation === 'prepare') {
       if (ui.alert('この教材タブの右側に自作入力欄を準備しますか？', ui.ButtonSet.OK_CANCEL) !== ui.Button.OK) return;
       studioManualRequest_(operation, input);
-      ui.alert('同じタブのU2:X101に入力してください。分類は vocabulary、idiom、cloze、qa、discussion または trueFalse です。');
+      ui.alert('同じタブのU2:X101に入力してください。分類には「単語」「熟語」「穴あき問題」「クローズドQ&A」「オープンQ&A」「T/F問題」「語形変化」「並べ替え」「英作文」を使用できます。');
       return;
     }
     const selected = book.getActiveRangeList();
@@ -95,7 +95,7 @@ function prepareStudioInline() {
   try {
     const book = SpreadsheetApp.getActiveSpreadsheet();
     const result = studioManualRequest_('inline-prepare', {spreadsheetId: book.getId(), sheetId: book.getActiveSheet().getSheetId()});
-    ui.alert('原本と本文を保護しました。シート所有者は G' + result.firstInputRow + ':J' + result.firstInputRow + ' から追記できます。');
+    ui.alert('原本と本文を保護しました。シート所有者は G' + result.firstInputRow + ':J' + result.firstInputRow + ' から追記できます。G列には「単語」「熟語」「穴あき問題」「クローズドQ&A」「オープンQ&A」「T/F問題」「語形変化」「並べ替え」「英作文」を入力できます。');
   } catch (error) {
     ui.alert(error.message);
   }
