@@ -2067,7 +2067,11 @@ function chooseMode(name){
    if(studioPractice||(subject==='英C'&&legacy.length))additional.push({name:part,words:published});
   }
   const pack=buckets=>{
-   const rows=allParts?P.collect(buckets,g=>g.words,w=>P.key(w.word)):buckets.flatMap(g=>g.words.map(item=>({part:g.name,item})));
+   if(!allParts){
+    const words=buckets.flatMap(g=>g.words);
+    return words.length?{...meta,words}:null;
+   }
+   const rows=P.collect(buckets,g=>g.words,w=>P.key(w.word));
    if(!rows.length)return null;
    const requiredParts=buckets.flatMap(g=>g.words.map(()=>g.name));
    return {...meta,words:rows.map(row=>({...row.item,part:row.part})),requiredParts};
