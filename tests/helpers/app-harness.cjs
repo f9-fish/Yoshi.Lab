@@ -19,6 +19,7 @@ function context(extra = {}) {
   });
   if(!extra.YoshiWeeklyDaily)vm.runInContext(read('weekly-daily.js'), sandbox, { filename: 'weekly-daily.js', timeout: 1000 });
   vm.runInContext(read('practice-xp.js'), sandbox, { filename: 'practice-xp.js', timeout: 1000 });
+  vm.runInContext(read('learning-xp.js'), sandbox, { filename: 'learning-xp.js', timeout: 1000 });
   vm.runInContext(read('answer-variants.js'), sandbox, { filename: 'answer-variants.js', timeout: 1000 });
   return sandbox;
 }

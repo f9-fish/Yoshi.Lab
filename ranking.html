@@ -285,7 +285,7 @@ html body:not(.unused-yoshilab-selector) {
 <div id="authNotice" class="auth-notice"><p id="authMessage">ログイン情報を確認しています…</p><button class="login hidden" id="login">Googleでログイン</button></div>
 <div class="compact-panel own-standing" id="ownStanding"><h3 class="section-title">あなたの順位</h3><div id="myRank" class="muted"></div><div id="myProgress"></div></div>
 <div class="podium" id="podium"></div><div class="list" id="rankList"></div></section></div>
-<section class="panel history-panel"><div class="panel-head"><span class="symbol">🎖️</span><div><h2>シーズンのあゆみ</h2><p>これまで積み重ねた努力の記録</p></div></div><div id="seasonHistory" class="history-list muted">ログインすると過去の成績が表示されます。</div></section><section id="seasonFinalRanking" class="panel history-panel" hidden><h2 id="seasonFinalHeading">2026年後期 SEASON 1 最終TOP10</h2><div id="seasonFinalTop"></div></section><div class="foot">♛ Yoshi.Lab · SMALL STEPS, BIG PROGRESS</div></main><script src="./practice-xp.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=weekly-ranking"></script><script src="./yoshi-ranks-v14.js?v=2"></script><script src="./season-achievements-ui.js?v=s3-recovery"></script><script>
+<section class="panel history-panel"><div class="panel-head"><span class="symbol">🎖️</span><div><h2>シーズンのあゆみ</h2><p>これまで積み重ねた努力の記録</p></div></div><div id="seasonHistory" class="history-list muted">ログインすると過去の成績が表示されます。</div></section><section id="seasonFinalRanking" class="panel history-panel" hidden><h2 id="seasonFinalHeading">2026年後期 SEASON 1 最終TOP10</h2><div id="seasonFinalTop"></div></section><div class="foot">♛ Yoshi.Lab · SMALL STEPS, BIG PROGRESS</div></main><script src="./practice-xp.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script src="./learning-xp.js"></script><script type="module" src="./account.js?v=part-xp-255"></script><script src="./yoshi-ranks-v14.js?v=2"></script><script src="./season-achievements-ui.js?v=s3-recovery"></script><script>
 const $=id=>document.getElementById(id);
 let leaderboardRows={},achievementRanking=null,achievementSeasons=[],badgePreferences={},historyRecords=null,myProfile=null,rankScope='class',rankPeriod='season',seasonRankTier=6,loadingUid=null,viewerUid=null;
 const number=x=>Math.max(0,Number(x)||0);
@@ -293,24 +293,12 @@ const tiers=[{name:'ブロンズ',min:0,color:'#c98c60'},{name:'シルバー',mi
 function rankOf(xp,pos){if(xp>=12000&&pos>=0&&pos<10)return 6;for(let i=5;i>=0;i--)if(xp>=tiers[i].min)return i;return 0}
 function recordXP(r){const n=Number(r.total),c=Number(r.right);if(!Number.isFinite(n)||!Number.isFinite(c)||n<=0||c<0||c>n)return 0;if(r.dailyV1===true)return Math.max(0,Math.min(500,Number(r.dailyDeltaXP)||0));const m=String(r.xpMode||r.mode||'');if(r.xpPolicyV3===true&&(r.subject==='英検'||r.subject==='単語帳'))return YoshiPracticeXP.recordXP(r);if(r.xpPolicyV2===true){const rate=r.subject==='英検'&&m==='eikenChoice'?(r.lesson==='2級'?10:5):r.subject==='英C'&&m==='textReorder'?5:m==='textTyping'?10:m==='vocabTyping'?7:m==='vocab'?1:0;return Math.floor(c)*rate;}if(r.subject==='英検'&&m==='eikenChoice')return Math.min(50,Math.floor(c)*5);return Math.min(30,Math.floor(c)*(m==='textTyping'?7:m==='vocabTyping'?4:m==='vocab'?1:0))}
 function historicalSeasonXP(records,season){
- // As in account.js syncXP, count attempts across the entire history before
- // selecting the season. A season boundary does not reset the repeat policy.
- const attempts=new Map();
- const ordered=[...records].sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
  const start=Date.parse(season.start),end=Date.parse(season.end);
  let xp=0;
- for(const r of ordered){
-  const n=Number(r.total),correct=Number(r.right);
-  if(!Number.isFinite(n)||!Number.isFinite(correct)||n<=0||correct<0||correct>n)continue;
-  const key=JSON.stringify([String(r.subject||''),String(r.lesson||''),String(r.part||''),String(r.xpMode||r.mode||'')]);
-  const previous=attempts.get(key)||0;
-  attempts.set(key,previous+1);
-  const earned=(previous>=4&&(r.repeatPolicyV2===true&&r.xpMode==='vocab'
-   ?r.completedSet!==true||correct!==n
-   :r.repeatPolicyV1===true&&r.completedSet!==true&&!(r.subject==='英検'&&r.xpMode==='eikenChoice')))?0:recordXP(r);
-  const ts=Number(r.createdAt);
+ YoshiLearningXP.forEachEarned(records,(row,earned)=>{
+  const ts=Number(row.createdAt);
   if(ts>=start&&ts<=end)xp+=earned;
- }
+ });
  for(const bonus of YoshiWeeklyDaily.bonuses(records)){if(bonus.earnedAt>=start&&bonus.earnedAt<=end)xp+=bonus.xp;}
  return Math.min(99999999,xp);
 }

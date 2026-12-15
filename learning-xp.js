@@ -16,11 +16,19 @@ function yoshiRecordXP(r){
 function forEachEarned(rows,visit){
 // Count previous attempts for the same subject/lesson/part/mode, including old records.
 // Sort chronologically; the new policy never removes XP earned before deployment.
-const attempts=new Map();
+const attempts=new Map(),partAliases=new Map();
 const ordered=[...rows].sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
 for(const r of ordered){if(!r)continue;const n=Number(r.total),correct=Number(r.right);if(!Number.isFinite(n)||!Number.isFinite(correct)||n<=0||correct<0||correct>n)continue;const key=JSON.stringify([String(r.subject||''),String(r.lesson||''),String(r.part||''),String(r.xpMode||r.mode||'')]);
-const previous=attempts.get(key)||0;
-attempts.set(key,previous+1);
+const exact=attempts.get(key)||0;
+attempts.set(key,exact+1);
+let previous=exact;
+if(['英C','論表'].includes(r.subject)&&String(r.xpMode||r.mode||'')==='vocab'){
+ const part=String(r.part||'').trim().replace(/^part\s*/i,'').trim();
+ const alias=JSON.stringify([r.subject,String(r.lesson||''),part]);
+ const count=partAliases.get(alias)||0;
+ partAliases.set(alias,count+1);
+ if(r.repeatPartAliasesV1===true)previous=count;
+}
 const xp=(previous>=4&&(r.repeatPolicyV2===true&&r.xpMode==='vocab'
    ?r.completedSet!==true||correct!==n
    :r.repeatPolicyV1===true&&r.completedSet!==true&&!(r.subject==='英検'&&r.xpMode==='eikenChoice')))?0:yoshiRecordXP(r);

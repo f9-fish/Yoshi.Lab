@@ -82,7 +82,7 @@ test('normal practice saves the perfect-set policy only for four-choice vocabula
   const sandbox = context({ window: { YoshiAccount: { user: { uid: 'fake' }, save: async r => { saved = r; },
     leaderboard: async () => ({}), syncXP: async () => ({ totalXP: 70 }) } },
     document: { getElementById: getNode }, $: getNode, subject: '英C', selectedLessonId: '1',
-    unit: { name: '1' }, selectedStudyMode: 'vocabTyping', normalizedPart: x => x,
+    unit: { name: '1' }, selectedVocabulary:{name:'1'}, selectedStudyMode: 'vocabTyping', normalizedPart: x => x,
     awaitSoloExitWrite: work=>work, refreshPracticeAttemptCount() {}, showXPCelebration() {}, yoshiLevel: () => ({ level: 1 }),
   });
   vm.runInContext(html.slice(start, end), sandbox);

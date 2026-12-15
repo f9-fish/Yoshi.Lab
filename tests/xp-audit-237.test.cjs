@@ -140,7 +140,7 @@ test('再現 XP-B Daily同一枠の同時完了では最後の書き込みが先
   assert.equal((await h.api.syncXP()).totalXP,385);
 });
 
-test('再現 XP-C 英C 8/2の公開済み単語・熟語だけを選択すると両形式とも保存へ進まない', () => {
+test('XP-C回帰 英C 8/2の公開済み単語・熟語は両形式で通常の保存対象', () => {
   const legacy=JSON.parse(read('vocabulary.json'));
   const published=JSON.parse(read('studio-content.json'));
   const studioContext=context();
@@ -154,10 +154,11 @@ test('再現 XP-C 英C 8/2の公開済み単語・熟語だけを選択すると
     const $=id=>{if(!nodes.has(id))nodes.set(id,{value:'',classList:{add(){},remove(){}},replaceChildren(){}});return nodes.get(id);};
     const vmContext=context({
       subject:'英C',selectedLessonId:'8',selectedStudyMode,studioPractice:false,studioGroups,vocabularyGroups:legacy,
+      YoshiPracticeParts:require('../practice-parts.js'),logicReviewMode:'ronpyoReview',
       unit:null,groups:[],selectedVocabulary:null,regularVocabulary:null,additionalVocabulary:null,
       $,studioWordGroups:()=>studioGroups.filter(g=>g.words.length),normalizedPart:String,show(){},
-      selectVocabularySource(){},document:{body:{classList:{remove(){}}}},
-      vocabIdentity:{},vocabSessionRunning:true,vocabIndex:0,vocabAnswered:true,vocabDeck:part2,vocabCorrect:1,vocabBestStreak:1,
+      selectVocabularySource(){vmContext.selectedVocabulary=vmContext.regularVocabulary;},document:{body:{classList:{remove(){}}}},
+      lessonLabel:String,partLabel:String,vocabIdentity:{},vocabSessionRunning:true,vocabIndex:0,vocabAnswered:true,vocabDeck:part2,vocabCorrect:1,vocabBestStreak:1,
       window:{},stopVocabSpeech(){},activeTimer:{stop:()=>1},saveSoloRecord:(...args)=>calls.push(args),
     });
     const code=read('index.html');
@@ -165,9 +166,9 @@ test('再現 XP-C 英C 8/2の公開済み単語・熟語だけを選択すると
     const finish=code.slice(code.indexOf('function finishVocabularySession('),code.indexOf('// English pronunciation dictionary:'));
     vm.runInContext(`const studioVocabularySelected=()=>$('vocabSource').value==='studio';${choose}${finish}`,vmContext);
     vm.runInContext("chooseMode('2');finishVocabularySession();",vmContext);
-    assert.equal($('vocabSource').value,'studio');
+    assert.equal($('vocabSource').value,'regular');
     assert.equal(calls.length,1);
-    assert.equal(calls[0][6],false);
+    assert.equal(calls[0][6],true);
     assert.equal(calls[0][1],1);
   }
 });
@@ -223,11 +224,12 @@ test('XP監査 週間ボーナスは同日2科目を1日にまとめ3・5・7日
   assert.equal(next.seasonXP,7800);
 });
 
-test('再現 XP-F 個人プラクティスの解答履歴がブラウザーのHistory APIを隠す', () => {
+test('XP-F回帰 個人プラクティスの途中終了でHistory APIを利用できる', () => {
   const source=read('index.html');
   const declaration=source.split('\n').find(line=>line.startsWith('let groups='));
   assert.ok(declaration);
-  const browserHistory={state:null,replaceState(){},pushState(){assert.fail('no guard entry was added');}};
+  let inserted=0;
+  const browserHistory={state:null,replaceState(){},pushState(){inserted++;}};
   const window={history:browserHistory,addEventListener(){}};
   const sandbox=context({
     window,history:browserHistory,document:{addEventListener(){}},crypto:{randomUUID:()=>sessionId},
@@ -235,7 +237,8 @@ test('再現 XP-F 個人プラクティスの解答履歴がブラウザーのHi
   vm.runInContext(read('practice-exit.js'),sandbox);
   vm.runInContext(declaration,sandbox);
   const guard=window.YoshiPracticeExit.register({snapshot:()=>({total:1,right:1,xp:10,canSave:true})});
-  assert.throws(()=>guard.arm(),/history.replaceState is not a function/);
+  assert.doesNotThrow(()=>guard.arm());
+  assert.equal(inserted,1);
 });
 
 test('再現 XP-G 同じ科目・単元の旧Part表記が混在すると5回目の判定キーが分かれる', async () => {
