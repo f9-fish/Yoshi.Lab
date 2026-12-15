@@ -17,6 +17,8 @@ on:
       - 'scripts/studio-gemini36-rollout.py'
       - 'tests/studio-gemini36-rollout.py'
       - 'tests/studio-gemini-comparison.test.cjs'
+      - 'scripts/audit-sheet-republish-251.cjs'
+      - 'tests/audit-sheet-republish-251.test.cjs'
       - 'scripts/studio-publication-audit.cjs'
       - 'tests/studio-publication-audit.test.cjs'
       - 'scripts/studio-publication-runtime-preflight.py'
@@ -48,7 +50,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test studio-functions/tests/*.test.cjs tests/studio-gemini-comparison.test.cjs tests/studio-publication-audit.test.cjs tests/studio-practice-integration.test.cjs
+      - run: node --test studio-functions/tests/*.test.cjs tests/studio-gemini-comparison.test.cjs tests/studio-publication-audit.test.cjs tests/audit-sheet-republish-251.test.cjs tests/studio-practice-integration.test.cjs
       - run: python3 tests/studio-master-runtime-check.py
       - run: python3 tests/studio-gemini36-rollout.py
       - run: python3 tests/studio-publication-runtime-preflight.py

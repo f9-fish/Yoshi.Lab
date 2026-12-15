@@ -1,5 +1,12 @@
 'use strict';
 const assert=require('node:assert/strict');
+function applyCellPatch(rows,{start,rows:patch}){
+ patch.forEach(({values},offset)=>{
+  const row=rows[start.rowIndex+offset]??(rows[start.rowIndex+offset]=[]);
+  values.forEach((cell,column)=>{row[start.columnIndex+column]=cell.userEnteredValue.stringValue;});
+ });
+}
+
 const {test}=require('node:test');
 const master=require('../question-master.cjs');
 const {planRename,renameRequests}=require('../../scripts/studio-question-tab-migration.cjs');
@@ -280,6 +287,10 @@ test('same-tab manual import validates the selected snapshot, appends one draft 
   const [guard]=body.requests;
   const update=body.requests.find(req=>req.updateCells);
   assert.ok(guard.createDeveloperMetadata);
+  if(update.updateCells.start?.columnIndex>0){
+   for(const request of body.requests.filter(item=>item.updateCells))applyCellPatch(stored,request.updateCells);
+   return response({});
+  }
   const rows=update.updateCells.rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue));
   stored=update.updateCells.range?[master.HEADER,...rows]:[master.HEADER,...rows,stored.at(-1)];
   return response({});
@@ -449,6 +460,7 @@ test('inline bulk import preserves raw rows, formulas are rejected, and approval
    }
    if(req.updateCells){
     const {start,range,data}= {start:req.updateCells.start,range:req.updateCells.range,data:req.updateCells.rows};
+    if(start?.columnIndex>0){applyCellPatch(rows,req.updateCells);continue;}
     const index=start?.rowIndex??range.startRowIndex;
     rows.splice(index,(range?.endRowIndex??index+data.length)-index,
      ...data.map(row=>row.values.map(cell=>cell.userEnteredValue.stringValue)));
@@ -528,6 +540,7 @@ test('direct manual publication validates all rows and resumes only its reserved
   for(const req of body.requests){
    if(req.appendDimension)capacity+=req.appendDimension.length;
    if(req.insertRange){
+    rows[1][9]='取り込み時に教師が修正した訳';
     const {startRowIndex,endRowIndex,endColumnIndex}=req.insertRange.range;
     assert.equal(endColumnIndex,20);
 
@@ -535,6 +548,7 @@ test('direct manual publication validates all rows and resumes only its reserved
    }
    if(req.updateCells){
     const {start,range,data}= {start:req.updateCells.start,range:req.updateCells.range,data:req.updateCells.rows};
+    if(start){applyCellPatch(rows,req.updateCells);continue;}
     const index=start?.rowIndex??range.startRowIndex;
     rows.splice(index,(range?.endRowIndex??index+data.length)-index,
      ...data.map(row=>row.values.map(cell=>cell.userEnteredValue.stringValue)));
@@ -568,6 +582,7 @@ test('direct manual publication validates all rows and resumes only its reserved
  await plan.finish('b'.repeat(40));
  const final=master.managedBatch(rows,sheetId);
  assert.equal(final[0][10],'承認済');
+ assert.equal(final[0][9],'取り込み時に教師が修正した訳');
  assert.ok(final.filter(row=>reserved.ids.includes(row[2])).every(row=>row[10]==='公開済'));
  assert.deepEqual(await stage(),{ids:[]});
  assert.equal(writes,2);

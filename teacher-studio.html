@@ -719,11 +719,20 @@ function validInput(){const subject=$('subject').value,lesson=clean($('lesson').
   dialog.setAttribute('aria-label',heading.textContent);
   message.textContent=result.changes.length+'問の変更を反映します。対象は '+payload.subject+' / '+payload.lesson+' / '+payload.part+' です。';
   dialog.append(heading,message);
-  for(const {type,before,after} of result.changes){
+  if(result.warnings?.length){
+   const warnings=document.createElement('ul');
+   for(const {question,id} of result.warnings){
+    const item=document.createElement('li');
+    item.textContent='シートに行が見つからないため、公開中の内容を保持します。 '+question+' (ID '+id+')';
+    warnings.append(item);
+   }
+   dialog.append(warnings);
+  }
+  for(const {type,rowNumber,id,before,after} of result.changes){
    const section=document.createElement('section');
    section.className='fieldset';
    const title=document.createElement('strong');
-   title.textContent=types.find(([key])=>key===type)?.[1]||type;section.append(title);
+   title.textContent=(types.find(([key])=>key===type)?.[1]||type)+(rowNumber?' ・ '+rowNumber+'行目 ・ '+id:'');section.append(title);
    for(const [key,label] of [['question','問題文'],['shortAnswer','簡単 ver.'],['answer','解答'],['translation','日本語訳']]){
     if(before[key]===after[key])continue;
     const line=document.createElement('p'),old=document.createElement('del'),next=document.createElement('ins');
@@ -738,6 +747,7 @@ function validInput(){const subject=$('subject').value,lesson=clean($('lesson').
   controls.className='actions';feedback.setAttribute('role','status');
   cancel.type=publish.type='button';
   cancel.textContent='閉じる';publish.textContent='確認した変更を公開';publish.className='primary';
+  publish.hidden=!result.changes.length;
   cancel.onclick=()=>dialog.close();
   dialog.addEventListener('close',()=>{if(activeDialog===dialog)activeDialog=null;dialog.remove();if(document.activeElement===document.body)begin.focus();},{once:true});
   dialog.addEventListener('cancel',event=>{if(publish.disabled&&cancel.disabled)event.preventDefault();});
@@ -768,7 +778,7 @@ function validInput(){const subject=$('subject').value,lesson=clean($('lesson').
    const result=await api('question-master/republish/preview',payload);
    if(sequence!==request||serial!==authSerial)return;
    status.textContent=result.changes.length?'変更箇所を確認してください。':'公開済み問題に変更はありません。';
-   if(result.changes.length)renderDiff(result,payload,serial,sequence);
+   if(result.changes.length||result.warnings?.length)renderDiff(result,payload,serial,sequence);
   }catch(error){if(sequence===request&&serial===authSerial)status.textContent=error.message;}
   finally{if(sequence===request)preview.disabled=begin.disabled=false;}
  }

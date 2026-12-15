@@ -439,7 +439,7 @@ async function readRows(request,batchId){
  return (await readBatch(request,batchId)).rows;
 }
 
-async function writeRows(request,batchId,version,rows,batch,extra=[]) {
+async function writeRows(request,batchId,version,rows,batch,extra=[],appendOnly=false) {
   for(const r of rows)r[18]=String(version+1);
   const sheetId=numericId(batchId);
   // An explicit, unique metadata ID is a compare-and-set token for this batch version.
@@ -463,7 +463,16 @@ async function writeRows(request,batchId,version,rows,batch,extra=[]) {
  }else if(batch&&endRow>batch.gridRows)requests.push({appendDimension:{sheetId,dimension:'ROWS',length:endRow-batch.gridRows}});
   const destination=batch?{range:{sheetId,startRowIndex:1,endRowIndex:endRow,startColumnIndex:0,endColumnIndex:HEADER.length}}:
    {start:{sheetId,rowIndex:1,columnIndex:0}};
-  requests.push({updateCells:{...destination,rows:rowData(sheetRows(content)),fields:'userEnteredValue'}});
+  if(appendOnly){
+   // Preserve existing G:J even if the owner edits a published row between the last read and this write.
+   const existing=batch.storedRows-(batch.source?1:0);
+   requests.push(
+    {updateCells:{start:{sheetId,rowIndex:1,columnIndex:18},
+     rows:rowData(rows.slice(0,existing).map(row=>[row[18]])),fields:'userEnteredValue'}},
+    {updateCells:{start:{sheetId,rowIndex:1+existing,columnIndex:0},
+     rows:rowData(sheetRows(content.slice(existing))),fields:'userEnteredValue'}},
+   );
+  }else requests.push({updateCells:{...destination,rows:rowData(sheetRows(content)),fields:'userEnteredValue'}});
   const result=await request(':batchUpdate',{requests});
   if([400,409].includes(result.status))throw fail(409,'更新競合または保存形式の不一致です。履歴を再検索してください');
   if(!result.ok)throw fail(502,'変更を確認できません。履歴を再検索してください');
@@ -829,7 +838,7 @@ async function stageDirectManual({spreadsheetId,sheetId},uid,options,beforeSave)
  const lock=protection?[]:[{addProtectedRange:{protectedRange:{
   description:PROTECTION,range:{sheetId},warningOnly:false,editors:{users:[settings.writer]},
  }}}];
- await writeRows(request,batchId,version,rows,batch,lock);
+ await writeRows(request,batchId,version,rows,batch,lock,true);
  return {batchId,version:version+1,expectedSha,ids:items.map(item=>item.id)};
 }
 
@@ -925,6 +934,28 @@ function approvedQuestions(rows) {
   .map(r=>readSheetQuestion(r[6],...r.slice(7,10)))])),{allowEmpty:true,subject:rows[0]?.[3]});
 }
 
+async function writePublicationState(request,batchId,version,rows,changed,verifyQuestions=false){
+ const current=await readRows(request,batchId);
+ if(current.length!==rows.length||current.some((row,index)=>row[2]!==rows[index][2]||row[18]!==String(version)||
+    (verifyQuestions&&changed.includes(rows[index])&&JSON.stringify(row.slice(6,10))!==JSON.stringify(rows[index].slice(6,10)))))
+  throw fail(409,'バッチの内容が変更されました。履歴を確認し直してください');
+ const sheetId=numericId(batchId);
+ const requests=[{createDeveloperMetadata:{developerMetadata:{
+  metadataId:numericId('edit:'+batchId+':'+version),metadataKey:'batch-version',metadataValue:batchId+':'+version,
+  visibility:'DOCUMENT',location:{sheetId},
+ }}}];
+ rows.forEach((row,index)=>{
+  const columns=changed.includes(row)?[10,13,16,17,18]:[18];
+  for(const columnIndex of columns){
+   const value=columnIndex===18?String(version+1):row[columnIndex];
+   requests.push({updateCells:{start:{sheetId,rowIndex:index+1,columnIndex},
+    rows:rowData([[value]]),fields:'userEnteredValue'}});
+  }
+ });
+ const response=await request(':batchUpdate',{requests});
+ if(!response.ok)throw fail([400,409].includes(response.status)?409:502,'公開管理情報を更新できません。履歴を確認し直してください');
+}
+
 async function managedPublication(body,options,preview,selectQuestions) {
  const {batchId,version,expectedSha}=body;
  if(typeof batchId!=='string'||!UUID.test(batchId)||!Number.isSafeInteger(version)||version<1||
@@ -972,14 +1003,14 @@ async function managedPublication(body,options,preview,selectQuestions) {
    plan.mode=options.publicationMode||'append';
    const startedAt=new Date().toISOString();
    for(const row of approved){row[16]=marker;row[13]=startedAt;}
-   await writeRows(request,batchId,current,rows);
+   await writePublicationState(request,batchId,current,rows,approved,true);
    Object.assign(plan,{expectedSha,operation:batchId+':'+current,startedAt,version:current+1});
   }
   plan.finish=async(commit)=>{
    for(const row of approved){
     row[10]='公開済';row[16]='studio-content.json';row[17]=commit;row[13]=new Date().toISOString();
    }
-   await writeRows(request,batchId,plan.version,rows);
+   await writePublicationState(request,batchId,plan.version,rows,approved);
   };
   return plan;
  }catch(error){
@@ -1013,12 +1044,12 @@ async function withdrawal(body,options,reserve=false){
   const startedAt=new Date().toISOString();
   item[16]='pending:withdraw:'+version+':'+expectedSha;
   item[13]=startedAt;
-  await writeRows(request,batchId,version,rows);
+  await writePublicationState(request,batchId,version,rows,[item],true);
   Object.assign(plan,{operation:batchId+':'+version,expectedSha,startedAt,version:version+1});
  }
  plan.finish=async commit=>{
   item[10]='取下げ済';item[16]='';item[17]=commit;item[13]=new Date().toISOString();
-  await writeRows(request,batchId,plan.version,rows);
+  await writePublicationState(request,batchId,plan.version,rows,[item]);
  };
  return plan;
 }
@@ -1030,7 +1061,14 @@ async function republishBatch(batchId,options,{write=false}={}){
  const sheet=(await sheetProperties(request)).find(item=>item.sheetId===numericId(batchId));
  if(!sheet)throw fail(404,'公開元のシートを確認できません');
  const {values}=await historyValues(request,[sheet],'FORMULA');
- const managed=managedBatch(values.get(sheet.sheetId),sheet.sheetId);
+ const raw=values.get(sheet.sheetId);
+ const seen=new Set();
+ for(const [index,row] of (raw||[]).slice(1).entries()){
+  if(row[1]!==batchId||!row[2])continue;
+  if(seen.has(row[2]))throw fail(409,(index+2)+'行目「'+row[7]+'」 IDが重複しています (ID '+row[2]+')');
+  seen.add(row[2]);
+ }
+ const managed=managedBatch(raw,sheet.sheetId);
  if(!managed||managed[0][1]!==batchId)throw fail(409,'シートの列・ID・行を確認してください');
  const rows=managed.filter(row=>row[6]!=='source');
  const version=Number(rows[0][18]);

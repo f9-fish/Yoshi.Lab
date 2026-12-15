@@ -18,27 +18,64 @@ function candidateBatches(content,slot){
  return [...new Set(content.filter(group=>normalizedKey(group)===normalizedKey(slot))
   .flatMap(entries).map(({item})=>batchOf(item.studioQuestionId)).filter(Boolean))];
 }
+function diagnose(content,slot,batchId,rows){
+ const published=content.filter(group=>normalizedKey(group)===normalizedKey(slot))
+  .flatMap(entries).filter(({item})=>batchOf(item.studioQuestionId)===batchId);
+ const publishedIds=new Set(published.map(({item})=>item.studioQuestionId));
+ const counts=new Map(), matches=new Map(), issues=[];
+ for(const {item} of content.flatMap(entries))counts.set(item.studioQuestionId,(counts.get(item.studioQuestionId)||0)+1);
+ rows.forEach((row,index)=>{
+  const id=row[2],rowNumber=index+2;
+  if(matches.has(id))issues.push({id,rowNumber,question:row[7],reason:'duplicate'});
+  matches.set(id,{row,rowNumber});
+ });
+ for(const {type,item} of published){
+  const id=item.studioQuestionId,match=matches.get(id);
+  const detail={id,rowNumber:match?.rowNumber??null,question:item.question};
+  if(counts.get(id)!==1)issues.push({...detail,reason:'duplicate'});
+  if(!match){issues.push({...detail,reason:'missing'});continue;}
+  if(canonicalSheetType(match.row[6])!==type)issues.push({...detail,reason:'type'});
+  if(match.row[10]!=='公開済'||match.row[11]!=='true')issues.push({...detail,reason:'status'});
+  if(match.row[16]!=='studio-content.json')issues.push({...detail,reason:'destination'});
+ }
+ if(issues.some(issue=>issue.reason==='missing')){
+  for(const [id,{row,rowNumber}] of matches){
+   if(!publishedIds.has(id)&&row[10]==='公開済'&&row[16]==='studio-content.json')
+    issues.push({id,rowNumber,question:row[7],reason:'unmapped'});
+  }
+ }
+ return {issues,matches,published};
+}
+const reasonLabel={duplicate:'IDが重複',type:'問題形式が不一致',status:'公開・採用状態が不一致',
+ destination:'公開先が不一致',unmapped:'対応する公開IDが確認できません'};
+const location=({id,question,rowNumber})=>(rowNumber===null?'':rowNumber+'行目 ')+'「'+question+'」 (ID '+id+')';
 function plan(content,slot,batchId,rows){
  const groups=content.filter(group=>normalizedKey(group)===normalizedKey(slot));
  if(groups.length!==1||rows.some(row=>row[1]!==batchId||normalizedKey({subject:row[3],lesson:row[4],part:row[5]})!==normalizedKey(slot)))
   throw fail(409,'指定した単元と公開元のシートが一致しません');
- const group=groups[0], byId=new Map(rows.map(row=>[row[2],row]));
- const published=entries(group).filter(({item})=>batchOf(item.studioQuestionId)===batchId);
+ const group=groups[0];
+ const {issues,matches,published}=diagnose(content,slot,batchId,rows);
  if(!published.length)throw fail(409,'現在の公開教材にこのバッチがありません');
- const counts=new Map();
- for(const {item} of content.flatMap(entries))counts.set(item.studioQuestionId,(counts.get(item.studioQuestionId)||0)+1);
+ const blocking=issues.find(issue=>issue.reason!=='missing');
+ if(blocking)throw fail(409,location(blocking)+' '+reasonLabel[blocking.reason]);
+ const warnings=issues;
  const changes=[];
  for(const {type,item} of published){
-  const id=item.studioQuestionId,row=byId.get(id);
-  if(counts.get(id)!==1||!row||canonicalSheetType(row[6])!==type||row[10]!=='公開済'||row[11]!=='true'||row[16]!=='studio-content.json')
-   throw fail(409,'公開済み問題のID・形式・状態を確認できません。削除や形式変更は反映できません');
+  const id=item.studioQuestionId,match=matches.get(id);
+  if(!match)continue;
+  const {row,rowNumber}=match;
   const before=Object.fromEntries(fields.filter(key=>item[key]!==undefined).map(key=>[key,item[key]]));
-  const requested=readSheetQuestion(type,...row.slice(7,10));
-  if(fields.every(key=>before[key]===requested[key]))continue;
-  if(Object.values(requested).some(value=>value.trimStart().startsWith('=')))throw fail(400,'問題・解答・訳には数式を使用できません');
-  const [after]=checkQuestions({[type]:[requested]},{subject:slot.subject,requireAllTypes:false,allowEmpty:true})[type];
-  if(type==='qa'&&!validGeneratedClosedQa([after]))throw fail(400,'クローズドQ&AはYes / Noで答えられる形式にしてください');
-  if(fields.some(key=>before[key]!==after[key]))changes.push({id,type,before,after});
+  try{
+   const requested=readSheetQuestion(type,...row.slice(7,10));
+   if(fields.every(key=>before[key]===requested[key]))continue;
+   if(Object.values(requested).some(value=>value.trimStart().startsWith('=')))throw fail(400,'問題・解答・訳には数式を使用できません');
+   const [after]=checkQuestions({[type]:[requested]},{subject:slot.subject,requireAllTypes:false,allowEmpty:true})[type];
+   if(type==='qa'&&!validGeneratedClosedQa([after]))throw fail(400,'クローズドQ&AはYes / Noで答えられる形式にしてください');
+   if(fields.some(key=>before[key]!==after[key]))changes.push({id,type,rowNumber,before,after});
+  }catch(error){
+   if(!error.status)throw error;
+   throw fail(error.status,location({id,rowNumber,question:row[7]})+' '+error.message);
+  }
  }
  const replacement=new Map(changes.map(row=>[row.id,row.after]));
  const questions=Object.fromEntries(Object.entries(group.questions).map(([type,items])=>[type,items.map(item=>{
@@ -47,18 +84,18 @@ function plan(content,slot,batchId,rows){
   if(replacement.get(item.studioQuestionId).shortAnswer===undefined)delete updated.shortAnswer;
   return updated;
  })]));
- for(const {id,type,after} of changes){
+ for(const {id,type,rowNumber,after} of changes){
   const identity=questionKey(after.question);
   const types=['vocabulary','idiom'].includes(type)?['vocabulary','idiom']:[type];
   if(types.some(key=>(questions[key]||[]).some(item=>item.studioQuestionId!==id&&questionKey(item.question)===identity)))
-   throw fail(409,'反映すると既存の公開問題と重複します');
+   throw fail(409,location({id,rowNumber,question:after.question})+' 反映すると既存の公開問題と重複します');
  }
  const next=content.map(entry=>entry===group?{...entry,questions}:entry);
  normalizeContent(next.slice());
- return {changes,next};
+ return {changes,warnings,next};
 }
 const tokenFor=(slot,batchId,version,sha,rows,result)=>createHash('sha256').update(JSON.stringify([
- normalizedKey(slot),batchId,version,sha,rows.map(row=>row.slice(0,13).concat(row[16],row[19])),result.changes,
+ normalizedKey(slot),batchId,version,sha,rows.map(row=>row.slice(0,13).concat(row[16],row[19])),result.changes,result.warnings,
 ])).digest('hex');
 
 async function execute(body,operation,{currentContent,gh,readBatch,listTabs,quota,branch,file}){
@@ -74,7 +111,7 @@ async function execute(body,operation,{currentContent,gh,readBatch,listTabs,quot
  const sheet=await readBatch(batchId,apply);
  if(!apply){
   const candidate=plan(current.content,slot,batchId,sheet.rows);
-  return {changes:candidate.changes,version:sheet.version,sha:current.sha,
+  return {changes:candidate.changes,warnings:candidate.warnings,version:sheet.version,sha:current.sha,
    token:tokenFor(slot,batchId,sheet.version,current.sha,sheet.rows,candidate)};
  }
  const message='content: reflect published Studio sheet edits '+previewToken;
@@ -118,4 +155,4 @@ async function execute(body,operation,{currentContent,gh,readBatch,listTabs,quot
  await latest.finish(ids,commit);
  return {commit,updated:ids.length};
 }
-module.exports={execute,plan};
+module.exports={execute,plan,diagnose,batchOf};

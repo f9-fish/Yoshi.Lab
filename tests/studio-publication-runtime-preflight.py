@@ -30,6 +30,21 @@ class PublicationPreflight(unittest.TestCase):
         self.after = {**self.before, 'index.js':b'with #108'}
         self.archive = zip_bytes({**self.before, 'untouched':b'archive member'})
 
+    def test_issue251_accepts_only_the_reviewed_sheet_runtime(self):
+        release = preflight.ISSUE251
+        self.assertEqual(release.before, preflight.ISSUE244.after)
+        preflight.verify_staged_main(release.after, release)
+        preflight.verify_staged_main(release.after, preflight.ISSUE244)
+        files = (*preflight.question.FILES, *release.common)
+        previous = preflight.runtime.source_at(release.before, files)
+        reviewed = preflight.runtime.source_at(release.after, files)
+        baseline, changes, planned = preflight.plan_update(zip_bytes(previous), previous, reviewed, release)
+        self.assertEqual(baseline, 'pre-issue251')
+        self.assertEqual(sorted(changes), ['question-master.cjs', 'sheet-republish.cjs'])
+        self.assertEqual(preflight.runtime.zip_contents(planned), reviewed)
+        with self.assertRaises(preflight.studio.Stop):
+            preflight.plan_update(zip_bytes({**previous, 'index.js':b'unknown'}), previous, reviewed, release)
+
     def test_issue244_preserves_the_reviewed_runtime_baseline(self):
         release = preflight.ISSUE244
         self.assertEqual(release.before, preflight.ISSUE235.after)
