@@ -37,7 +37,7 @@ def route(r):
         r.fulfill(json=fixtures[name])
     elif name == 'account.js':
         r.fulfill(content_type='text/javascript', body="""window.saved=[];
-window.YoshiAccount={user:{uid:'fixture'},records:async()=>[],leaderboard:async()=>({}),
+window.YoshiAccount={user:{uid:'fixture'},getSeason:()=>null,records:async()=>[],leaderboard:async()=>({}),
  save:async(entry,options)=>{ saved.push({entry,options});return {...entry,createdAt:Date.now()}; },
  syncXP:async({practiceSessions}={})=>({totalXP:14,earnedXP:practiceSessions.length*7})};""")
     elif (path := ROOT / name).is_file():
@@ -82,6 +82,19 @@ with sync_playwright() as p:
         page.wait_for_function("saved.length===2")
         assert page.evaluate("saved.map(r=>[r.entry.part,r.entry.right,r.entry.completedSet])") == [['1', 1, True], ['2', 1, True]]
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+        page.goto('https://local.test/index.html?view=subjects')
+        page.evaluate('yoshiDataReady.then(()=>true)')
+        page.evaluate("document.getElementById('welcomeCover')?.remove();Math.random=()=>0")
+        select_all(page, '#pickVocabTyping')
+        page.locator('#vocabOrder').select_option('random')
+        page.locator('#vocabStart').click()
+        page.locator('#vocabInput').fill('walk')
+        page.locator('#vocabSubmit').click()
+        expect(page.locator('#vocabFeedback')).to_contain_text('○ 正解')
+        page.locator('#vocabBack').click()
+        page.get_by_role('button',name='保存して終了する').click()
+        page.wait_for_function("saved.length===1")
+        assert page.evaluate("saved[0].entry.part") == '2'
         page.goto('https://local.test/studio-study.html')
         page.locator('#unit').select_option(label='✦ 全パート')
         page.locator('#type').select_option('vocabulary')

@@ -158,7 +158,7 @@ test('XP-C回帰 英C 8/2の公開済み単語・熟語は両形式で通常の�
       unit:null,groups:[],selectedVocabulary:null,regularVocabulary:null,additionalVocabulary:null,
       $,studioWordGroups:()=>studioGroups.filter(g=>g.words.length),normalizedPart:String,show(){},
       selectVocabularySource(){vmContext.selectedVocabulary=vmContext.regularVocabulary;},document:{body:{classList:{remove(){}}}},
-      refreshVocabularyHeading(){},vocabIdentity:{},vocabSessionRunning:true,vocabIndex:0,vocabAnswered:true,vocabDeck:part2,vocabCorrect:1,vocabBestStreak:1,
+      lessonLabel:String,partLabel:String,vocabIdentity:{},vocabSessionRunning:true,vocabIndex:0,vocabAnswered:true,vocabDeck:part2,vocabCorrect:1,vocabBestStreak:1,
       window:{},stopVocabSpeech(){},activeTimer:{stop:()=>1},saveSoloRecord:(...args)=>calls.push(args),
     });
     const code=read('index.html');
