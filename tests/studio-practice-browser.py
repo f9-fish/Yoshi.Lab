@@ -113,7 +113,7 @@ with sync_playwright() as playwright:
         page.evaluate("document.getElementById('welcomeCover')?.remove()")
         page.locator('#subjects [data-subject="英C"]').click()
         assert page.locator('#pickStudioGrammar').count()==0
-        assert page.locator('#modePicker .mode-choice:visible').count()==4
+        assert page.locator('#modePicker .mode-choice:visible').count()==5
         page.goto('https://local.test/writing.html')
         page.locator('[data-writing-subject="英C"]').click()
         page.locator('#lessonList button').get_by_text('Lesson 8',exact=True).click()
@@ -126,8 +126,7 @@ with sync_playwright() as playwright:
         page.locator('#answer').fill('I feel warm.')
         page.locator('#submitAnswer').click()
         assert page.locator('#judgment').inner_text()=='解答例で自己確認'
-        page.wait_for_function('window.savedPractice.length===1')
-        assert page.evaluate('window.savedPractice[0].part')=='2'
+        assert page.evaluate('window.savedPractice.length')==0
         page.close()
-        print('PASS',width,'existing vocab practice and writing Q&A, no XP writes',flush=True)
+        print('PASS',width,'ordinary and extra vocabulary, AI-only XP, writing Q&A without XP',flush=True)
     browser.close()
