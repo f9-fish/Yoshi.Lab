@@ -113,7 +113,7 @@ async updateStudent(uid,p){if(!await this.isTeacher())throw Error('教員権限�
 async grade(){if(!current)return null;const s=await get(ref(db,'studentGrades/'+current.uid));return Number(s.val())||null},
 async grades(){if(!current)return {};const s=await get(ref(db,'studentGrades'));return s.val()||{}},
 async setGrade(grade){if(!current)throw Error('ログインしてください');const n=Number(grade);if(![1,2,3].includes(n))throw Error('学年を選択してください');await set(ref(db,'studentGrades/'+current.uid),n);return n},
-getSeason(){return activeSeason()},getSeasons(){return seasonWindows},
+getWeekKey(now=Date.now()){return weekKey(now)},getSeason(){return activeSeason()},getSeasons(){return seasonWindows},
 async seasonAchievement(seasonId='2026-S3'){
  if(!current||!seasonWindows.some(s=>s.id===seasonId))return null;
  return (await get(ref(db,'seasonAchievements/'+seasonId+'/students/'+current.uid))).val();
