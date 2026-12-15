@@ -2633,6 +2633,8 @@ const yoshiDataReady=Promise.all([Promise.allSettled([fetchLessons(),fetchVocabu
   finally{restoring=false}
  });
  window.addEventListener('popstate',event=>{
+  // PracticeExit owns these history entries until the user chooses how to leave.
+  if(event.state?.yoshiPracticeBase||event.state?.yoshiPracticeExit)return;
   const r=event.state?.yoshiScreen;
   if(!r)return;
   restoring=true;
