@@ -439,7 +439,7 @@ async function readRows(request,batchId){
  return (await readBatch(request,batchId)).rows;
 }
 
-async function writeRows(request,batchId,version,rows,batch,extra=[]) {
+async function writeRows(request,batchId,version,rows,batch,extra=[],appendOnly=false) {
   for(const r of rows)r[18]=String(version+1);
   const sheetId=numericId(batchId);
   // An explicit, unique metadata ID is a compare-and-set token for this batch version.
@@ -463,7 +463,16 @@ async function writeRows(request,batchId,version,rows,batch,extra=[]) {
  }else if(batch&&endRow>batch.gridRows)requests.push({appendDimension:{sheetId,dimension:'ROWS',length:endRow-batch.gridRows}});
   const destination=batch?{range:{sheetId,startRowIndex:1,endRowIndex:endRow,startColumnIndex:0,endColumnIndex:HEADER.length}}:
    {start:{sheetId,rowIndex:1,columnIndex:0}};
-  requests.push({updateCells:{...destination,rows:rowData(sheetRows(content)),fields:'userEnteredValue'}});
+  if(appendOnly){
+   // Preserve existing G:J even if the owner edits a published row between the last read and this write.
+   const existing=batch.storedRows-(batch.source?1:0);
+   requests.push(
+    {updateCells:{start:{sheetId,rowIndex:1,columnIndex:18},
+     rows:rowData(rows.slice(0,existing).map(row=>[row[18]])),fields:'userEnteredValue'}},
+    {updateCells:{start:{sheetId,rowIndex:1+existing,columnIndex:0},
+     rows:rowData(sheetRows(content.slice(existing))),fields:'userEnteredValue'}},
+   );
+  }else requests.push({updateCells:{...destination,rows:rowData(sheetRows(content)),fields:'userEnteredValue'}});
   const result=await request(':batchUpdate',{requests});
   if([400,409].includes(result.status))throw fail(409,'更新競合または保存形式の不一致です。履歴を再検索してください');
   if(!result.ok)throw fail(502,'変更を確認できません。履歴を再検索してください');
@@ -829,7 +838,7 @@ async function stageDirectManual({spreadsheetId,sheetId},uid,options,beforeSave)
  const lock=protection?[]:[{addProtectedRange:{protectedRange:{
   description:PROTECTION,range:{sheetId},warningOnly:false,editors:{users:[settings.writer]},
  }}}];
- await writeRows(request,batchId,version,rows,batch,lock);
+ await writeRows(request,batchId,version,rows,batch,lock,true);
  return {batchId,version:version+1,expectedSha,ids:items.map(item=>item.id)};
 }
 
