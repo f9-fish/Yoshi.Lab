@@ -1,4 +1,4 @@
-.all-parts-choice {
+.lesson-season-card.all-parts-choice, .step-choice.all-parts-choice {
   --all-parts-accent: #e7c581;
   border-color: var(--all-parts-accent) !important;
 }

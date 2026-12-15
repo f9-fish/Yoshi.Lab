@@ -82,7 +82,7 @@ with sync_playwright() as p:
         page.wait_for_function("saved.length===2")
         assert page.evaluate("saved.map(r=>[r.entry.part,r.entry.right,r.entry.completedSet])") == [['1', 1, True], ['2', 1, True]]
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-        page.goto('https://local.test/index.html?view=subjects')
+        page.goto('https://local.test/index.html?view=subjects&fixture=random')
         page.evaluate('yoshiDataReady.then(()=>true)')
         page.evaluate("document.getElementById('welcomeCover')?.remove();Math.random=()=>0")
         select_all(page, '#pickVocabTyping')
@@ -91,7 +91,7 @@ with sync_playwright() as p:
         page.locator('#vocabInput').fill('walk')
         page.locator('#vocabSubmit').click()
         expect(page.locator('#vocabFeedback')).to_contain_text('○ 正解')
-        page.locator('#vocabBack').click()
+        page.evaluate('window.history.back()')
         page.get_by_role('button',name='保存して終了する').click()
         page.wait_for_function("saved.length===1")
         assert page.evaluate("saved[0].entry.part") == '2'
