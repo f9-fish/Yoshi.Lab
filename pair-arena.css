@@ -275,6 +275,16 @@ body:has(#game:not(.hidden)) #status.arena-connected { color: #b6f4dc !important
 #game #roleHint { margin: 7px 0; font-size: 12px; }
 #game #grading { margin: 9px 0 0; }
 #game #grading button { min-height: 44px; }
+#game #pairHintButton { width: 100%; }
+#game[data-mode="qa"] #pairHintArea { margin-block: 6px !important; }
+#game[data-mode="qa"] #pairHintButton {
+  width: auto;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  font-size: .8rem;
+  line-height: 1.35;
+}
 #game #pairHintArea:has(#pairHintButton.hidden):has(#pairHintRequest.hidden):has(#pairHintText:empty) { display: none; }
 #game #japanese { overflow-wrap: anywhere; }
 

@@ -66,7 +66,7 @@ with sync_playwright() as p:
   B.emulate_media(reduced_motion='no-preference')
   B.screenshot(path=f'/tmp/qa-answerer-before-hint-{width}.png',full_page=True)
   B.locator('#qaHintRequest').click();A.wait_for_function('document.getElementById("pairHintText").textContent.includes("お願い")');assert B.locator('#english').inner_text()=='Answer the question.';A.locator('#pairHintButton').click();B.wait_for_function('document.getElementById("english").textContent!=="Answer the question."');assert B.locator('#english').inner_text()==A.locator('#english').inner_text();assert not B.locator('#qaModel').is_visible();B.reload();B.locator('#game').wait_for(state='visible');assert B.locator('#english').inner_text()==A.locator('#english').inner_text();assert not B.locator('#qaModel').is_visible();B.screenshot(path=f'/tmp/qa-question-hint-{width}.png',full_page=True)
-  assert A.locator('#pairHintButton').inner_text()=='💡 質問文を表示'
+  assert A.locator('#pairHintButton').inner_text()=='相手の画面に質問を表示してあげる'
   assert A.locator('#pairHintButton').is_disabled() and B.locator('#qaHintRequest').is_disabled()
   assert A.locator('#pairHintText').inner_text()==B.locator('#pairHintText').inner_text()==''
   for index in range(5):
