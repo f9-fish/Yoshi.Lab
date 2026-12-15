@@ -21,7 +21,7 @@ def route(request):
     elif url.path=='/studio-content.json':
         request.fulfill(json=[group,{**group,"name":"3","publishedAt":None}])
     elif url.path=='/account.js':
-        request.fulfill(body='import "./learning-xp.js";window.saved=[];window.YoshiAccount={user:{uid:"mock"},records:async()=>[],save:async(x,o)=>saved.push({x,o}),leaderboard:async()=>({}),syncXP:async({ronpyoSessionId}={})=>{const row=saved.find(r=>r.o?.sessionId===ronpyoSessionId);return {totalXP:40,earnedXP:(row?.x.right||0)*10};}};',content_type='text/javascript')
+        request.fulfill(body='import "./learning-xp.js";window.saved=[];window.YoshiAccount={user:{uid:"mock"},getSeason:()=>null,records:async()=>[],save:async(x,o)=>saved.push({x,o}),leaderboard:async()=>({}),syncXP:async({ronpyoSessionId,practiceSessions}={})=>{const ids=practiceSessions?.map(s=>s.id)||[ronpyoSessionId];return {totalXP:40,earnedXP:saved.filter(r=>ids.includes(r.o?.sessionId)).reduce((n,r)=>n+r.x.right*10,0)};}};',content_type='text/javascript')
     elif (root/url.path.lstrip('/')).is_file():
         path=root/url.path.lstrip('/')
         request.fulfill(body=path.read_bytes(),content_type=mimetypes.guess_type(path)[0] or 'application/octet-stream')
@@ -164,15 +164,16 @@ with sync_playwright() as p:
             page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
             page.locator('#ronpyoOrdered').click()
             expect(page.locator('#parts')).to_be_hidden()
-            expect(page.locator('#ronpyoProgress')).to_have_text('1 / 2 問')
+            expect(page.locator('#ronpyoProgress')).to_have_text('Part 1 · 1 / 2 問')
             for name in ['First','Second']:
                 expect(page.locator('#ronpyoPrompt')).to_contain_text(name)
                 page.get_by_label('空欄 1').fill('part')
                 page.get_by_role('button',name='答え合わせ').click()
                 page.locator('#ronpyoNext').click()
-            page.wait_for_function('window.saved.length===1')
-            assert page.evaluate('window.saved[0].x.part')=='全部'
-            assert page.evaluate('window.saved[0].x.completedSet') is True
+            page.wait_for_function('window.saved.length===2')
+            assert page.evaluate('window.saved.map(row=>row.x.part)')==['1','2']
+            assert page.evaluate('window.saved.every(row=>row.x.completedSet&&row.x.total===1&&row.x.right===1)')
+            expect(page.locator('#ronpyoStatus')).to_contain_text('獲得XP 20')
         elif state=='live':
             page.locator('#pickTextReview').click()
             page.locator('#unitList button').get_by_text('Lesson 17',exact=True).click()
