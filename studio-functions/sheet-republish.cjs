@@ -66,12 +66,12 @@ function plan(content,slot,batchId,rows){
   const {row,rowNumber}=match;
   const before=Object.fromEntries(fields.filter(key=>item[key]!==undefined).map(key=>[key,item[key]]));
   try{
-  const requested=readSheetQuestion(type,...row.slice(7,10));
-  if(fields.every(key=>before[key]===requested[key]))continue;
-  if(Object.values(requested).some(value=>value.trimStart().startsWith('=')))throw fail(400,'問題・解答・訳には数式を使用できません');
-  const [after]=checkQuestions({[type]:[requested]},{subject:slot.subject,requireAllTypes:false,allowEmpty:true})[type];
-  if(type==='qa'&&!validGeneratedClosedQa([after]))throw fail(400,'クローズドQ&AはYes / Noで答えられる形式にしてください');
-  if(fields.some(key=>before[key]!==after[key]))changes.push({id,type,rowNumber,before,after});
+   const requested=readSheetQuestion(type,...row.slice(7,10));
+   if(fields.every(key=>before[key]===requested[key]))continue;
+   if(Object.values(requested).some(value=>value.trimStart().startsWith('=')))throw fail(400,'問題・解答・訳には数式を使用できません');
+   const [after]=checkQuestions({[type]:[requested]},{subject:slot.subject,requireAllTypes:false,allowEmpty:true})[type];
+   if(type==='qa'&&!validGeneratedClosedQa([after]))throw fail(400,'クローズドQ&AはYes / Noで答えられる形式にしてください');
+   if(fields.some(key=>before[key]!==after[key]))changes.push({id,type,rowNumber,before,after});
   }catch(error){
    if(!error.status)throw error;
    throw fail(error.status,location({id,rowNumber,question:row[7]})+' '+error.message);

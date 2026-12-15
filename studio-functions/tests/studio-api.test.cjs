@@ -1,5 +1,17 @@
 // VM + in-memory services only. No Firebase, Gemini or GitHub network requests.
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+function updateFixtureRows(existing,updates){
+ const rows=structuredClone(existing);
+ for(const {start,rows:patch} of updates){
+  patch.forEach(({values},offset)=>{
+   values.forEach((cell,column)=>{
+    rows[start.rowIndex+offset][start.columnIndex+column]=cell.userEnteredValue.stringValue;
+   });
+  });
+ }
+ return rows;
+}
+
 const core=require('../studio-core.cjs');
 const master=require('../textbook-master.cjs');
 const {numericId}=require('../question-master.cjs');
@@ -264,13 +276,15 @@ for(const replacing of [false,true])test('managed publication preserves other gr
    if(url.includes('?fields='))return reply(rows?sheetMetadata(batchId,'改名済みの旧バッチ'):{sheets:[]});
    if(url.endsWith('/values:batchGetByDataFilter'))return reply(sheetValues(opts,rows));
    assert.ok(url.endsWith(':batchUpdate'));
-   const [guard,update]=JSON.parse(opts.body).requests;
+   const [guard,update,...remaining]=JSON.parse(opts.body).requests;
    const changed=update.updateCells.rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue));
    if(guard.addSheet){rows=changed;return reply({});}
    const lock=guard.createDeveloperMetadata.developerMetadata.metadataId;
    if(locks.has(lock))return reply({},400);
-   if(changed.some(row=>row[10]==='公開済')&&failFinish){failFinish=false;return reply({},503);}
-   locks.add(lock);rows=[rows[0],...changed,rows.at(-1)];return reply({});
+   const updated=update.updateCells.start.columnIndex===0?[rows[0],...changed,rows.at(-1)]:
+    updateFixtureRows(rows,[update,...remaining].map(request=>request.updateCells));
+   if(updated.some(row=>row[10]==='公開済')&&failFinish){failFinish=false;return reply({},503);}
+   locks.add(lock);rows=updated;return reply({});
   },
   githubResponse(url,opts){
    if(opts.method==='PUT'){
@@ -278,6 +292,7 @@ for(const replacing of [false,true])test('managed publication preserves other gr
     const info=JSON.parse(opts.body);
     assert.equal(info.sha,oldSha);
     entries=JSON.parse(Buffer.from(info.content,'base64'));
+    rows[2][9]='GitHubへの保存中に教師が修正した訳';
     history=[{sha:commit,commit:{message:info.message,committer:{date:new Date().toISOString()}}}];
     return reply({commit:{sha:commit}});
    }
@@ -320,6 +335,7 @@ for(const replacing of [false,true])test('managed publication preserves other gr
  assert.equal(puts,1);
  assert.equal(rows[1][10],'公開済');
  assert.equal(rows[1][17],commit);
+ assert.equal(rows[2][9],'GitHubへの保存中に教師が修正した訳');
  assert.ok(rows.slice(2,-1).every(row=>row[10]==='要確認'));
  assert.equal((await h.send('question-master/update',{batchId,questionId:first,version:5,operation:'return'})).code,409);
 });
@@ -703,13 +719,13 @@ test('withdrawal requires exact provenance, checks SHA, and recovers a GitHub co
    if(url.includes('iamcredentials'))return reply({accessToken:'writer-token'});
    if(url.includes('?fields='))return reply(sheetMetadata(batchId,'batch_legacy_or_renamed'));
    if(url.endsWith('/values:batchGetByDataFilter'))return reply(sheetValues(opts,rows));
-   const [guard,update]=JSON.parse(opts.body).requests;
+   const [guard,update,...remaining]=JSON.parse(opts.body).requests;
    const key=guard.createDeveloperMetadata.developerMetadata.metadataId;
    if(locks.has(key))return reply({},400);
-   const changed=update.updateCells.rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue));
-   if(changed.some(row=>row[10]==='取下げ済')&&failFinish){failFinish=false;return reply({},503);}
+   const updated=updateFixtureRows(rows,[update,...remaining].map(request=>request.updateCells));
+   if(updated.some(row=>row[10]==='取下げ済')&&failFinish){failFinish=false;return reply({},503);}
    locks.add(key);
-   rows=[rows[0],...changed,rows.at(-1)];
+   rows=updated;
    return reply({});
   },
   githubResponse(url,opts){
@@ -959,10 +975,10 @@ test('publication options count overlaps, require the exact choice and only publ
    if(url.includes('iamcredentials'))return reply({accessToken:'writer'});
    if(url.includes('?fields='))return reply(sheetMetadata(batchId,'fixture'));
    if(url.endsWith('/values:batchGetByDataFilter'))return reply(sheetValues(opts,rows));
-   const update=JSON.parse(opts.body).requests.find(request=>request.updateCells);
-   const changed=update.updateCells.rows.map(row=>row.values.map(value=>value.userEnteredValue.stringValue));
-   if(failFinish&&changed.some(row=>row[10]==='公開済')){failFinish=false;return reply({},503);}
-   rows=[rows[0],...changed,rows.at(-1)];return reply({});
+   const updates=JSON.parse(opts.body).requests.filter(request=>request.updateCells).map(request=>request.updateCells);
+   const updated=updateFixtureRows(rows,updates);
+   if(failFinish&&updated.some(row=>row[10]==='公開済')){failFinish=false;return reply({},503);}
+   rows=updated;return reply({});
   },githubResponse(url,opts){
    if(url.includes('/commits?'))return reply(history);
    if(opts.method==='PUT'){

@@ -366,7 +366,7 @@ async function reviewBatch(body,options){
   row[13]=now;
  }
  approvedQuestions(rows);
- await writePublicationState(request,batchId,current,rows,approved,true);
+ await writeRows(request,batchId,current,rows);
  return {version:current+1,questionIds};
 }
 
@@ -944,7 +944,7 @@ async function writePublicationState(request,batchId,version,rows,changed,verify
   }
  });
  const response=await request(':batchUpdate',{requests});
- if(!response.ok)throw fail(409,'公開管理情報を更新できません。履歴を確認し直してください');
+ if(!response.ok)throw fail([400,409].includes(response.status)?409:502,'公開管理情報を更新できません。履歴を確認し直してください');
 }
 
 async function managedPublication(body,options,preview,selectQuestions) {

@@ -50,7 +50,7 @@ test('republish lists the target sheet and updates only approved existing IDs, w
  const f=runFixture();
  assert.deepEqual(await execute(slot,'list',f.dependencies),{tabs:[batchId]});
  const {draft,body}=await preview(f);
- assert.deepEqual(draft.changes,[{id,type:'qa',before:old,after:edit}]);
+ assert.deepEqual(draft.changes,[{id,type:'qa',rowNumber:2,before:old,after:edit}]);
  assert.deepEqual(f.counts(),{quota:0,writes:0});
  f.failFinish(true);
  await assert.rejects(execute(body,'apply',f.dependencies),/write lost/);
