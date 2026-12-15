@@ -243,14 +243,6 @@ html body:not(.unused-yoshilab-selector) {
 #rankList .entry.rank-enhanced .student-rank{flex:none;padding:3px 7px;font-size:11px}
 #rankList .entry.rank-enhanced .student-rank .rank-spark,#rankList .entry.rank-enhanced .student-rank .yoshi-v19-inline-icon{display:none!important}
 @media(max-width:660px){#rankList .entry.rank-enhanced{grid-template-columns:18px minmax(0,1fr) auto;gap:5px;padding:7px 5px}#rankList .entry.rank-enhanced .student-identity{gap:4px}#rankList .yoshi-v20-list-icon{width:20px;height:25px;flex-basis:20px}#rankList .entry.rank-enhanced .student-name{font-size:10px}#rankList .entry.rank-enhanced .student-rank{font-size:9px;padding:2px 4px}#rankList .entry.rank-enhanced .student-score{font-size:10px}}
-</style><style id="yoshi-v21-silver-podium-glow">
-/* Visual-only: silver podium luminosity, no rank/XP logic changes. */
-.winner.second{
- border-color:#c5e3ff!important;
- background:linear-gradient(155deg,#426a94 0%,#24486e 33%,#142f50 68%,#0b203b 100%)!important;
- box-shadow:0 0 22px rgba(133,198,255,.32),0 0 8px rgba(198,230,255,.28),inset 0 1px 0 rgba(244,251,255,.75),inset 0 0 20px rgba(134,192,247,.13)!important;
-}
-.winner.second .yoshi-v19-winner-emblem img{filter:drop-shadow(0 0 7px rgba(179,225,255,.55)) drop-shadow(0 4px 5px rgba(0,0,0,.45))!important}
 </style>
 
 <style id="yoshi-v24-mobile-rank-legend-fix">
@@ -268,7 +260,7 @@ html body:not(.unused-yoshilab-selector) {
   #rankSteps .rank-step-meta small{font-size:10px!important;white-space:nowrap!important;line-height:1.3;max-width:100%;}
 }
 </style>
-<style id="ranking-class-label">.student-class{display:inline-block;margin-left:6px;font:600 10px/1.5 system-ui,sans-serif;color:#b1c7dd;white-space:nowrap;vertical-align:baseline;letter-spacing:0;}.winner .name .student-class{font-size:10px;}</style><link rel="stylesheet" href="./season-achievements.css?v=permanent-badges"></head><body><header class="topbar"><div class="wrap top"><a class="brand" href="./index.html"><span class="crown">♛</span> Yoshi.Lab<small>LEARN × LEVEL UP</small></a><nav class="nav"><a href="./index.html?view=subjects">⌂ ホーム</a><a href="./index.html?view=subjects">▣ 学習する</a><a href="./mypage.html">▥ 記録</a><a class="current" href="./ranking.html">🏆 ランキング</a><button id="headerLogin" type="button">🌐 ログイン</button><span id="headerSignedIn" class="muted hidden">✓ ログイン中</span></nav></div></header>
+<style id="ranking-class-label">.student-class{display:inline-block;margin-left:6px;font:600 10px/1.5 system-ui,sans-serif;color:#b1c7dd;white-space:nowrap;vertical-align:baseline;letter-spacing:0;}.winner .name .student-class{font-size:10px;}</style><link rel="stylesheet" href="./season-achievements.css?v=permanent-badges"><link rel="stylesheet" href="./ranking-xp.css"></head><body><header class="topbar"><div class="wrap top"><a class="brand" href="./index.html"><span class="crown">♛</span> Yoshi.Lab<small>LEARN × LEVEL UP</small></a><nav class="nav"><a href="./index.html?view=subjects">⌂ ホーム</a><a href="./index.html?view=subjects">▣ 学習する</a><a href="./mypage.html">▥ 記録</a><a class="current" href="./ranking.html">🏆 ランキング</a><button id="headerLogin" type="button">🌐 ログイン</button><span id="headerSignedIn" class="muted hidden">✓ ログイン中</span></nav></div></header>
 <main class="wrap">
 <div class="season-cards"><div class="season-card" id="seasonCard1"><h2>Season 1</h2><div class="date">〜 11月27日</div><div class="sub">（後期中間試験終了日）</div></div><div class="season-card gold" id="seasonCard2"><h2>Season 2</h2><div class="date">〜 2月25日</div><div class="sub">（後期期末試験終了日）</div></div></div>
 <div class="legend-head"><h3>👑 ランク一覧</h3><p class="muted">シーズンXPに応じてランクアップします。</p><button class="help" type="button" id="rankHelp">ⓘ シーズンランクとは？</button></div><div class="rank-steps" role="region" aria-label="ランク一覧。左右にスワイプして確認できます" tabindex="0" id="rankSteps"></div>
@@ -277,14 +269,23 @@ html body:not(.unused-yoshilab-selector) {
 <div class="rank-right"><div class="rank-section-label" id="seasonRankingTitle">👑 レディアントランキング</div><div class="tabs" role="group" aria-label="表示するシーズンランク"><button type="button" id="showRadiant" class="active" aria-pressed="true">レディアント</button><button type="button" id="showMaster" aria-pressed="false">マスター</button><button type="button" id="showDiamond" aria-pressed="false">ダイア</button></div><p class="mode-desc" id="modeDescription">レディアント＝マスター到達者の上位10名（シーズン１）</p><p class="muted" id="seasonDates"></p><div id="radiantRows" class="list"><div class="muted">読み込み中…</div></div></div></div>
 <p class="note">※ レディアントは全利用者のうちマスター（12,000 シーズンXP以上）に到達した上位10名。到達者が10名未満でも全員が対象です。順位によって昇格・降格します。</p>
 </section>
-<section class="panel side-panel"><div class="panel-head"><span class="symbol">🏆</span><div><h2>XPランキング</h2><p>今シーズンに獲得したXPで競おう！</p></div></div>
+<section class="panel side-panel"><div class="panel-head"><span class="symbol">🏆</span><div><h2>XPランキング</h2></div></div>
 <div class="mode-switch hidden" aria-hidden="true"><button id="modeSeason" class="active">👑 シーズンランク</button><button id="modeClassic">🏆 XPランキング</button></div>
-<div class="tabs" id="scopeTabs"><button id="rankClass" class="active">クラス別</button><button id="rankAll">全体</button></div>
-<div class="tabs" id="periodTabs"><button id="rankSeason" class="active">シーズンランキング</button><button id="rankTotal">累計ランキング</button></div>
-<div class="hidden" id="seasonOverview"></div><div class="hidden" id="rankingSectionLabel"></div><p class="muted" id="rankLabel"></p>
+<div class="tabs" id="scopeTabs" role="group" aria-label="ランキングの対象"><button type="button" id="rankClass" class="active" aria-pressed="true">クラス別</button><button type="button" id="rankAll" aria-pressed="false">全体</button></div>
+<div class="tabs" id="periodTabs" role="group" aria-label="ランキングの集計期間">
+<button type="button" id="rankWeek" aria-pressed="false">今週のランキング</button>
+<button type="button" id="rankSeason" class="active" aria-pressed="true">シーズンランキング</button>
+<button type="button" id="rankTotal" aria-pressed="false">累計ランキング</button>
+</div>
+<div class="hidden" id="seasonOverview"></div><div class="hidden" id="rankingSectionLabel"></div><p class="muted" id="rankLabel" aria-live="polite"></p>
+<div id="rankingWeekDetails" class="week-details hidden">
+ <strong id="rankingWeekDates"></strong>
+ <small>保存済みの週間XPで集計しています。未同期の学習は反映されていない場合があります。</small>
+</div>
 <div id="authNotice" class="auth-notice"><p id="authMessage">ログイン情報を確認しています…</p><button class="login hidden" id="login">Googleでログイン</button></div>
-<div class="podium" id="podium"></div><div class="list" id="rankList"></div><div class="compact-panel" style="margin-top:10px"><h3 class="section-title">🎯 あなたの順位</h3><div id="myRank" class="muted"></div><div id="myProgress"></div><div id="myMessage" class="message">学んでXPを獲得しよう！</div></div></section></div>
-<section class="panel history-panel"><div class="panel-head"><span class="symbol">🎖️</span><div><h2>シーズンのあゆみ</h2><p>これまで積み重ねた努力の記録</p></div></div><div id="seasonHistory" class="history-list muted">ログインすると過去の成績が表示されます。</div></section><section id="seasonFinalRanking" class="panel history-panel" hidden><h2 id="seasonFinalHeading">2026年後期 SEASON 1 最終TOP10</h2><div id="seasonFinalTop"></div></section><div class="foot">♛ Yoshi.Lab · SMALL STEPS, BIG PROGRESS</div></main><script src="./practice-xp.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=permanent-badges"></script><script src="./yoshi-ranks-v14.js?v=2"></script><script src="./season-achievements-ui.js?v=s3-recovery"></script><script>
+<div class="compact-panel own-standing" id="ownStanding"><h3 class="section-title">あなたの順位</h3><div id="myRank" class="muted"></div><div id="myProgress"></div></div>
+<div class="podium" id="podium"></div><div class="list" id="rankList"></div></section></div>
+<section class="panel history-panel"><div class="panel-head"><span class="symbol">🎖️</span><div><h2>シーズンのあゆみ</h2><p>これまで積み重ねた努力の記録</p></div></div><div id="seasonHistory" class="history-list muted">ログインすると過去の成績が表示されます。</div></section><section id="seasonFinalRanking" class="panel history-panel" hidden><h2 id="seasonFinalHeading">2026年後期 SEASON 1 最終TOP10</h2><div id="seasonFinalTop"></div></section><div class="foot">♛ Yoshi.Lab · SMALL STEPS, BIG PROGRESS</div></main><script src="./practice-xp.js?v=1"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=weekly-ranking"></script><script src="./yoshi-ranks-v14.js?v=2"></script><script src="./season-achievements-ui.js?v=s3-recovery"></script><script>
 const $=id=>document.getElementById(id);
 let leaderboardRows={},achievementRanking=null,achievementSeasons=[],badgePreferences={},historyRecords=null,myProfile=null,rankScope='class',rankPeriod='season',seasonRankTier=6,loadingUid=null,viewerUid=null;
 const number=x=>Math.max(0,Number(x)||0);
@@ -337,6 +338,19 @@ function renderSeasonFinal(){
  $('seasonFinalHeading').textContent='2026年後期 SEASON 1 最終TOP10'+(achievementRanking?.recovered===true?'（復元）':'');
  window.YoshiSeasonAchievements?.renderTop($('seasonFinalTop'),achievementRanking?.top10);
 }
+const DAY_MS=86400000;
+let shownWeek;
+function weekPeriod(now){
+ const day=YoshiWeeklyDaily.monday(YoshiWeeklyDaily.today(now));
+ const start=Date.parse(day+'T00:00:00+09:00');
+ return {key:window.YoshiAccount?.getWeekKey?.(now),start,end:start+7*DAY_MS};
+}
+function savedWeekXP(row,week,now){
+ if(!week.key||row?.weekKey!==week.key||!Number.isFinite(row.updatedAt)||
+    row.updatedAt<week.start||row.updatedAt>=week.end||row.updatedAt>now||
+    !Number.isSafeInteger(row.weeklyXP)||row.weeklyXP<0||row.weeklyXP>99999999)return null;
+ return row.weeklyXP;
+}
 function render(){
  const uid=window.YoshiAccount?.user?.uid,season=window.YoshiAccount?.getSeason();
  $('seasonName').textContent=season?season.label:'シーズン期間外';$('seasonCard1').classList.toggle('selected',season?.label==='SEASON 1');$('seasonCard2').classList.toggle('selected',season?.label==='SEASON 2');$('seasonRankingTitle').textContent='👑 '+tiers[seasonRankTier].name+'ランキング';$('modeDescription').textContent=seasonRankTier===6?'レディアント＝マスター到達者の上位10名（'+(season?.label||'シーズン期間外')+'）':seasonRankTier===5?'レディアントを除くマスターのシーズンXPランキング':'ダイヤモンドⅢ・Ⅱ・ⅠのシーズンXPランキング';for(const [id,tier] of [['showRadiant',6],['showMaster',5],['showDiamond',4]]){$(id).classList.toggle('active',seasonRankTier===tier);$(id).setAttribute('aria-pressed',String(seasonRankTier===tier))}$('seasonDates').textContent=season?new Date(season.start).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'})+' 〜 '+new Date(season.end).toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'}):'次のシーズンの設定待ち';
@@ -368,18 +382,41 @@ const mine=all.find(r=>r.id===uid),gpos=seasonPos.get(uid)??-1;
    const label=document.createElement('span');label.textContent=info.name;
    badge.append(gem,label);return badge;
  }
- const arr=all.filter(r=>rankScope==='all'||(myProfile&&r.cls===Number(myProfile.classNumber))).map(r=>({...r,xp:rankPeriod==='season'?r.seasonXP:r.totalXP})).sort((a,b)=>b.xp-a.xp||a.name.localeCompare(b.name));
+ const now=Date.now(),week=rankPeriod==='week'?weekPeriod(now):null;
+ shownWeek=week;
+ const scoped=all.filter(r=>rankScope==='all'||(myProfile&&r.cls===Number(myProfile.classNumber)));
+ const arr=scoped.map(r=>({...r,xp:week?savedWeekXP(leaderboardRows[r.id],week,now):
+  rankPeriod==='season'?r.seasonXP:r.totalXP})).filter(r=>!week||r.xp>0)
+  .sort((a,b)=>b.xp-a.xp||a.name.localeCompare(b.name));
+ $('rankingWeekDetails').classList.toggle('hidden',!week);
+ if(week){
+  const date=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'numeric',day:'numeric'});
+  $('rankingWeekDates').textContent=date.formatRange(week.start,week.end-1)+'（日本時間）';
+ }
  $('rankSeason').textContent=season?season.label+' ランキング':'シーズンランキング';
- $('rankLabel').textContent=(rankScope==='class'?(myProfile?.classNumber||'—')+'組':'登録者全体')+' ／ '+(rankPeriod==='season'?(season?season.label+' 獲得XP':'シーズンXP'):'累計XP')+' ／ '+arr.length+'人';
- for(const [id,v] of [['rankClass','class'],['rankAll','all'],['rankSeason','season'],['rankTotal','total']])$(id).classList.toggle('active',(id==='rankClass'||id==='rankAll'?rankScope:rankPeriod)===v);
- $('podium').replaceChildren();for(const i of [1,0,2]){const r=arr[i],el=document.createElement('div');el.className='winner'+(i===0?' first':i===2?' third':'');const medal=document.createElement('div');medal.className='medal';medal.textContent=['🥇','🥈','🥉'][i];const name=document.createElement('div');name.className='name';name.textContent=r?r.name+(r.id===uid?'（あなた）':''):'まだ記録なし';if(r){appendRankingClass(name,r.cls);}const score=document.createElement('div');score.className='score';score.textContent=r?r.xp.toLocaleString()+' XP':'—';el.append(medal,name);if(r)el.append(rankWithSeasonBadge(studentRankBadge(r),r.id,r.name));el.append(score);$('podium').append(el)}
- $('rankList').replaceChildren();for(let i=3;i<Math.min(10,arr.length);i++){const r=arr[i],el=document.createElement('div');el.className='entry rank-enhanced'+(r.id===uid?' me':'');const order=document.createElement('b');order.textContent=String(i+1);const identity=document.createElement('div');identity.className='student-identity';const name=document.createElement('span');name.className='student-name';name.textContent=r.name+(r.id===uid?'（あなた）':'');appendRankingClass(name,r.cls);const badge=studentRankBadge(r);const rankIcon=document.createElement('img');rankIcon.className='yoshi-v20-list-icon';rankIcon.src='./yoshi-rank-'+['bronze','silver','gold','platinum','diamond','master','radiant'][rankOf(r.seasonXP,seasonPos.has(r.id)?seasonPos.get(r.id):-1)]+'-v19.svg';rankIcon.alt='';rankIcon.setAttribute('aria-hidden','true');identity.append(rankIcon,name,rankWithSeasonBadge(badge,r.id,r.name));const score=document.createElement('strong');score.className='student-score';score.textContent=r.xp.toLocaleString()+' XP';el.append(order,identity,score);$('rankList').append(el)}if(arr.length<4)$('rankList').textContent='まだ4位以下の記録はありません。';
- const pos=arr.findIndex(r=>r.id===uid),self=arr[pos];$('myRank').replaceChildren();$('myProgress').replaceChildren();if(pos<0){$('myRank').textContent='プロフィールの登録後に順位が表示されます。';$('myMessage').textContent='学習を完了してXPを獲得しよう！';return}
+ const metric=week?'週間XP':rankPeriod==='season'?(season?season.label+' 獲得XP':'シーズンXP'):'累計XP';
+ $('rankLabel').textContent=(rankScope==='class'?(myProfile?.classNumber||'—')+'組':'登録者全体')+' ／ '+metric+' ／ '+arr.length+'人';
+ for(const [id,v,active] of [
+  ['rankClass','class',rankScope],['rankAll','all',rankScope],
+  ['rankWeek','week',rankPeriod],['rankSeason','season',rankPeriod],['rankTotal','total',rankPeriod],
+ ]){
+  $(id).classList.toggle('active',active===v);
+  $(id).setAttribute('aria-pressed',String(active===v));
+ }
+ $('podium').replaceChildren();for(const i of [1,0,2]){const r=arr[i];if(week&&!r)continue;const el=document.createElement('div');el.className='winner'+(i===0?' first':i===2?' third':' second')+(r&&r.id===uid?' me':'');const medal=document.createElement('div');medal.className='medal';medal.textContent=['🥇','🥈','🥉'][i];const name=document.createElement('div');name.className='name';name.textContent=r?r.name+(r.id===uid?'（あなた）':''):'まだ記録なし';if(r){appendRankingClass(name,r.cls);}const score=document.createElement('div');score.className='score';score.textContent=r?r.xp.toLocaleString()+' XP':'—';el.append(medal,name);if(r)el.append(rankWithSeasonBadge(studentRankBadge(r),r.id,r.name));el.append(score);$('podium').append(el)}
+ $('rankList').replaceChildren();for(let i=3;i<Math.min(10,arr.length);i++){const r=arr[i],el=document.createElement('div');el.className='entry rank-enhanced'+(r.id===uid?' me':'');const order=document.createElement('b');order.textContent=String(i+1);const identity=document.createElement('div');identity.className='student-identity';const name=document.createElement('span');name.className='student-name';name.textContent=r.name+(r.id===uid?'（あなた）':'');appendRankingClass(name,r.cls);const badge=studentRankBadge(r);const rankIcon=document.createElement('img');rankIcon.className='yoshi-v20-list-icon';rankIcon.src='./yoshi-rank-'+['bronze','silver','gold','platinum','diamond','master','radiant'][rankOf(r.seasonXP,seasonPos.has(r.id)?seasonPos.get(r.id):-1)]+'-v19.svg';rankIcon.alt='';rankIcon.setAttribute('aria-hidden','true');identity.append(rankIcon,name,rankWithSeasonBadge(badge,r.id,r.name));const score=document.createElement('strong');score.className='student-score';score.textContent=r.xp.toLocaleString()+' XP';el.append(order,identity,score);$('rankList').append(el)}if(week&&!arr.length)$('rankList').textContent=uid?'今週のランキングに掲載できる週間XPはまだありません。':'';else if(!week&&arr.length<4)$('rankList').textContent='まだ4位以下の記録はありません。';
+ const pos=arr.findIndex(r=>r.id===uid),self=arr[pos];$('myRank').replaceChildren();$('myProgress').replaceChildren();$('ownStanding').classList.toggle('hidden',!uid);
+ if(pos<0&&week){
+  const saved=savedWeekXP(leaderboardRows[uid],week,now);
+  $('myRank').textContent=!myProfile?'プロフィールと集計を確認しています。':saved===0?'今週の保存済みXPは 0 XP です。':'今週の保存済み集計はまだ確認できません。';
+  return;
+ }
+ if(pos<0){$('myRank').textContent='プロフィールの登録後に順位が表示されます。';return}
  const box=document.createElement('div');box.className='mebox';const label=document.createElement('span');label.className='muted';label.textContent='現在の順位';const label2=document.createElement('span');label2.className='muted';label2.textContent='獲得XP';const p=document.createElement('span');p.className='position';p.textContent=(pos+1)+'位 / '+arr.length+'人';const xp=document.createElement('strong');xp.textContent=self.xp.toLocaleString()+' XP';box.append(label,label2,p,xp);$('myRank').append(box);
- if(pos>0){const gap=Math.max(0,arr[pos-1].xp-self.xp+1),hint=document.createElement('p');hint.className='muted';hint.textContent='ひとつ上の順位まであと '+gap+' XP';$('myProgress').append(hint);$('myMessage').textContent=pos>=10?'🔥 TOP 10を目指そう！':'🔥 あと少しでランクアップ！'}else $('myMessage').textContent='👑 現在1位！この調子で学習を続けよう！';
+ if(pos>0){const gap=Math.max(0,arr[pos-1].xp-self.xp+1),hint=document.createElement('p');hint.className='muted';hint.textContent='ひとつ上の順位まであと '+gap+' XP';$('myProgress').append(hint);}
 }
 for(const [id,tier] of [['showRadiant',6],['showMaster',5],['showDiamond',4]])$(id).onclick=()=>{seasonRankTier=tier;render()};
-$('rankSeason').onclick=()=>{rankPeriod='season';render()};$('rankClass').onclick=()=>{rankScope='class';render()};$('rankAll').onclick=()=>{rankScope='all';render()};$('rankTotal').onclick=()=>{rankPeriod='total';render()};
+$('rankWeek').onclick=()=>{rankPeriod='week';render()};$('rankSeason').onclick=()=>{rankPeriod='season';render()};$('rankClass').onclick=()=>{rankScope='class';render()};$('rankAll').onclick=()=>{rankScope='all';render()};$('rankTotal').onclick=()=>{rankPeriod='total';render()};
 async function refresh(sync=true){
  const a=window.YoshiAccount;if(!a)return;
  const user=a.user,uid=user?.uid||null;
@@ -421,6 +458,16 @@ async function loadSeasonFinal(account,uid){
 async function doLogin(){try{await window.YoshiAccount.login()}catch(e){$('authNotice').classList.remove('hidden');$('authMessage').textContent='ログインに失敗しました：'+e.message}}$('login').onclick=doLogin;$('headerLogin').onclick=doLogin;
 let attached=false;function attach(){if(attached||!window.YoshiAccount)return;attached=true;window.YoshiAccount.subscribe(()=>refresh());refresh()}
 document.addEventListener('yoshi-season-change',()=>{render();if(window.YoshiAccount?.user&&historyRecords){renderHistory(historyRecords);void refresh(false);}});
+function checkWeekRollover(){
+ if(!shownWeek)return;
+ const now=Date.now();
+ if(now>=shownWeek.start&&now<shownWeek.end)return;
+ render();
+ if(window.YoshiAccount?.user)void refresh(false);
+}
+document.addEventListener('visibilitychange',checkWeekRollover);
+window.addEventListener?.('focus',checkWeekRollover);
+window.setInterval?.(checkWeekRollover,1000);
 document.addEventListener('yoshi-auth-ready',attach);if(window.YoshiAccount)attach();
 
 $('rankHelp').onclick=()=>alert('ブロンズ 0XP／シルバー 500XP／ゴールド 1,500XP／プラチナ 3,500XP／ダイヤモンド 7,000XP／マスター 12,000XP。レディアントは全利用者のマスター到達者のうち上位10名です。ブロンズ〜ダイヤモンドはⅢ→Ⅱ→Ⅰの順で昇格します。');render();

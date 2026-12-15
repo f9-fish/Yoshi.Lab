@@ -256,3 +256,32 @@ test('SEASON 2 defaults to current-season earnings even with larger weekly and l
   h.$('rankSeason').onclick();
   assert.equal(score(),'40 XP');
 });
+
+test('weekly ranking reuses the sync ISO key, excludes stale or missing values and distinguishes 0 XP',async()=>{
+  const before=Date.parse('2027-01-03T23:59:59+09:00'), after=before+1000;
+  const sync=accountHarness({now:before});
+  const saved=await sync.api.syncXP();
+  assert.equal(saved.weekKey,'2026-W53');
+  assert.equal(sync.api.getWeekKey(before),saved.weekKey);
+  assert.equal(sync.api.getWeekKey(after),'2027-W01');
+  const h=harness({count:4});
+  h.api.getWeekKey=sync.api.getWeekKey;
+  let now=before;
+  h.sandbox.Date=class extends Date {static now(){return now;}};
+  Object.assign(h.board.s0,{weekKey:saved.weekKey,weeklyXP:0,updatedAt:before});
+  Object.assign(h.board.s1,{weekKey:saved.weekKey,weeklyXP:42,updatedAt:before});
+  Object.assign(h.board.s2,{weekKey:saved.weekKey,weeklyXP:100,updatedAt:before-7*86400000});
+  Object.assign(h.board.s3,{weekKey:saved.weekKey,updatedAt:before});
+  await h.evaluate('refresh(false)');
+  assert.equal(h.evaluate('rankPeriod'),'season');
+  h.$('rankWeek').onclick();
+  assert.match(h.$('rankLabel').textContent,/週間XP ／ 1人/);
+  assert.match(h.$('myRank').textContent,/0 XP/);
+  assert.match(h.$('podium').children[0].children[1].textContent,/Student 01/);
+  now=after;
+  h.evaluate('render()');
+  assert.match(h.$('rankLabel').textContent,/週間XP ／ 0人/);
+  assert.match(h.$('myRank').textContent,/確認できません/);
+  h.$('rankTotal').onclick();
+  assert.match(h.$('rankLabel').textContent,/累計XP ／ 4人/);
+});
