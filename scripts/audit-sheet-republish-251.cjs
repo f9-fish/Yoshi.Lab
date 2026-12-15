@@ -90,10 +90,33 @@ function repairPayload(tab,plan){
  ]};
 }
 
+async function applyRepair({tab,evidence,published,approved,approval},{readPublished,readTab,write}){
+ if(digest(approved)!==approval||approved.master!==master||approved.sha!==published.sha||
+    approved.snapshot.sheetId!==tab.sheetId||approved.evidenceHash!==digest(evidence))
+  throw Error('控えと承認SHA、公開JSON、または履歴が一致しません');
+ const plan=repair(published.content,tab,evidence);
+ const expected=structuredClone(approved.snapshot.values);
+ expected.splice(approved.plan.insertAt,0,...approved.plan.restored);
+ for(let i=1;i<approved.plan.insertAt;i++)expected[i][18]=String(approved.plan.version+1);
+ if(!plan.restored.length&&approved.plan.restored.length&&same(tab.values,expected))
+  return {alreadyRestored:true,sheetWrites:false};
+ const receipt=repairReceipt(tab,evidence,published,plan);
+ if(digest(receipt)!==approval)throw Error('控え作成後にタブが変更されました');
+ if(!plan.restored.length)return {restored:0,sheetWrites:false};
+ if((await readPublished()).sha!==published.sha||!same(await readTab(),tab))
+  throw Error('承認後に公開JSONまたはタブが変更されました');
+ await write(repairPayload(tab,plan));
+ const after=await readTab();
+ if(!same(after?.values,expected))throw Error('書き込み後の差分に予期しない変化があります。控えと照合してください');
+ return {restored:plan.restored.length,sheetWrites:true,verified:true};
+}
+
+const repairReceipt=(tab,evidence,published,plan=repair(published.content,tab,evidence))=>
+ ({master,sha:published.sha,snapshot:tab,evidenceHash:digest(evidence),plan});
+
 async function main(){
  const {values:args}=parseArgs({options:{audit:{type:'boolean'},evidence:{type:'string'},receipt:{type:'string'},approve:{type:'string'}},allowPositionals:false});
- if(args.audit===Boolean(args.evidence)||(!args.audit&&!args.receipt)||(args.audit&&args.approve)||
-    (!args.audit&&!args.evidence))throw Error('--audit または --evidence FILE --receipt FILE を指定してください');
+ if(Boolean(args.audit)===Boolean(args.evidence)||(!args.audit&&!args.receipt)||(args.audit&&args.approve))throw Error('--audit または --evidence FILE --receipt FILE を指定してください');
  const token=execFileSync('gcloud',['auth','print-access-token','--quiet'],{encoding:'utf8',stdio:['ignore','pipe','inherit']}).trim();
  async function get(url,options={}){
   const response=await fetch(url,{...options,signal:AbortSignal.timeout(60000),redirect:'error'});
@@ -128,8 +151,12 @@ async function main(){
  if(args.audit){
   const tabs=await scan();
   const report={sha:published.sha,scannedTabs:tabs.length,tabs:audit(published.content,tabs),sheetWrites:false};
-  if(args.receipt)save(report);
-  console.log(JSON.stringify(report,null,2));
+  if(args.receipt){
+   save(report);
+   const issueCounts={};
+   for(const entry of report.tabs)for(const {reason} of entry.issues)issueCounts[reason]=(issueCounts[reason]||0)+1;
+   console.log(JSON.stringify({sha:report.sha,scannedTabs:tabs.length,targetTabs:report.tabs.length,issueCounts,sheetWrites:false}));
+  }else console.log(JSON.stringify(report,null,2));
   return;
  }
  const evidence=JSON.parse(readFileSync(args.evidence,'utf8'));
@@ -137,33 +164,20 @@ async function main(){
  const [tab]=await scan(evidence.sheetId);
  if(!tab)throw Error('修復対象タブを確認できません');
  const plan=repair(published.content,tab,evidence);
- const receipt={master,sha:published.sha,snapshot:tab,evidenceHash:digest(evidence),plan};
+ const receipt=repairReceipt(tab,evidence,published,plan);
  if(!args.approve){
   save(receipt);
   console.log(JSON.stringify({approve:digest(receipt),sheetId:tab.sheetId,restoredIds:plan.restored.map(row=>row[2]),sheetWrites:false}));
   return;
  }
  const approved=JSON.parse(readFileSync(args.receipt,'utf8'));
- if(digest(approved)!==args.approve||approved.master!==master||approved.sha!==published.sha||
-    approved.snapshot.sheetId!==tab.sheetId||approved.evidenceHash!==digest(evidence))
-  throw Error('控えと承認SHA、公開JSON、または履歴が一致しません');
- const expected=structuredClone(approved.snapshot.values);
- expected.splice(approved.plan.insertAt,0,...approved.plan.restored);
- for(let i=1;i<approved.plan.insertAt;i++)expected[i][18]=String(approved.plan.version+1);
- if(!plan.restored.length&&same(tab.values,expected)){
-  console.log(JSON.stringify({alreadyRestored:true,sheetWrites:false}));
-  return;
- }
- if(digest(receipt)!==args.approve)throw Error('控え作成後にタブが変更されました');
- if(!plan.restored.length){console.log(JSON.stringify({restored:0,sheetWrites:false}));return;}
- const [latestTab]=await scan(evidence.sheetId);
- if((await readPublished()).sha!==published.sha||!same(latestTab,tab))
-  throw Error('承認後に公開JSONまたはタブが変更されました');
- await api(':batchUpdate',repairPayload(tab,plan));
- const [after]=await scan(evidence.sheetId);
- if(!same(after?.values,expected))throw Error('書き込み後の差分に予期しない変化があります。控えと照合してください');
- console.log(JSON.stringify({restored:plan.restored.length,sheetWrites:true,verified:true}));
+ const result=await applyRepair({tab,evidence,published,approved,approval:args.approve},{
+  readPublished,readTab:async()=> (await scan(evidence.sheetId))[0],
+  write:body=>api(':batchUpdate',body),
+ });
+ console.log(JSON.stringify(result));
+
 }
 
 if(require.main===module)main().catch(error=>{console.error(error.message);process.exitCode=1;});
-module.exports={audit,repair,repairPayload};
+module.exports={audit,repair,repairPayload,repairReceipt,applyRepair,digest};

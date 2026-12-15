@@ -65,3 +65,26 @@ test('repair requires exact historical provenance and writes only new rows and v
  tab.values[1][16]='pending:1:none';
  assert.throws(()=>repair(content,tab,evidence),/公開保留/);
 });
+
+test('approved repair rechecks live data, verifies the result and never reapplies the same receipt',async()=>{
+ const {applyRepair,repairReceipt,digest}=require('../scripts/audit-sheet-republish-251.cjs');
+ const {content,tab,evidence}=fixture();
+ const published={sha:'b'.repeat(40),content};
+ const approved=repairReceipt(tab,evidence,published);
+ const approval=digest(approved);
+ const input={tab,evidence,published,approved,approval};
+ let writes=0,live=structuredClone(tab);
+ const io={readPublished:async()=>published,readTab:async()=>structuredClone(live),write:async()=>{
+  writes++;
+  live.values.splice(2,0,...approved.plan.restored);
+  live.values[1][18]='2';
+ }};
+ await assert.rejects(applyRepair({...input,approval:'x'},io),/承認SHA/);
+ live.values[1][9]='プレビュー後に入った変更';
+ await assert.rejects(applyRepair(input,io),/承認後に.*変更/);
+ assert.equal(writes,0);
+ live=structuredClone(tab);
+ assert.deepEqual(await applyRepair(input,io),{restored:1,sheetWrites:true,verified:true});
+ assert.deepEqual(await applyRepair({...input,tab:live},io),{alreadyRestored:true,sheetWrites:false});
+ assert.equal(writes,1);
+});
