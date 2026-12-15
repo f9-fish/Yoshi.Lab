@@ -68,4 +68,46 @@ with sync_playwright() as p:
    base(r)
   page.route('**/*',failing);page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');page.locator('#stepChoices button').filter(has_text='英C').click();assert page.locator('[data-kind=cloze]').is_enabled();assert page.locator('[data-kind=vocab]').is_enabled();assert page.locator('[data-kind=tf]').is_disabled();page.locator('#stepBack').click();page.locator('#stepChoices button').filter(has_text='論表').click();assert page.locator('[data-kind=tf]').is_disabled();ctx.close()
  print('PASS empty/invalid TF data preserves cloze, vocabulary and Logic navigation',flush=True)
+ # A second browser loads an empty catalog and still uses the host's multi-Part order.
+ for width in (390,768,1366):
+  server({'op':'reset'});resynced=False
+  contexts=[browser.new_context(viewport={'width':width,'height':900}) for _ in range(2)]
+  A,B=[ctx.new_page() for ctx in contexts]
+  fixture=[{**questions[0],'id':'PART-3','part':'3','question':'Part three question.'},
+           {**questions[0],'id':'PART-1','part':'1','question':'Part one question.'}]
+  def host(r):
+   if urlparse(r.request.url).path=='/extension_questions.json':r.fulfill(json=fixture);return
+   routes('A')(r)
+  A.route('**/*',host)
+  B.route('**/*',routes('B'))
+  A.goto('https://local.test/pair.html')
+  A.locator('#stepChoices button').get_by_text('英C',exact=True).click()
+  A.locator('[data-kind=tf]').click()
+  A.locator('#stepChoices button').get_by_text('Lesson 8',exact=True).click()
+  all_parts=A.locator('#stepChoices button').last
+  assert '全パート' in all_parts.inner_text()
+  all_parts.click()
+  if width==768:
+   A.evaluate('Math.random=()=>0.2')
+   A.get_by_text('ランダム',exact=True).click()
+  A.locator('#pairCreateRoom').click()
+  A.locator('#waiting').wait_for(state='visible')
+  code=A.locator('#roomCode').inner_text()
+  resynced=True
+  B.goto('https://local.test/pair.html')
+  B.locator('#joinCode').fill(code);B.locator('#join').click()
+  A.locator('#rotationOptions button').filter(has_text='1問ずつ交代する').click()
+  A.locator('#startPair').click()
+  expected=fixture if width==768 else fixture[::-1]
+  for i,row in enumerate(expected):
+   actor=(A,B)[i]
+   for page in (A,B):
+    page.get_by_text(row['question'],exact=True).wait_for(state='visible')
+    assert f"Part {row['part']}" in page.locator('#counter').inner_text()
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   actor.locator('#correct').click()
+   actor.locator('#next').click()
+  A.locator('#done').wait_for(state='visible')
+  for ctx in contexts:ctx.close()
+  print('PASS all-part TF, frozen order and Part provenance on both devices',width,flush=True)
  browser.close()

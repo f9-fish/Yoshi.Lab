@@ -17,7 +17,7 @@ def route(request):
         request.abort()
     elif url.path == '/account.js':
         request.fulfill(body='''window.saved=[];
-        window.YoshiAccount={user:{uid:"mock"},subscribe:()=>()=>{},records:async()=>[],
+        window.YoshiAccount={user:{uid:"mock"},subscribe:()=>()=>{},getSeason:()=>null,records:async()=>[],
         save:async(x,o)=>saved.push({x,o}),leaderboard:async()=>({}),
         syncXP:async({textReorderSessionId}={})=>({
           totalXP:5,earnedXP:saved.find(row=>row.o.sessionId===textReorderSessionId).x.right*5

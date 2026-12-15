@@ -1,0 +1,17 @@
+.all-parts-choice {
+  --all-parts-accent: #e7c581;
+  border-color: var(--all-parts-accent) !important;
+}
+.lesson-season-card.all-parts-choice .lesson-season-card-number strong::before {
+  content: '✦';
+  color: var(--all-parts-accent);
+  margin-inline-end: .35em;
+}
+.all-parts-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-block: .75rem;
+}
+.all-parts-order:empty { display: none; }
+.all-parts-order button { min-height: 44px; }

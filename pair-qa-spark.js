@@ -24,6 +24,39 @@
   }
   return shuffled;
  }
+ const ALL_PARTS='__ALL_PARTS__';
+ async function loadAllParts(data,loadPart,studio){
+  const sources=data.sources;
+  const slot=studio.decodeLesson(data.lesson);
+  const valid=source=>{
+   const next=studio.decodeLesson(source.lesson);
+   return next.subject===slot.subject&&next.lesson===slot.lesson&&typeof source.part==='string'&&
+    source.part.length>0&&source.part!==ALL_PARTS&&!source.sources;
+  };
+  if(!Array.isArray(sources)||!sources.length||sources.length>200||!sources.every(valid)||
+     new Set(sources.map(source=>source.part)).size!==sources.length||await studio.version(sources)!==data.version)
+   fail('invalid-argument','全パートの教材を確認してください');
+  const parts=await Promise.all(sources.map(source=>loadPart({...source,duration:data.duration})));
+  const rows=studio.combine(parts.flatMap((questions,index)=>questions.map(q=>({...q,part:sources[index].part}))),[]);
+  if(!rows.length||rows.length>200)fail('invalid-argument','全パートの問題数は200問までです。Partごとに選んでください');
+  return rows;
+ }
+ function snapshotId(q){
+  if(!q.part)return q.id;
+  const id=JSON.stringify([q.id,q.part]);
+  if(id.length>200)fail('invalid-argument','問題IDとPartの長さを確認してください');
+  return id;
+ }
+ function snapshotIdentity(id){
+  if(typeof id==='string'&&id.startsWith('[')){
+   try{
+    const value=JSON.parse(id);
+    if(Array.isArray(value)&&value.length===2&&value.every(part=>typeof part==='string'))
+     return {id:value[0],part:value[1]};
+   }catch{}
+  }
+  return {id};
+ }
  function factory({db,uid,api,core,loadQuestions,now=Date.now,random=()=>crypto.getRandomValues(new Uint32Array(1))[0]%100000}){
   const path=(area,code,suffix='')=>api.ref(db,`${base}/${area}/${code}${suffix}`);
   const member=r=>r.hostUid===uid||r.guestUid===uid;
@@ -38,7 +71,9 @@
     if(!q)fail('failed-precondition','問題スナップショットがありません');
     value.question=q.question;
     value.modelAnswer=q.modelAnswer;value.acceptedAnswers=q.acceptedAnswers||[];
-    if(q.id?.startsWith('studio-open-')&&value.acceptedAnswers.length)value.shortAnswer=value.acceptedAnswers[0];
+    const identity=snapshotIdentity(q.id);
+    if(raw.part===ALL_PARTS&&identity.part)value.questionPart=identity.part;
+    if(identity.id?.startsWith('studio-open-')&&value.acceptedAnswers.length)value.shortAnswer=value.acceptedAnswers[0];
     if(!value.shortAnswer&&value.modelAnswer.startsWith('簡単 ver.：')){
      const variants=/^簡単 ver\.：([^\r\n]+)\r?\n難しい ver\.：([\s\S]+)$/.exec(value.modelAnswer);
      if(variants){value.shortAnswer=variants[1];value.modelAnswer=variants[2];}
@@ -64,12 +99,12 @@
   async function call(data){
    if(!uid)fail('unauthenticated','匿名ログインが必要です');
    if(data.action==='create'){
-    const rows=questionOrder(await loadQuestions(data),data.questionOrder),firstHints=rows.map(q=>encodeQuestionHint(q.question)),time=now();
+    const rows=questionOrder(await loadQuestions(data),data.questionOrder),firstHints=rows.map(q=>encodeQuestionHint(q.question)),ids=rows.map(q=>data.part===ALL_PARTS?snapshotId(q):q.id),time=now();
     for(let attempt=0;attempt<8;attempt++){
      const code=String(random()).padStart(6,'0'),count=rows.length;
      const raw={code,hostUid:uid,guestUid:'',lesson:data.lesson,part:data.part,mode:'textQA',duration:data.duration,count,version:data.version,hintMasks:'1'.repeat(count),createdAt:time,expiresAt:time+10800000,revision:0,rotation:'',hintStage:0,hintRequested:false,answerOpen:false,ready:false,lastAction:'create',state:{started:false,index:0,right:0,total:0,startedAt:0,streakA:0,streakB:0}};
      try{await api.set(path('rooms',code),raw);}catch(e){if(String(e.code).toLowerCase().includes('permission'))continue;throw e;}
-     const privateRows={},hints={};rows.forEach((q,i)=>{privateRows[i]={index:i,id:q.id,number:q.number,question:q.question,modelAnswer:q.shortAnswer?'簡単 ver.：'+q.shortAnswer+'\n難しい ver.：'+q.modelAnswer:q.modelAnswer,acceptedAnswers:q.acceptedAnswers,explanation:q.explanation};hints[`${i}/1`]=firstHints[i];});
+     const privateRows={},hints={};rows.forEach((q,i)=>{privateRows[i]={index:i,id:ids[i],number:q.number,question:q.question,modelAnswer:q.shortAnswer?'簡単 ver.：'+q.shortAnswer+'\n難しい ver.：'+q.modelAnswer:q.modelAnswer,acceptedAnswers:q.acceptedAnswers,explanation:q.explanation};hints[`${i}/1`]=firstHints[i];});
      await api.set(path('questions',code),privateRows);if(Object.keys(hints).length)await api.update(path('hints',code),hints);
      await api.update(path('rooms',code),{ready:true});return safeDisplay(await read(code));
     }fail('resource-exhausted','ルームを作れません。Rulesの設定と通信を確認してください。');
@@ -117,9 +152,10 @@
   if(!connection)connection=Promise.all([import(sdk+'firebase-database.js'),import(sdk+'firebase-auth.js')]).then(([api,a])=>{
    const auth=a.getAuth(app),uid=auth.currentUser?.uid;if(!uid||!auth.currentUser.isAnonymous)fail('unauthenticated','匿名ログインが必要です');
    const db=api.getDatabase(app);let offset=0;api.onValue(api.ref(db,'.info/serverTimeOffset'),s=>{offset=Number(s.val())||0;});
-   return factory({db,uid,api,core:root.YoshiPairQASparkCore,now:()=>Date.now()+offset,loadQuestions:async data=>{
+   return factory({db,uid,api,core:root.YoshiPairQASparkCore,now:()=>Date.now()+offset,loadQuestions:async function loadQuestions(data){
     const studio=root.YoshiPairStudioQA;
     if(![0,10,30,60].includes(data.duration))throw Error('制限時間を確認してください');
+    if(data.part===ALL_PARTS)return loadAllParts(data,loadQuestions,studio);
     async function legacyRows(lesson,version){
      const response=await fetch('./pair_text_qa.json',{cache:'no-store',signal:AbortSignal.timeout(10000)});
      if(!response.ok)throw Error('本文Q&Aを読み込めません');
@@ -155,6 +191,6 @@
    }});
   }).catch(e=>{connection=null;throw e;});return connection;
  }
- const api={questionOrder,factory,inflate,pack,encodeQuestionHint,decodeHint,call:async(app,data)=>(await connect(app)).call(data),watch(app,code,accept,error){let cancelled=false,stop;void connect(app).then(c=>{if(!cancelled)stop=c.watch(code,accept,error);}).catch(e=>{if(!cancelled)error(e,{stopped:true});});return ()=>{cancelled=true;stop?.();};}};
+ const api={questionOrder,loadAllParts,snapshotId,snapshotIdentity,factory,inflate,pack,encodeQuestionHint,decodeHint,call:async(app,data)=>(await connect(app)).call(data),watch(app,code,accept,error){let cancelled=false,stop;void connect(app).then(c=>{if(!cancelled)stop=c.watch(code,accept,error);}).catch(e=>{if(!cancelled)error(e,{stopped:true});});return ()=>{cancelled=true;stop?.();};}};
  if(typeof module==='object')module.exports=api;else root.YoshiPairQASpark=api;
 })(typeof window==='object'?window:globalThis);
