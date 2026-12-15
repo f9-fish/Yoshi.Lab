@@ -138,7 +138,7 @@ ISSUE235 = Release(235, ISSUE227.after, '358e2485f4a15a807a01a11342d0dd9467724e4
 ISSUE244 = Release(244, ISSUE235.after, '60e2d4f14c49fd50c390800f1d5d49d2e375ef69',
                    frozenset({'studio-core.cjs','question-master.cjs','sheet-republish.cjs'}),
                    common=ISSUE235.common, model=ISSUE235.model, issue=True)
-ISSUE251 = Release(251, ISSUE244.after, '7a3de7d8b4b33a8caf0e3d91c8056d0447c38441',
+ISSUE251 = Release(251, ISSUE244.after, '7758699d9792bbf23fd48c16f15beb83449082bd',
                    frozenset({'question-master.cjs','sheet-republish.cjs'}), ('teacher-studio.html',),
                    common=ISSUE244.common, model=ISSUE244.model, issue=True)
 SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163, ISSUE206, ISSUE211, ISSUE214, ISSUE227, ISSUE235, ISSUE244, ISSUE251)
