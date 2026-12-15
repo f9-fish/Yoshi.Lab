@@ -135,3 +135,28 @@ test('dual open answers occupy one row, and direct short-answer edits preserve t
  rows[0][8]='簡単 ver.：To show respect.';
  assert.throws(()=>plan(content,slot,batchId,rows),/難しい ver/);
 });
+
+test('missing direct-manual vocabulary does not block verified open Q&A changes across batches',async()=>{
+ const f=runFixture();
+ const slotContent=f.base[1];
+ const missing={studioQuestionId:batchId+':inline:direct:existing',question:'visit',answer:'訪れる',translation:'動詞'};
+ const missingIdiom={studioQuestionId:batchId+':inline:direct:existing-idiom',question:'visit at',answer:'訪問する',translation:'熟語'};
+ slotContent.questions={...slotContent.questions,vocabulary:[missing],idiom:[missingIdiom]};
+ const dual={question:'Why did Mina read the book?',answer:'She wanted to learn.',translation:'なぜ読みましたか。',shortAnswer:'To learn.'};
+ const {rows:[open]}=prepareBatch({...slot,batchId,source:'Text',count:1,
+  questions:{...empty,discussion:[dual]}},'teacher','date');
+ open[6]=require('../studio-core.cjs').SHEET_TYPE_LABELS.discussion;open[10]='公開済';open[16]='studio-content.json';
+ slotContent.questions.discussion=[{...dual,studioQuestionId:open[2],shortAnswer:'For practice.'}];
+ const rows=[...f.rows,open];
+ const result=plan(f.base,slot,batchId,rows);
+ assert.deepEqual(result.warnings.map(warning=>[warning.reason,warning.id]),[
+  ['missing',missing.studioQuestionId],['missing',missingIdiom.studioQuestionId],
+ ]);
+ assert.equal(result.changes[1].rowNumber,4);
+ assert.equal(result.next[1].questions.discussion[0].shortAnswer,'To learn.');
+ assert.deepEqual(result.next[1].questions.vocabulary,[missing]);
+ assert.deepEqual(result.next[1].questions.idiom,[missingIdiom]);
+ assert.deepEqual(result.next[0],f.base[0]);
+ f.rows[1][10]='公開済';f.rows[1][16]='studio-content.json';
+ assert.throws(()=>plan(f.base,slot,batchId,rows),/3行目.*対応する公開ID/);
+});
