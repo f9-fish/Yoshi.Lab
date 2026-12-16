@@ -604,78 +604,78 @@
       "cloze": [],
       "qa": [
         {
-          "question": "Does Kazu Hiro think it is meaningful to compare yourself with others?",
-          "answer": "No, he doesn't. (He says it is meaningless to make such comparisons.)",
-          "translation": "カズ・ヒロは他者と自分を比較することに意味があると考えていますか。",
+          "question": "Does the speaker introduce two suggestions?",
+          "answer": "Yes, he does.",
+          "translation": "話し手は2つの助言を紹介しますか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:1"
         },
         {
-          "question": "Should you spend your time working toward your own goal rather than worrying about others?",
-          "answer": "Yes, you should.",
-          "translation": "他人を心配するよりも、自分の目標に向かって努力する時間を使うべきですか。",
+          "question": "Is comparing yourself with others meaningful?",
+          "answer": "No, it isn't.",
+          "translation": "自分を他の人と比較することは意味がありますか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:2"
         },
         {
-          "question": "Does Kazu suggest continuing something you like for at least ten years?",
-          "answer": "Yes, he does.",
-          "translation": "カズは好きなことを少なくとも10年間は続けるべきだと提案していますか。",
+          "question": "Should you focus on your own goal?",
+          "answer": "Yes, you should.",
+          "translation": "自分自身の目標に集中すべきですか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:3"
         },
         {
-          "question": "Is three years on a stone always considered enough according to Kazu?",
-          "answer": "No, it isn't. (He suggests three years may not be enough.)",
-          "translation": "カズによれば、石の上にも3年で常に十分であると考えられていますか。",
+          "question": "Does Kazu recommend giving up easily?",
+          "answer": "No, he doesn't.",
+          "translation": "カズは簡単に諦めることを勧めていますか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:4"
         },
         {
-          "question": "Did Kazu write to Dick Smith during his school days?",
-          "answer": "Yes, he did.",
-          "translation": "カズは学生時代にディック・スミスに手紙を書きましたか。",
+          "question": "Are three years always enough?",
+          "answer": "No, they aren't.",
+          "translation": "3年間でいつも十分ですか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:5"
         },
         {
-          "question": "Can students take the first step toward their dreams, according to the speaker?",
-          "answer": "Yes, they can.",
-          "translation": "話し手によれば、生徒たちは自分の夢に向かって最初の一歩を踏み出すことができますか。",
+          "question": "Did Kazu write to Dick Smith?",
+          "answer": "Yes, he did.",
+          "translation": "カズはディック・スミスに手紙を書きましたか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:qa:6"
         }
       ],
       "trueFalse": [],
       "discussion": [
         {
-          "question": "Whose two suggestions does the speaker introduce?",
-          "answer": "Kazu Hiro's suggestions.",
-          "translation": "話し手はこのスピーチで誰の記憶に残る2つの提案を紹介していますか。",
+          "question": "Whose suggestions does the speaker introduce?",
+          "answer": "He introduces Kazu Hiro's suggestions.",
+          "translation": "話し手は誰の助言を紹介しますか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:1"
         },
         {
-          "question": "What may happen when you are pursuing your dream?",
+          "question": "What may happen when pursuing your dream?",
           "answer": "You may lose confidence and want to give up.",
-          "translation": "夢を追いかけているとき、何が起きるかもしれませんか。",
+          "translation": "夢を追い求めているとき、どのようなことが起こるかもしれませんか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:2"
         },
         {
-          "question": "Why does Kazu say it is meaningless to compare yourself with others?",
-          "answer": "Because you should spend your time working toward your own goal rather than worrying about others.",
-          "translation": "なぜカズは自分を他人と比較することは無意味だと言っているのですか。",
+          "question": "What should you spend time doing?",
+          "answer": "Working toward your own goal.",
+          "translation": "何をすることに時間を使うべきですか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:3"
         },
         {
-          "question": "How long does Kazu suggest doing what you like?",
-          "answer": "(He suggests continuing to do it) for at least 10 years.",
-          "translation": "カズは好きなことを少なくともどれくらいの期間続けたらよいと提案していますか。",
+          "question": "How long should you do what you like?",
+          "answer": "For at least ten years.",
+          "translation": "好きなことをどのくらいの期間続けるべきですか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:4"
         },
         {
-          "question": "What Japanese proverb is introduced?",
-          "answer": "(The proverb) \"Three years on a stone\" is mentioned.",
-          "translation": "文章の中でどの日本のことわざが言及されていますか。",
+          "question": "When did Kazu write to Dick Smith?",
+          "answer": "He wrote to him in his school days.",
+          "translation": "カズはいつディック・スミスに手紙を書きましたか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:5"
         },
         {
-          "question": "When did Kazu write to Dick Smith to realize his dream?",
-          "answer": "(He wrote to Dick Smith) in his school days.",
-          "translation": "カズは自身の夢を叶えるためにいつディック・スミスに手紙を書きましたか。",
+          "question": "Why did Kazu write to Dick Smith?",
+          "answer": "To realize his dream.",
+          "translation": "なぜカズはディック・スミスに手紙を書いたのですか？",
           "studioQuestionId": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:discussion:6"
         }
       ],
