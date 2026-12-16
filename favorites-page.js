@@ -131,6 +131,8 @@
     input.required=!!item.judge;input.autocomplete='off';label.append(input);fields.append(label);
    }
   }
+  window.YoshiBattle?.open('favoriteReview',{n:index+1,size:queue.length,ungraded:!item.judge,
+   context:[item.subject,item.scope].filter(Boolean).join(' / '),mode:'お気に入り · '+Q.formats[queue[index].key.split('~')[1]]});
   $('reviewPrompt').focus();
  }
  $('reviewForm').onsubmit=event=>{
@@ -146,6 +148,11 @@
   if(answered)return;
   const {item}=queue[index],ok=item.judge?.(values);
   answered=true;if(ok===true)reviewRight++;
+  window.YoshiBattle?.judge('favoriteReview',ok);
+  if(item.judge&&!item.tokens)for(const choice of $('reviewChoices').children){
+   if(item.judge([choice.textContent]))choice.classList.add('good');
+   else if(choice.textContent===values[0])choice.classList.add('bad');
+  }
   $('reviewJudgment').textContent=ok===true?'✓ 正解！':ok===false?'答えを確認しよう':'解答例と見比べよう';
   $('reviewAnswer').textContent=['答え・解答例',item.answer,item.explanation].filter(Boolean).join('\n');
   $('reviewAnswer').hidden=false;

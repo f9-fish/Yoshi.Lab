@@ -1,0 +1,274 @@
+/* Shared in-session surfaces. No page background, navigation or picker overrides. */
+.battle, dialog.practice-exit, :is(#resultScreen,#wbResult,#done,#result).panel {
+  --ice:#7ee5ff;
+  --rule:#365d85;
+  --ink:#eff8ff;
+  --dim:#b0cce7;
+  --gold:#ffe097;
+  --win:#68ffc3;
+  --loss:#ff99a6;
+  --plate:linear-gradient(115deg,#102a49f7,#071831f5 72%);
+}
+body .battle:is(.panel,.favorite-panel,#textReorderCard),
+body #vocabPractice:has(#vocabGame.battle:not(.hidden)),body #soloBattle.battle,
+body :is(#resultScreen,#wbResult,#done,#result).panel,body dialog.practice-exit {
+  background:linear-gradient(125deg,#102947f5,#06152ded 60%,#0b2039f7)!important;
+  border:1px solid #5287b9!important;
+  border-radius:12px!important;
+  box-shadow:inset 0 1px #b9f2ff30,0 16px 44px #010a1e66!important;
+  color:#eef8ff;
+  padding:clamp(14px,2.2vw,26px);
+}
+.battle-head {
+  width:100%; min-width:0; margin-bottom:16px;
+  color:var(--ink); font:700 16px/1.25 "Segoe UI",Arial,sans-serif;
+  text-align:left; font-variant-numeric:tabular-nums;
+}
+.battle-strip,.battle-brand,.battle-combo,.battle-heading,.battle-stats>div {
+  display:flex; align-items:center;
+}
+.battle-strip,.battle-heading {justify-content:space-between; gap:10px}
+.battle-strip {border-bottom:1px solid #689ac545;padding-bottom:9px}
+.battle-brand {gap:6px;font-size:18px;letter-spacing:-.05em}
+.battle-brand svg {width:29px;color:var(--ice)}
+.battle-brand span {color:var(--ice)}
+.battle-brand i {font-size:11px;letter-spacing:.16em;color:var(--dim);margin-left:6px;padding-left:12px;border-left:1px solid #79a9ce7a}
+.battle-combo {
+  padding:3px 16px; gap:5px; font:900 italic 12px/1 Arial,sans-serif;
+  color:var(--gold); letter-spacing:.06em;
+  background:linear-gradient(100deg,#ffe3ab09,#eeb04826);
+  box-shadow:inset 0 -1px #ffce7280;
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+}
+.battle-combo b {font-size:23px}
+.battle-combo svg {width:13px}
+.battle-heading {margin:13px 0 10px;overflow-wrap:anywhere}
+.battle-context {color:var(--ice);font-size:13px;letter-spacing:.04em}
+.battle-mode {display:block;font-size:clamp(18px,2.2vw,24px);margin-top:4px}
+.battle-count {text-align:right;white-space:nowrap;font:bold italic 18px/1 Arial,sans-serif;color:var(--dim)}
+.battle-count span {display:block;font:700 10px/1.4 Arial,sans-serif;letter-spacing:.17em}
+.battle-count b {color:var(--ice);font-size:clamp(24px,3vw,32px)}
+.battle-track {
+  height:9px; background:#284362; transform:skewX(-24deg);margin-inline:2px;
+  mask:linear-gradient(90deg,#000 calc(100% - 3px),transparent 0) 0 0 / calc(100% / var(--segments)) 100%;
+}
+.battle-track>div {height:100%;min-width:3px;background:linear-gradient(90deg,#278fff,#70f5ff);box-shadow:inset 0 1px #c3f6ff}
+.battle-stats:not([hidden]) {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:13px;
+  border-block:1px solid #5287b959;padding:9px 0;background:linear-gradient(90deg,#2e84ca0d,#487db41f,#2e84ca0d);
+}
+.battle-stats>div {gap:12px;justify-content:center}
+.battle-stats>div+div {border-left:1px solid #47749c80}
+.battle-stats svg {stroke:var(--ice);stroke-width:1.8;fill:none;stroke-linejoin:round;stroke-linecap:round;width:24px}
+.battle-stats small {display:block;font-size:11px;letter-spacing:.08em;color:var(--dim)}
+.battle-stats b {display:block;font-size:clamp(16px,2vw,21px);margin-top:2px}
+.battle-stats>div:last-child b {color:var(--gold)}
+.battle-stats>div:last-child svg {stroke:var(--gold)}
+/* The original progress values remain available to the existing controllers. */
+.battle > :is(.statrow,.quiz-top,.quiz-head,progress,.progress,#progress),
+#vocabGame.battle > div:has(>#vocabStreakChip) {display:none!important}
+body #vocabPractice:has(#vocabGame.battle:not(.hidden)) {
+  display:block;max-width:940px;margin-inline:auto;
+}
+body #vocabPractice:has(#vocabGame.battle:not(.hidden)) #vocabHeading {display:none}
+#vocabPractice:has(.battle) :is(#vocabStart,#vocabBack) {font-size:13px;padding:9px 12px;margin:0;min-height:40px;border:1px solid #47678e;background:#102843;color:#dcefff;box-shadow:none;border-radius:6px}
+#vocabGame.battle {min-width:0}
+/* The vocabulary minigame has a separate score, distinct from SESSION XP. */
+#vocabGame.battle>.statrow:has(#vocabPoints) {display:flex!important;justify-content:center;margin:0!important}
+#vocabGame.battle .stat:not(:has(#vocabPoints)) {display:none}
+#vocabGame.battle .stat:has(#vocabPoints) {
+  display:flex;align-items:center;gap:6px;background:none;padding:0;border:0;margin:-4px 0 6px;
+}
+#vocabGame.battle .stat:has(#vocabPoints) :is(span,strong) {margin:0;font-size:13px;color:var(--dim)}
+body #soloBattle.battle #question .cloze-typing-wrap .cloze-inline-input {max-width:min(18ch,57vw)!important}
+
+.battle :is(.card,#sentence,#wbPrompt,#prompt,#word,#reviewPrompt,#question.question,#ronpyoPrompt,#textReorderTranslation) {
+  background:linear-gradient(90deg,var(--ice),#5989cf) 0 0 / 52px 3px no-repeat,
+    radial-gradient(ellipse at 50% -35%,#216aa75c,transparent 75%),var(--plate)!important;
+  border:1px solid var(--rule)!important;
+  border-radius:8px!important; box-shadow:inset 0 0 18px #09234688!important;
+  color:var(--ink);padding:clamp(15px,2vw,24px);margin:12px 0;
+  overflow-wrap:anywhere;line-height:1.5;
+}
+#vocabGame.battle .card {min-height:0!important;margin:0!important;padding:14px 18px;position:relative;text-align:center}
+#vocabGame.battle #vocabPrompt {font-size:14px;letter-spacing:.06em;color:var(--dim)}
+#vocabGame.battle .question-hint-row,#vocabGame.battle .vocab-word-wrap {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;width:100%;margin:0}
+#vocabGame.battle .vocab-word-wrap {display:contents}
+#vocabGame.battle #vocabWord {order:-2;width:100%;font:800 clamp(30px,5vw,48px)/1.25 "Segoe UI",Arial,sans-serif;letter-spacing:-.02em;margin:10px 0;word-break:normal;overflow-wrap:anywhere}
+#vocabGame.battle .hint-button-stack {position:static;display:flex;flex-direction:row;align-items:center;gap:6px}
+#vocabGame.battle :is(#vocabReadingToggle,#vocabInitialHint) {position:static;transform:none;font-size:13px;min-height:38px;padding:7px 12px;border:1px solid #477599;border-radius:5px;color:#d2eeff;background:#133658;box-shadow:none;margin:0}
+#vocabGame.battle #vocabReadingText {order:-1;width:100%}
+#vocabGame.battle #vocabPronunciation {background:#0b2340!important;border-radius:6px!important;justify-content:center}
+#vocabGame.battle #vocabPronunciationWord {flex:1 1 12ch!important}
+@media(max-width:650px) {
+  #vocabGame.battle #vocabPronunciationWord {flex-basis:100%!important;text-align:center}
+  #vocabGame.battle #vocabPronunciation {gap:6px!important;padding:8px!important}
+  #vocabGame.battle #vocabFeedback:not(:empty) {margin:6px 0;min-height:0}
+  #vocabGame.battle #vocabPronunciation button {min-width:0;padding:10px;font-size:14px}
+}
+#vocabGame.battle.battle-finished :is(.hint-button-stack,#vocabInitialText),
+#vocabGame.battle #vocabInitialText:empty,#vocabGame.battle #vocabFeedback:empty,#vocabGame.battle #vocabHint:empty {display:none}
+.battle :is(#vocabOptions,#options,#choices,#wbChoices,#reviewChoices:not(:has([data-token])),#pairChoices,#inputArea .battle-binary,#tf):not(.hidden,[hidden],:empty) {
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0;
+}
+.battle :is(#vocabOptions,#options,#choices,#wbChoices,#reviewChoices:not(:has([data-token])),#pairChoices,#inputArea .battle-binary,#tf)>button:not(.hidden,[hidden]) {
+  display:flex;position:relative;flex-wrap:wrap;align-items:center;justify-content:flex-start;
+  background:linear-gradient(105deg,#163e6b,#112d51 65%,#103258)!important;
+  box-shadow:inset 0 1px #71d8ff25,0 4px 9px #010e2133!important;
+  border:1px solid #477eb2!important;border-radius:6px 13px 6px 6px!important;
+  min-width:0;width:100%;min-height:68px;margin:0;padding:13px 38px 13px 64px;
+  font-size:clamp(17px,1.7vw,21px);font-weight:700;line-height:1.45;text-align:left;overflow-wrap:anywhere;color:var(--ink);
+  transition:background .16s,border-color .16s,transform .16s;
+  &::before {
+    content:var(--letter);position:absolute;left:14px;top:calc(50% - 17px);width:34px;height:34px;
+    background:#0b203d;border:1px solid #67c3f6;color:var(--ice);border-radius:4px;
+    font:900 italic 19px/34px Arial,sans-serif;text-align:center;transform:skewX(-7deg)
+  }
+  &:nth-child(1){--letter:"A"}
+  &:nth-child(2){--letter:"B"}
+  &:nth-child(3){--letter:"C"}
+  &:nth-child(4){--letter:"D"}
+  &::after{content:"›";position:absolute;right:16px;font-size:24px;color:#9acdf8}
+  &.selected{box-shadow:inset 0 0 0 2px white!important}
+  &:disabled{opacity:.75}
+  &:is(.correct,.good,.wrong,.bad) {opacity:1;color:white}
+  &:is(.correct,.good) {background:linear-gradient(110deg,#095348,#0c3a39)!important;border-color:var(--win)!important}
+  &:is(.wrong,.bad) {background:linear-gradient(110deg,#71263b,#441d34)!important;border-color:var(--loss)!important}
+  &:is(.correct,.good)::after{content:"✓";color:var(--win)}
+  &:is(.wrong,.bad)::after{content:"×";color:var(--loss)}
+  @media (hover:hover){&:enabled:hover{border-color:var(--ice)!important;transform:translateY(-2px);background:#1b5081!important}}
+}
+.battle .choice-number {display:none}
+.battle .choice-meaning:not([hidden]) {width:100%;font-size:.8em;color:#c7dff7}
+.battle :focus-visible {outline:3px solid #ffdb75!important;outline-offset:3px}
+.battle :is(input:not([type=checkbox]),textarea) {border-radius:5px;background:#06162e;color:white;border-color:#588fc6}
+.battle :is(button.primary,#typingSubmit,#wbSubmit,#submitAnswer,#checkFavorite,#nextFavorite) {
+  background:linear-gradient(105deg,#1260bb,#096193)!important;
+  border:1px solid #70daff!important;color:white;box-shadow:inset 0 1px #c1f5ff4d,0 4px 14px #03173280!important;border-radius:6px!important;
+}
+.battle[data-verdict="correct"] {--outcome:var(--win)}
+.battle[data-verdict="incorrect"] {--outcome:var(--loss)}
+.battle:is([data-verdict="correct"],[data-verdict="incorrect"]) {
+  & :is(.card,#sentence,#word,#wbPrompt,#textReorderTranslation,#ronpyoPrompt,#reviewPrompt,#question.question) {border-color:var(--outcome)!important}
+  & :is(#judgment,#wbJudgment,#reviewJudgment,#textReorderFeedback,#ronpyoFeedback,#feedbackTitle,#vocabFeedback,#feedback.sub) {color:var(--outcome)!important;font-weight:800;font-size:20px}
+}
+@keyframes battle-pulse {from{box-shadow:inset 0 0 0 1px var(--outcome),0 0 18px -5px var(--outcome)}}
+@media(prefers-reduced-motion:no-preference) {
+  .battle:is([data-verdict="correct"],[data-verdict="incorrect"]) .battle-stats {animation:battle-pulse .45s ease-out}
+}
+@media(max-width:650px) {
+  .battle-stats svg,#vocabGame.battle .hint-button-caption {display:none}
+  .battle-stats>div{text-align:center;gap:0}
+  .battle-stats small {font-size:10px}
+  .battle-brand {font-size:15px;gap:4px}
+  .battle-brand i {font-size:9px;padding-left:7px;margin-left:2px}
+  .battle-brand svg {width:23px}
+  .battle-combo {font-size:10px;padding:2px 11px}
+  .battle-combo b {font-size:19px}
+  .battle-head {margin-bottom:10px}
+  .battle-heading {margin:9px 0}
+  .battle-context{font-size:12px}
+  .battle-stats:not([hidden]) {margin-top:10px;padding:7px 0}
+  #vocabGame.battle .card {padding:12px}
+  .battle :is(#vocabOptions,#options,#choices,#wbChoices,#reviewChoices:not(:has([data-token])),#pairChoices):not(.hidden,[hidden],:empty) {
+    grid-template-columns:minmax(0,1fr);gap:8px;
+    &>button:not(.hidden,[hidden]){min-height:53px;padding:10px 32px 10px 53px}
+    &>button::before{width:28px;height:28px;line-height:28px;top:calc(50% - 15px);left:11px;font-size:16px}
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  .battle * {animation:none!important;transition:none!important}
+}
+/* The original home theme makes the stop action full-width and the hint 145px. */
+body #vocabPractice:has(.battle)>.controls {display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+body #vocabPractice:has(.battle) #vocabStart {
+  flex:0 0 auto!important;width:auto!important;background:#112a46!important;
+  box-shadow:none!important;border:1px solid #48658a!important;
+}
+#vocabGame.battle .hint-button-stack {max-width:none!important}
+#vocabGame.battle .hint-button-caption {width:auto;white-space:nowrap}
+#vocabGame.battle .question-hint-row :is(button,.favorite-control) {
+  width:auto!important;min-width:0!important;max-width:100%;margin:0!important;
+  font-size:13px!important;padding:0!important;
+}
+body #vocabGame.battle .question-hint-row button:is(:disabled,:enabled) {padding:7px!important;min-height:38px}
+#vocabGame.battle .question-hint-row {gap:6px}
+#vocabGame.battle .vocab-word-wrap #vocabWord {margin:5px 0!important}
+/* Compact, shared study workspace */
+.battle-stats b {overflow-wrap:anywhere;white-space:pre-line}
+.battle-stats>div:last-child b {font-size:clamp(14px,1.85vw,20px)}
+.battle-stats>div:last-child {padding-inline:4px}
+.battle-head [hidden] {display:none!important}
+body #soloBattle.battle .solo-streak-banner {margin:0 0 8px;padding:0;justify-content:flex-end}
+body #soloBattle.battle :is(#soloStreakChip,#cardLabel),
+#ronpyoBattle.battle .ronpyo-meta,
+#play.battle>.row:has(#progress),#game.battle .arena-progress,
+#textReorderPractice:has(#textReorderCard.battle:not(.hidden)) .reorder-meta,
+#ronpyoPractice:has(#ronpyoBattle.battle #ronpyoQuestion:not(.hidden)) .ronpyo-xp,
+body:has(#textReorderPractice:not(.hidden) #textReorderCard.battle:not(.hidden),#ronpyoPractice:not(.hidden) #ronpyoQuestion:not(.hidden)) .daily-hero-link {display:none!important}
+body #soloBattle.battle .card {min-height:0;gap:10px}
+body #soloBattle.battle:has(#soloTypingArea:not(.hidden))>.grid2:has(#correct:disabled):has(#wrong:disabled) {display:none}
+body #soloBattle.battle #question,body .battle :is(#ronpyoPrompt,#textReorderTranslation,#reviewPrompt,#sentence,#wbPrompt,#prompt,#question.question,#word) {
+  font-size:clamp(20px,2.5vw,31px);font-weight:750;line-height:1.55;overflow-wrap:anywhere;min-height:0
+}
+body .battle #word:not(.sentence) {font-size:clamp(28px,4vw,44px)}
+body .battle :is(#ronpyoDirections,#wbInstruction,.quiz-kind,#cardHint,#required) {font-size:15px;color:var(--dim);margin:10px 0}
+body .battle :is(#ronpyoInput,#inputArea,.reorder-words,#reviewFields,#reviewChoices,#wbTokens,#wbSelected) button:not(.primary,[hidden]) {
+  border:1px solid #5187be;background:linear-gradient(120deg,#1c4879,#133054);color:white;
+  border-radius:6px;min-height:44px;overflow-wrap:anywhere;max-width:100%;
+}
+body .battle :is(#wbSelected,#textReorderAnswer,.ronpyo-ordered-answer) {
+  padding:14px;border:1px dashed #5287ad;border-radius:6px;background:#06172e;color:#b6efff;overflow-wrap:anywhere;
+}
+.battle :is(#feedback,#wbFeedback,#ronpyoModel,#textReorderModel,#reviewAnswer,#reveal:not(button),#answer:not(textarea)):not(:empty,.hidden,[hidden]) {
+  background:#07192f;border-left:3px solid var(--outcome,var(--ice));padding:14px;border-radius:4px;line-height:1.65;overflow-wrap:anywhere
+}
+.battle[data-verdict="correct"] :is(#wbJudgment,#judgment:has(+ #judgmentNote),#ronpyoFeedback,#feedback.good)::before {content:"✓  "}
+.battle[data-verdict="incorrect"] :is(#wbJudgment,#ronpyoFeedback,#reviewJudgment,#feedback.error,#feedback .error)::before {content:"×  "}
+#game.battle .battle-head {padding:10px 14px 12px;background:#06182eed;border-top:2px solid var(--turn);margin-bottom:10px}
+#game.battle .battle-heading {margin:7px 0}
+#game.battle .battle-mode {font-size:18px}
+#game.battle .arena-player {border-radius:6px}
+#game.battle .arena-metrics {margin:0 0 9px;grid-template-columns:1fr 1fr}
+#game.battle .arena-metrics>div {display:flex;gap:10px;align-items:center;justify-content:center;border-radius:5px}
+#game.battle .arena-metrics>div:has(#pairStreakChip) {display:none}
+#game.battle .arena-metrics strong {font-size:20px}
+#game.battle .arena-panel {padding:10px;border-radius:10px}
+#game.battle .arena-card {margin:0;border-color:var(--outcome,var(--turn))!important;border-radius:6px}
+#game.battle #english {overflow-wrap:anywhere}
+#game.battle[data-turn=asker] .battle-context {color:var(--gold)}
+/* Results and the existing exit dialogs share the same hierarchy. */
+body :is(#resultScreen,#wbResult)>.panel,body #dailyResultOverlay>div,
+body :is(#resultScreen,#wbResult) .review-item,
+body :is(#ronpyoStatus,#textReorderResult):not(:empty) {
+  border-radius:9px;border:1px solid #4173a5;border-top:2px solid #75dcff;
+  background:linear-gradient(125deg,#102947f5,#06152df5)!important;color:#eaf5ff;
+  padding:clamp(14px,2vw,24px);overflow-wrap:anywhere;
+}
+body :is(#resultScreen,#wbResult,#result,#done) :is(#resultScore,#wbSummary,#score,#resultSummary,#result) {
+  font-size:clamp(23px,3vw,36px);font-weight:850;color:#8ae7ff;letter-spacing:.01em;
+}
+body :is(#resultScreen,#wbResult,#result) :is(#resultXP,#wbEarnedXP,#reward) {font-size:22px;font-weight:800;color:#ffde91}
+body dialog.practice-exit {border-top:3px solid var(--ice)!important}
+body dialog.practice-exit dl>div {background:#102e50;border-radius:6px;border:1px solid var(--rule);color:var(--dim)}
+body dialog.practice-exit dd {color:var(--ice)}
+body dialog.practice-exit dl>div:last-child dd {color:var(--gold)}
+body dialog.practice-exit button {border-radius:6px}
+.battle-finished .battle-strip i {font-size:0}
+.battle-finished .battle-strip i::after {content:"RESULT";font-size:12px;color:var(--gold)}
+@media(max-width:650px) {
+  body .battle:is(.panel,.favorite-panel,#textReorderCard){padding:12px}
+  .battle :is(#tf,#inputArea .battle-binary)>button:not(.hidden,[hidden]) {padding:9px 6px;justify-content:center;min-height:49px}
+  .battle :is(#tf,#inputArea .battle-binary)>button::before {display:none}
+  .battle :is(#tf,#inputArea .battle-binary)>button::after {font-size:17px;right:9px}
+  body #game.battle .arena-card {padding:12px}
+  .battle :is(#wbSelected,#textReorderAnswer,.ronpyo-ordered-answer) {padding:8px}
+}
+#ronpyoBattle:has(#ronpyoQuestion.hidden) {display:none}
+body #ronpyoBattle.battle #ronpyoQuestion {margin:0;padding:12px}
+body #ronpyoBattle.battle #ronpyoPrompt {font-size:clamp(18px,2vw,27px);line-height:1.42;padding:0;background:none!important;border:none!important;box-shadow:none!important;margin:0}
+#ronpyoBattle.battle #ronpyoDirections {margin:0}
+#vocabPractice:has(.battle)>.controls label:not(.hidden) {display:flex;align-items:center;gap:5px;font-size:12px}
+#vocabPractice:has(.battle)>.controls select:not(.hidden) {width:auto;max-width:50vw;padding:4px;font-size:13px}
+#favoriteReview.battle #reviewProgress {display:inline-block;margin:0 0 0 12px;color:var(--ice);font-weight:800}
+#favoriteReview.battle .battle-count {display:none}

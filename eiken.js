@@ -75,18 +75,22 @@
    const text=document.createElement('span');text.className='choice-word';text.textContent=choice;button.append(number,text);
    button.onclick=()=>answer(i+1);$('choices').append(button);
   });
+  window.YoshiBattle?.open('quizScreen',{n:index+1,size:session.questions.length,
+   mode:'英検対策  4択',context:'英検 / '+$('quizGrade').textContent,...(!index?{xp:session.uid?0:'ゲスト'}:{})});
   $('sentence').focus();
  }
  function answer(number){
   if(!session||session.answers.length!==index)return;
   const q=session.questions[index],ok=number===q.answer;session.answers.push(number);
+  window.YoshiBattle?.judge('quizScreen',ok,session.uid
+   ?core.score({...session,questions:session.questions.slice(0,index+1)}).xp:'ゲスト');
   const meanings=core.meanings(q);
   [...$('choices').children].forEach((button,i)=>{
    button.disabled=true;if(i+1===q.answer)button.classList.add('correct');else if(i+1===number)button.classList.add('wrong');
    const meaning=document.createElement('span');meaning.className='choice-meaning';meaning.textContent='（'+meanings[i]+'）';button.append(meaning);
   });
   $('judgment').textContent=ok?'✓ 正解！':'✕ 不正解';
-  $('correctAnswer').textContent='正解：'+q.answer+'. '+q.choices[q.answer-1];
+  $('correctAnswer').textContent='正解：'+String.fromCharCode(64+q.answer)+'. '+q.choices[q.answer-1];
   $('translation').textContent='和訳：'+q.translation;$('explanation').textContent='解説：'+q.explanation;
   $('feedback').hidden=false;$('next').hidden=false;$('next').textContent=index===session.questions.length-1?'結果を見る →':'次の問題へ →';
  }
@@ -140,12 +144,12 @@
   session.questions.forEach((q,i)=>{
    const ok=q.answer===session.answers[i],card=document.createElement('article');card.className='review-item';
    const heading=document.createElement('h3');heading.textContent=(ok?'✓ ':'✕ ')+(i+1)+'. '+q.sentence;
-   const meanings=core.meanings(q),choices=document.createElement('ol');q.choices.forEach((choice,j)=>{
+   const meanings=core.meanings(q),choices=document.createElement('ol');choices.type='A';q.choices.forEach((choice,j)=>{
     const li=document.createElement('li');li.textContent=choice;
     const meaning=document.createElement('span');meaning.className='choice-meaning';meaning.textContent='（'+meanings[j]+'）';li.append(meaning);choices.append(li);
    });
-   const response=document.createElement('p');response.className='response-label';response.textContent='あなたの回答：'+session.answers[i]+'. '+q.choices[session.answers[i]-1];
-   const correct=document.createElement('p');correct.className='answer-label';correct.textContent='正解：'+q.answer+'. '+q.choices[q.answer-1];
+   const response=document.createElement('p');response.className='response-label';response.textContent='あなたの回答：'+String.fromCharCode(64+session.answers[i])+'. '+q.choices[session.answers[i]-1];
+   const correct=document.createElement('p');correct.className='answer-label';correct.textContent='正解：'+String.fromCharCode(64+q.answer)+'. '+q.choices[q.answer-1];
    const translation=document.createElement('p');translation.textContent='和訳：'+q.translation;
    const explanation=document.createElement('p');explanation.textContent='解説：'+q.explanation;
    card.append(heading,choices,response,correct,translation,explanation);$('review').append(card);
