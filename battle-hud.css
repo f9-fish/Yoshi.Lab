@@ -150,7 +150,7 @@ body #soloBattle.battle #question .cloze-typing-wrap .cloze-inline-input {max-wi
 .battle[data-verdict="incorrect"] {--outcome:var(--loss)}
 .battle:is([data-verdict="correct"],[data-verdict="incorrect"]) {
   & :is(.card,#sentence,#word,#wbPrompt,#textReorderTranslation,#ronpyoPrompt,#reviewPrompt,#question.question) {border-color:var(--outcome)!important}
-  & :is(#judgment,#wbJudgment,#reviewJudgment,#textReorderFeedback,#ronpyoFeedback,#feedbackTitle,#vocabFeedback,#feedback.sub) {color:var(--outcome)!important;font-weight:800;font-size:20px}
+  & :is(#judgment,#wbJudgment,#reviewJudgment,#textReorderFeedback,#ronpyoFeedback,#vocabFeedback,#feedback.sub) {color:var(--outcome)!important;font-weight:800;font-size:20px}
 }
 @keyframes battle-pulse {from{box-shadow:inset 0 0 0 1px var(--outcome),0 0 18px -5px var(--outcome)}}
 @media(prefers-reduced-motion:no-preference) {
