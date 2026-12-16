@@ -59,7 +59,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9
 </section>
 <fieldset id="ronpyoSettings" class="fieldset" hidden><legend>論表の教材作成</legend>
 <label id="grammarTopicField">文法項目 <input id="grammarTopic" maxlength="200" placeholder="例：分詞の形容詞的用法"></label>
-<label>作成方法 <select id="ronpyoAction"><option value="generate">参考問題から類題を生成</option><option value="register">既存問題の解答・解説を補完</option></select></label>
+<label>作成方法 <select id="ronpyoAction"><option value="generate">参考問題から類題を生成</option><option value="register">既存問題の解答・解説を補完</option><option id="originalOption" value="original" disabled>貼り付けた問題をそのまま登録</option></select></label>
 <label id="registrationField" hidden>登録する問題の形式 <select id="registrationType"></select></label>
 <p id="ronpyoHelp" class="help">参考問題を下の入力欄に貼り付けてください。</p></fieldset>
 <label id="autoCountField" hidden>生成する問題数
@@ -70,7 +70,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9
 </details>
 <div id="defaultCountPlacement"><fieldset id="countSettings" class="fieldset"><legend>AIで生成する問題数</legend><p class="help">初期値は各2問です。不要な分類は0にできます。</p><div id="categoryCounts" class="grid"></div>
 <p id="countTotal" role="status"></p><button id="resetCounts" type="button">各2問に戻す</button></fieldset></div>
-<div class="actions"><button type="button" id="fetchMaster">指定したLesson・Partの英文を取得</button></div>
+<div id="masterTools"><div class="actions"><button type="button" id="fetchMaster">指定したLesson・Partの英文を取得</button></div>
 <p class="help">科目・Lesson・Partで本文マスターを検索します。英文を直接貼り付けても進めます。</p>
 <details class="advanced"><summary>接続の確認</summary><button type="button" id="checkMaster">テストシートの接続を確認</button><p id="masterCheckStatus" role="status"></p></details>
 <section id="masterPreview" class="hidden" aria-labelledby="masterHeading">
@@ -78,7 +78,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9
  <p id="masterDetails" class="muted"></p>
  <p id="masterText" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
  <button type="button" id="applyMaster">確認した英文を入力欄に反映</button>
-</section>
+</section></div>
 <p><label><span id="sourceLabel">英文（個人情報を含めない）</span><textarea id="source" placeholder="本文を貼り付ける"></textarea></label></p>
 <div class="section-actions">
  <div class="actions"><button class="primary" id="generate">指定した問題をAIで生成</button><button id="beginManual" type="button">AIを使わず問題を作る</button></div>
@@ -119,6 +119,10 @@ const types=[['vocabulary','単語'],['idiom','熟語'],['cloze','文法・穴�
 const ronpyoTypes=['wordForm','cloze','reorder','composition'];
 let ronpyoAvailable=false,ronpyoAutoAvailable=false;
 const isRonpyo=()=>ronpyoAvailable&&$('subject').value==='論表';
+const generateButton=$('generate');
+const generateLabel=generateButton.textContent;
+const usesOriginal=()=>isRonpyo()&&$('ronpyoAction').value==='original';
+const actionLabel=()=>usesOriginal()?'原文のまま登録候補を作る':generateLabel;
 const usesAutoSettings=()=>isRonpyo()&&ronpyoAutoAvailable&&$('ronpyoAction').value==='generate';
 const usesAutoCounts=()=>usesAutoSettings()&&!$('ronpyoManualCounts').checked;
 const productionTypes=types.filter(([type])=>!['trueFalse','wordForm','reorder','composition'].includes(type));
@@ -151,15 +155,17 @@ $('resetCounts').addEventListener('click',()=>{
 function updateFormat(){
  const logic=isRonpyo(),register=logic&&$('ronpyoAction').value==='register';
  $('ronpyoSettings').hidden=!logic;$('registrationField').hidden=!register;
- const autoSettings=usesAutoSettings(),auto=usesAutoCounts();
+ const autoSettings=usesAutoSettings(),auto=usesAutoCounts(),original=usesOriginal();
+ $('masterTools').hidden=original;
+ generateButton.textContent=actionLabel();
  $('ronpyoAdvanced').hidden=!autoSettings;
  $('autoCountField').hidden=!auto;
- $('grammarTopicField').hidden=auto;
+ $('grammarTopicField').hidden=auto||original;
  const countPlacement=autoSettings?$('ronpyoAdvanced'):$('defaultCountPlacement');
  if($('countSettings').parentElement!==countPlacement)countPlacement.append($('countSettings'));
- $('countSettings').hidden=register||auto;
- $('ronpyoHelp').textContent=register?'1行につき1問を貼り付けてください。AIは原文と順番を維持し、解答と解説を補います。':auto?'参考問題を貼り付けると、AIが文法・難易度・出題形式を判断して類題を作ります。':'参考問題を下の入力欄に貼り付けてください。';
- $('sourceLabel').textContent=logic?'参考問題・既存問題（個人情報を含めない）':'英文（個人情報を含めない）';
+ $('countSettings').hidden=register||auto||original;
+ $('ronpyoHelp').textContent=original?'貼り付けた問題を変更せずに、AIが出題形式を判別し、Yoshi.Labで練習できる形式に変換します。':register?'1行につき1問を貼り付けてください。AIは原文と順番を維持し、解答と解説を補います。':auto?'参考問題を貼り付けると、AIが文法・難易度・出題形式を判断して類題を作ります。':'参考問題を下の入力欄に貼り付けてください。';
+ $('sourceLabel').textContent=original?'問題をまとめて貼り付け（解答・訳は「解答：」「訳：」で明示、個人情報を含めない）':logic?'参考問題・既存問題（個人情報を含めない）':'英文（個人情報を含めない）';
  const active=logic?ronpyoTypes:productionTypes.map(([type])=>type);
  $('categoryCounts').replaceChildren(...active.map(type=>countLabels[type]));
  $('manualType').replaceChildren(...types.filter(([type])=>logic||!['wordForm','reorder','composition'].includes(type)).map(([type,title])=>new Option(title,type)));
@@ -460,6 +466,7 @@ async function loadHistory(next) {
     passage.append(heading,text);details.append(passage);
    }
    const groups=new Map();
+   const bySource=batch.items.some(item=>item.sourceOrder);
    for(const [type,title] of types){
     const count=batch.items.filter(item=>item.type===type).length;
     if(!count)continue;
@@ -468,6 +475,7 @@ async function loadHistory(next) {
     heading.textContent=title+'（'+count+'問）';
     category.append(heading);
     const selector=bulk?.group(type,title);
+    if(bySource){if(selector)details.append(selector);continue;}
     if(selector)category.append(selector);
     category.dataset.panel=batch.batchId+':category:'+type;
     category.open=openPanels.has(category.dataset.panel)||(groups.size===0&&count<=5);
@@ -481,7 +489,7 @@ async function loadHistory(next) {
     problem.open=openPanels.has(problem.dataset.panel);
     let drawAdoption=()=>{};
     const drawLabel=()=>{
-     label.textContent=(types.find(([type])=>type===item.type)?.[1]||item.type)+' / '+itemState(item)+' / '+item.question;
+     label.textContent=(item.sourceOrder?'問'+item.sourceOrder+'　':'')+(types.find(([type])=>type===item.type)?.[1]||item.type)+' / '+itemState(item)+' / '+item.question;
      drawAdoption();
     };
     drawLabel();
@@ -668,6 +676,7 @@ async function refreshQuota(){
    showQuota(data.quota);
    const available=data.ronpyoFormat===3;
    const autoAvailable=available&&data.ronpyoAuto===true;
+   $('originalOption').disabled=!available||data.ronpyoOriginal!==true;
    if(available!==ronpyoAvailable||autoAvailable!==ronpyoAutoAvailable){
     ronpyoAvailable=available;ronpyoAutoAvailable=autoAvailable;updateFormat();
    }
@@ -680,8 +689,7 @@ window.addEventListener('focus',()=>{
  if(!$('editor').classList.contains('hidden')&&!busy)void refreshQuota();
 });
 
-const generateButton=$('generate');
-const generateLabel=generateButton.textContent;
+
 function generationFailure(error){
  if(error.status===504||error.transport==='timeout'||
     (error.status===502&&error.message==='AI生成サービスが応答しませんでした（HTTP 504）'))
@@ -905,24 +913,36 @@ function render(){if(!draft)return;
  $('reviewNext').textContent=draft.manual?'入力後に共有下書きとして保存すると、履歴から確認・承認できます。':'内容を確認し、STEP 3で公開先と件数を照合します。';
  $('publish').textContent=sharedReview?'採用した問題を一括承認し公開へ進む':'採用した教材を一括公開';
  $('manualControls').hidden=!draft.manual||Boolean(sharedBatchId);
-$('review').classList.remove('hidden');$('publishPanel').classList.toggle('hidden',Boolean(draft.manual||(sharedBatchId&&!sharedReview)));$('questions').replaceChildren();for(const [type,title] of types){if(!draft.questions[type]?.length)continue;const section=document.createElement('section');section.className='category';const h=document.createElement('h3');h.textContent=title+' ('+(draft.questions[type]||[]).length+'問)';section.append(h);for(const [index,item] of (draft.questions[type]||[]).entries()){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(index+1);top.append(num,l);card.append(top);field(card,'問題文',item.question,v=>item.question=v);if(item.shortAnswer!==undefined)field(card,'簡単 ver.',item.shortAnswer,v=>item.shortAnswer=v);field(card,item.shortAnswer!==undefined?'難しい ver.':'正解・模範解答',item.answer,v=>item.answer=v);field(card,'日本語訳・補足',item.translation,v=>item.translation=v);section.append(card)}$('questions').append(section)}}
-function normalize(data,input){if(!data||typeof data!=='object'||!data.questions||typeof data.questions!=='object')throw Error('AIが想定外の形式を返しました');const questions={};for(const [type] of types){if(['idiom','wordForm','reorder','composition'].includes(type)&&data.questions[type]===undefined){questions[type]=[];continue;}if(!Array.isArray(data.questions[type]))throw Error('問題種別 '+type+' の形式が不正です');questions[type]=data.questions[type].map(item=>({question:clean(item.question),answer:clean(item.answer),translation:clean(item.translation),...(type==='discussion'&&item.shortAnswer!==undefined?{shortAnswer:clean(item.shortAnswer)}:{}),accepted:item.accepted!==false}))}return {...input,questions}}
-function selected(){if(!draft)throw Error('先に教材を生成してください');const input=validInput();if(input.subject!==draft.subject||input.lesson!==draft.lesson||input.part!==draft.part||input.source!==draft.source)throw Error('本文や教材番号を変更した場合はAI生成をやり直してください');const picked={};let total=0;for(const [type] of types){picked[type]=draft.questions[type].filter(item=>item.accepted).map(({question,answer,translation,shortAnswer})=>({question:clean(question),answer:clean(answer),translation:clean(translation),...(shortAnswer===undefined?{}:{shortAnswer:clean(shortAnswer)})}));for(const q of picked[type]){if(!q.question||!q.answer||!q.translation||q.shortAnswer==='')throw Error('採用した問題に未入力項目があります：'+type);if(q.question.length>3000||q.answer.length>3000||q.translation.length>3000)throw Error('問題の文字数が長すぎます')}total+=picked[type].length}if(!total)throw Error('採用する問題がありません');return {...input,questions:picked}}
-generateButton.addEventListener('click',async()=>{if(busy||pendingShared)return;setBusy(true);generateButton.textContent=generateLabel;const serial=authSerial;clearTimeout(quotaTimer);quotaSerial++;try{const input=validInput(),sourceSnapshot=$('source').value;
-const auto=usesAutoCounts();
-if(!auto&&!countStatus())throw Error('各分類は0〜20の整数で、いずれかを1問以上指定してください');
+$('review').classList.remove('hidden');$('publishPanel').classList.toggle('hidden',Boolean(draft.manual||(sharedBatchId&&!sharedReview)));$('questions').replaceChildren();const categories=types.map(([type,title])=>[type,title,[...draft.questions[type].entries()]]);
+const sections=draft.originalCount?categories.flatMap(([type,title,entries])=>
+ entries.map(entry=>[type,title,[entry]])).sort((a,b)=>a[2][0][1].sourceOrder-b[2][0][1].sourceOrder):categories;
+for(const [type,title,entries] of sections){if(!entries.length)continue;const section=document.createElement('section');section.className='category';const h=document.createElement('h3');h.textContent=draft.originalCount?title:title+' ('+entries.length+'問)';section.append(h);for(const [index,item] of entries){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(item.sourceOrder??index+1);top.append(num,l);card.append(top);
+const warning=draft.warnings?.find(w=>w.order===item.sourceOrder);
+if(warning){const note=document.createElement('p');note.className='status error';note.textContent='原文を確認してください。'+warning.message;card.append(note);}
+field(card,'問題文',item.question,v=>item.question=v);if(item.shortAnswer!==undefined)field(card,'簡単 ver.',item.shortAnswer,v=>item.shortAnswer=v);field(card,item.shortAnswer!==undefined?'難しい ver.':'正解・模範解答',item.answer,v=>item.answer=v);field(card,'日本語訳・補足',item.translation,v=>item.translation=v);section.append(card)}$('questions').append(section)}}
+function normalize(data,input){if(!data||typeof data!=='object'||!data.questions||typeof data.questions!=='object')throw Error('AIが想定外の形式を返しました');const questions={};for(const [type] of types){if(['idiom','wordForm','reorder','composition'].includes(type)&&data.questions[type]===undefined){questions[type]=[];continue;}if(!Array.isArray(data.questions[type]))throw Error('問題種別 '+type+' の形式が不正です');questions[type]=data.questions[type].map(item=>({question:clean(item.question),answer:clean(item.answer),translation:clean(item.translation),...(item.sourceOrder?{sourceOrder:item.sourceOrder}:{}),...(type==='discussion'&&item.shortAnswer!==undefined?{shortAnswer:clean(item.shortAnswer)}:{}),accepted:item.accepted!==false}))}return {...input,questions,...(data.originalCount?{originalCount:data.originalCount,warnings:data.warnings}:{} )}}
+function selected(){if(!draft)throw Error('先に教材を生成してください');const input=validInput();if(input.subject!==draft.subject||input.lesson!==draft.lesson||input.part!==draft.part||input.source!==draft.source)throw Error('本文や教材番号を変更した場合はAI生成をやり直してください');const picked={};let total=0;for(const [type] of types){picked[type]=draft.questions[type].filter(item=>item.accepted).map(({question,answer,translation,shortAnswer,sourceOrder})=>({...(sourceOrder?{sourceOrder}:{}),question:clean(question),answer:clean(answer),translation:clean(translation),...(shortAnswer===undefined?{}:{shortAnswer:clean(shortAnswer)})}));for(const q of picked[type]){if(!q.question||!q.answer||!q.translation||q.shortAnswer==='')throw Error('採用した問題に未入力項目があります：'+type);if(q.question.length>3000||q.answer.length>3000||q.translation.length>3000)throw Error('問題の文字数が長すぎます')}total+=picked[type].length}if(!total)throw Error('採用する問題がありません');return {...input,questions:picked}}
+generateButton.addEventListener('click',async()=>{if(busy||pendingShared)return;setBusy(true);generateButton.textContent=actionLabel();const serial=authSerial;clearTimeout(quotaTimer);quotaSerial++;try{const input=validInput(),sourceSnapshot=$('source').value;
+const auto=usesAutoCounts(),original=usesOriginal();
+if(original&&$('originalOption').disabled)throw Error('原文登録に対応したAPIを確認してください');
+if(!original&&!auto&&!countStatus())throw Error('各分類は0〜20の整数で、いずれかを1問以上指定してください');
 const autoCount=Number($('autoCount').value);
-const requested=auto?null:counts();
-const format=isRonpyo()?{practiceFormat:3,grammarTopic:auto?'':$('grammarTopic').value,...($('ronpyoAction').value==='register'?{registrationType:$('registrationType').value}:{})}:{practiceFormat:2};
-if(isRonpyo()&&!auto&&!clean(format.grammarTopic))throw Error('文法項目を入力してください');
-msg('AI教材を生成しています…');const data=await api('generate',{...input,...format,...(auto?{autoCount}:{counts:requested})});if(serial!==authSerial)return;showQuota(data.quota);
+const requested=original||auto?null:counts();
+const format=original?{practiceFormat:3,original:true}:isRonpyo()?{practiceFormat:3,grammarTopic:auto?'':$('grammarTopic').value,...($('ronpyoAction').value==='register'?{registrationType:$('registrationType').value}:{})}:{practiceFormat:2};
+if(isRonpyo()&&!original&&!auto&&!clean(format.grammarTopic))throw Error('文法項目を入力してください');
+msg(original?'原文の構成を確認しています…':'AI教材を生成しています…');const data=await api('generate',{...input,...format,...(original?{}:auto?{autoCount}:{counts:requested})});if(serial!==authSerial)return;showQuota(data.quota);
 const expected=auto?data.plan:requested;
 if(auto&&(!expected||Object.keys(expected).length!==ronpyoTypes.length||
  !ronpyoTypes.every(type=>Number.isInteger(expected[type])&&expected[type]>=0&&expected[type]<=20)||
  !Object.values(expected).some(n=>n>0)||
  (autoCount?Object.values(expected).reduce((a,b)=>a+b,0)!==autoCount:Object.values(expected).reduce((a,b)=>a+b,0)>20)))
  throw Error('出題構成を確認できませんでした。下書きは保存していません。');
-if(!Object.entries(expected).every(([type,n])=>(data.questions?.[type]?.length||0)===n)||
+if(original){
+ const orders=Object.values(data.questions||{}).flat().map(q=>q.sourceOrder).sort((a,b)=>a-b);
+ if(!orders.length||orders.length!==data.originalCount||orders.some((n,i)=>n!==i+1)||
+    Object.entries(data.questions).some(([type,rows])=>rows.length&&!ronpyoTypes.includes(type)))
+  throw Error('原文の問題数と順序を確認できませんでした。下書きは保存していません。');
+}else if(!Object.entries(expected).every(([type,n])=>(data.questions?.[type]?.length||0)===n)||
  (auto?Object.entries(data.questions||{}).some(([type,rows])=>!ronpyoTypes.includes(type)&&rows?.length):data.questions?.trueFalse?.length))
  throw Error('指定した問題数を確認できませんでした。下書きは保存していません。');
 sharedBatchId='';sharedReview=null;$('openSharedBatch').hidden=true;draft=normalize(data,input);render();
@@ -933,7 +953,7 @@ if(data.sharedDraft===true){
  $('reviewNext').textContent='共有下書きを保存しています。保存が完了すると承認へ進めます。';
  void saveShared();
 }
-msg('生成完了。内容を確認して採用する問題を選んでください');
+msg(original?data.originalCount+'問を原文の順で取り込みました。原文の誤りや解答・訳を確認し、採用する問題を選んでください。':'生成完了。内容を確認して採用する問題を選んでください');
 }catch(error){
  if(serial!==authSerial)return;
  if(error.quota)showQuota(error.quota);else void refreshQuota();
@@ -1011,5 +1031,5 @@ $('publish').addEventListener('click',async()=>{
   if(review&&!sharedReview&&serial===authSerial)$('publish').disabled=true;
  }
 });
-window.YoshiAccount.subscribe(async()=>{const serial=++authSerial;resetSheetReflection();$('workflow').classList.add('hidden');setStep(1);generateButton.textContent=generateLabel;msg('');clearTimeout(quotaTimer);$('generationQuota').textContent='';$('questionMasterConnection').textContent='';$('checkQuestionMaster').disabled=false;$('history').classList.add('hidden');$('historyResults').replaceChildren();$('historyStatus').textContent='';$('historyNext').classList.add('hidden');pendingShared=null;sharedSaving=false;sharedBatchId='';sharedReview=null;selectedSharedBatch='';$('openSharedBatch').hidden=true;$('sharedStatus').textContent='';$('retryShared').classList.add('hidden');clearMaster();$('masterCheckStatus').textContent='';$('checkMaster').disabled=false;draft=null;$('review').classList.add('hidden');$('publishPanel').classList.add('hidden');$('questions').replaceChildren();$('source').value='';const a=window.YoshiAccount;if(!a)return;try{if(!a.user){$('authStatus').textContent='教員ダッシュボードでGoogleログインしてください';$('editor').classList.add('hidden');return}const allowed=await a.isTeacher();if(serial!==authSerial)return;$('authStatus').textContent=allowed?'教員権限を確認しました':'教員権限がありません';$('editor').classList.toggle('hidden',!allowed);$('history').classList.toggle('hidden',!allowed);if(allowed){$('workflow').classList.remove('hidden');void refreshQuota();}}catch(e){$('authStatus').textContent='教員権限を確認できません: '+e.message;$('editor').classList.add('hidden')}});
+window.YoshiAccount.subscribe(async()=>{const serial=++authSerial;resetSheetReflection();$('workflow').classList.add('hidden');setStep(1);generateButton.textContent=actionLabel();msg('');clearTimeout(quotaTimer);$('generationQuota').textContent='';$('questionMasterConnection').textContent='';$('checkQuestionMaster').disabled=false;$('history').classList.add('hidden');$('historyResults').replaceChildren();$('historyStatus').textContent='';$('historyNext').classList.add('hidden');pendingShared=null;sharedSaving=false;sharedBatchId='';sharedReview=null;selectedSharedBatch='';$('openSharedBatch').hidden=true;$('sharedStatus').textContent='';$('retryShared').classList.add('hidden');clearMaster();$('masterCheckStatus').textContent='';$('checkMaster').disabled=false;draft=null;$('review').classList.add('hidden');$('publishPanel').classList.add('hidden');$('questions').replaceChildren();$('source').value='';const a=window.YoshiAccount;if(!a)return;try{if(!a.user){$('authStatus').textContent='教員ダッシュボードでGoogleログインしてください';$('editor').classList.add('hidden');return}const allowed=await a.isTeacher();if(serial!==authSerial)return;$('authStatus').textContent=allowed?'教員権限を確認しました':'教員権限がありません';$('editor').classList.toggle('hidden',!allowed);$('history').classList.toggle('hidden',!allowed);if(allowed){$('workflow').classList.remove('hidden');void refreshQuota();}}catch(e){$('authStatus').textContent='教員権限を確認できません: '+e.message;$('editor').classList.add('hidden')}});
 </script></body></html>

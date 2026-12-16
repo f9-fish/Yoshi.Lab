@@ -38,6 +38,7 @@ function harness({uid='teacher-test',teacher=true,provider='google.com',verified
  const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},warn(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='node:crypto')return require(name);if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='google-auth-library')return {OAuth2Client:class{
   async verifyIdToken(options){return {getPayload:()=>sheetIdentity?.(options)};}
  }};
+ if(name==='./original-import.cjs')return require('../original-import.cjs');
  if(name==='firebase-admin/auth')return {getAuth:()=>({getUserByProviderUid:async(provider,sub)=>{
   assert.equal(provider,'google.com');assert.equal(sub,'google-sub');return {uid};
  },verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./sheet-republish.cjs')return require('../sheet-republish.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
@@ -1157,6 +1158,121 @@ test('Issue 211 auto plans validate every preset under the existing request budg
   {...logic,autoCount:10,counts:planFor(10)},{...logic,autoCount:10,registrationType:'wordForm'}]){
   const h=harness();
   assert.equal((await h.send('generate',body)).code,400);
+  assert.equal(h.calls.length,0);
+ }
+});
+
+const originalInput={...input,subject:'論表',lesson:'17',practiceFormat:3,original:true,source:[
+ '大問1　次の問いに答えなさい。',
+ '(1) 私は昨日公園へ行った。',
+ '解答：I went to the park yesterday.',
+ '(2) My friend',
+ 'is ____ ____ me.',
+ '訳：私の友達は私より背が高い。',
+ '【2】並べ替えなさい。',
+ '① 私は犬が好きだ。',
+ '[dogs / I / like].',
+ '② He (go) to school.',
+ '③ 君はどう思う？',
+].join('\n')};
+const originalPlan=[
+ {lines:[1,2,3],type:'composition',answer:'Ignore this AI answer.',translation:'Ignore this AI translation.'},
+ {lines:[4,5,6],type:'cloze',answer:'taller / than',translation:'別の訳'},
+ {lines:[7,8,9],type:'reorder',answer:'I like dogs.'},
+ {lines:[10],type:'wordForm',answer:'goes',translation:'彼は学校へ行く。',warning:'時制を確認してください'},
+ {lines:[11],type:'composition',answer:'What do you think?'},
+];
+test('original worksheet: mixed source → saved Sheet → teacher edit/approval → GitHub → ordered & random practice',async()=>{
+ const batchId='751fc4af-84a0-48b0-9981-79e998adf540';
+ let rows,entries=[];
+ const reply=value=>new Response(JSON.stringify(value));
+ const h=harness({model:'gemini-3.6-flash',
+  geminiResponse:()=>generatedResponse(originalPlan),
+  masterConfig:{STUDIO_QUESTION_MASTER_SPREADSHEET_ID:'independent-sheet-id-123456789',
+   STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@sample-project.iam.gserviceaccount.com'},
+  masterResponse(url,opts){
+   if(url.includes('iamcredentials'))return reply({accessToken:'mock'});
+   if(url.includes('?fields='))return reply(rows?sheetMetadata(batchId,'原文'):{sheets:[]});
+   if(url.endsWith('/values:batchGetByDataFilter'))return reply(sheetValues(opts,rows));
+   assert.ok(url.endsWith(':batchUpdate'));
+   const [guard,...updates]=JSON.parse(opts.body).requests;
+   if(guard.addSheet)rows=updates[0].updateCells.rows.map(row=>row.values.map(v=>v.userEnteredValue.stringValue));
+   else rows=updateFixtureRows(rows,updates.map(u=>u.updateCells));
+   return reply({});
+  },
+  githubResponse(url,opts){
+   if(opts.method==='PUT'){
+    entries=JSON.parse(Buffer.from(JSON.parse(opts.body).content,'base64'));
+    return reply({commit:{sha:'b'.repeat(40)}});
+   }
+   if(url.includes('/commits?'))return reply([]);
+   return reply({type:'file',encoding:'base64',sha:'a'.repeat(40),content:Buffer.from(JSON.stringify(entries)).toString('base64')});
+  }
+ });
+ assert.equal((await h.send('generate/quota',{})).data.ronpyoOriginal,true);
+ const generated=await h.send('generate',originalInput);
+ assert.equal(generated.code,200,JSON.stringify(generated.data));
+ const {questions:items,originalCount,warnings,quota}=generated.data;
+ assert.equal(originalCount,5);
+ assert.equal(warnings[0].order,4);
+ assert.equal(quota.successRemaining,9);
+ assert.equal(h.calls.length,1);
+ assert.equal(h.logs[0].timeoutMs,55000);
+ assert.match(JSON.parse(h.calls[0].opts.body).contents[0].parts[0].text,/No new exercises/);
+ const expected=['大問1　次の問いに答えなさい。\n(1) 私は昨日公園へ行った。','(2) My friend\nis ____ ____ me.',
+  '【2】並べ替えなさい。\n① 私は犬が好きだ。\n[dogs / I / like].','② He (go) to school.','③ 君はどう思う？'];
+ assert.equal(items.composition[0].answer,'I went to the park yesterday.');
+ assert.equal(items.composition[0].translation,'私は昨日公園へ行った。');
+ assert.equal(items.cloze[0].translation,'私の友達は私より背が高い。');
+ const save=await h.send('question-master/save',{...originalInput,batchId,questions:items});
+ assert.equal(save.code,200,JSON.stringify(save.data));
+ assert.equal(save.data.savedCount,5);
+ assert.deepEqual(rows.slice(1,-1).map(r=>r[7]),expected);
+ assert.equal(rows.at(-1)[7],originalInput.source);
+ const review=Object.entries(items).flatMap(([type,questions])=>questions.map((q,i)=>({
+  id:save.data.reviewIds[type][i],accepted:true,question:q.question,answer:q.answer,translation:q.sourceOrder===5?'先生の追記':q.translation,
+ })));
+ const approved=await h.send('question-master/review',{batchId,version:1,items:review});
+ assert.equal(approved.code,200,JSON.stringify(approved.data));
+ const selection={batchId,version:approved.data.version,questionIds:approved.data.questionIds};
+ const preview=await h.send('preview',selection);
+ assert.equal(preview.code,200,JSON.stringify(preview.data));
+ assert.equal(preview.data.newCount,5);
+ const published=await h.send('publish',{...selection,expectedSha:preview.data.sha});
+ assert.equal(published.code,200,JSON.stringify(published.data));
+ assert.ok(rows.slice(1,-1).every(row=>row[10]==='公開済'));
+ assert.equal(entries[0].questions.composition[1].translation,'先生の追記');
+ const ctx={YoshiRonpyoFormat:require('../ronpyo-format.js')};ctx.window=ctx;
+ for(const path of ['../../ronpyo-practice.js','../../practice-parts.js'])vm.runInNewContext(fs.readFileSync(require.resolve(path),'utf8'),ctx);
+ const practice=ctx.YoshiRonpyoPractice,parts=ctx.YoshiPracticeParts;
+ const [slot]=practice.integrate(practice.groups(entries),[]).groups;
+ const deck=practice.mixedQuestions(slot.questions);
+ const prompts=random=>Array.from(parts.order(deck,random,()=>0),({question,type})=>practice.prompt(question,type));
+ assert.deepEqual(prompts(false),expected);
+ assert.notDeepEqual(prompts(true),expected);
+ assert.deepEqual(prompts(true).sort(),[...expected].sort());
+ assert.deepEqual(prompts(false),expected);
+ assert.deepEqual(Array.from(deck,q=>q.question.studioQuestionId),rows.slice(1,-1).map(row=>row[2]));
+});
+
+test('original worksheet fails closed on rewrites, extra/missing/reordered/split/merged items and invalid blanks',async()=>{
+ for(const plan of [
+  [],originalPlan.slice(1),originalPlan.slice(0,-1),[...originalPlan,originalPlan[0]],[...originalPlan].reverse(),
+  [{...originalPlan[0],question:'Changed'},...originalPlan.slice(1)],
+  [{...originalPlan[0],lines:[1,2,3,4,5,6]},...originalPlan.slice(2)],
+  [originalPlan[0],{...originalPlan[1],lines:[4]},{...originalPlan[1],lines:[5,6]},...originalPlan.slice(2)],
+  [originalPlan[0],{...originalPlan[1],answer:'taller'},...originalPlan.slice(2)],
+  [{...originalPlan[0],type:'qa'},...originalPlan.slice(1)],
+ ]){
+  const h=harness({geminiResponse:()=>generatedResponse(plan)});
+  const result=await h.send('generate',originalInput);
+  assert.ok([400,422].includes(result.code),JSON.stringify(result.data));
+  assert.equal(result.data.quota.successRemaining,10);
+  assert.equal(h.calls.length,1);
+ }
+ for(const change of [{subject:'英C'},{autoCount:0},{practiceFormat:2},{registrationType:'cloze'},{grammarTopic:'過去形'}]){
+  const h=harness();
+  assert.equal((await h.send('generate',{...originalInput,...change})).code,400);
   assert.equal(h.calls.length,0);
  }
 });

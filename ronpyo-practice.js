@@ -78,7 +78,19 @@
   return {groups:[...slots.values()].filter(g=>Object.values(g.questions).some(rows=>rows.length)),unclassified};
  }
  function mixedQuestions(questions){
-  const decks=Object.keys(labels).map(type=>({type,rows:questions[type]||[]}));
+  // Preserve the existing round-robin for ordinary decks. Registration order
+  // is local to a single import; optional shuffling still happens in startReview.
+  const imports=new Map();
+  const decks=Object.keys(labels).map(type=>{
+   const rows=[];
+   for(const question of questions[type]||[]){
+    if(!question.sourceOrder){rows.push(question);continue;}
+    const batch=question.studioQuestionId?.split(':')[0]||question.sourceBatch||'';
+    if(!imports.has(batch))imports.set(batch,[]);
+    imports.get(batch).push({type,question});
+   }
+   return {type,rows};
+  });
   const seen=new Set(),mixed=[];
   const length=Math.max(...decks.map(deck=>deck.rows.length));
   for(let i=0;i<length;i++){
@@ -90,9 +102,13 @@
     seen.add(key);mixed.push({type,question});
    }
   }
+  for(const items of imports.values()){
+   mixed.push(...items.sort((a,b)=>a.question.sourceOrder-b.question.sourceOrder));
+  }
   return mixed;
  }
  function prompt(q,type){
+  if(q.sourceOrder)return q.question;
   const spaced='（　　　）';
   const displayed=type==='cloze'&&!format.blankCount(q.question)?
    q.question.replace(/\([^()]+\)/g,spaced):q.question.replace(format.blanks,spaced);
@@ -108,7 +124,7 @@
    wordForm:'与えられた語を適切な形に変えて、空欄に入れなさい。',
    cloze:'空欄に入る英語を書きなさい。',
    reorder:'語句を選んで、意味の通る英文に並べ替えなさい。',
-   composition:format.blankCount(q.question)?'日本語の意味に合うように、空欄に英語を書きなさい。':'日本語の意味に合う英文を書きなさい。',
+   composition:format.blankCount(format.practiceText(type,q))?'日本語の意味に合うように、空欄に英語を書きなさい。':'日本語の意味に合う英文を書きなさい。',
   }[type];
  }
  function compositionWordCounts(q,index){
@@ -124,6 +140,7 @@
    text=english;instruction=lines.join('\n');
   }
   element.replaceChildren();
+  if(q.sourceOrder){element.textContent=q.question;return;}
   if(!q.legacyForms?.length){
    const {japanese,english}=splitPrompt(text);
    if(japanese){
@@ -164,7 +181,7 @@
   }
  }
  function model(q,type){
-  return type==='cloze'&&!format.blankCount(q.question)?q.question.replace(/\(([^()]*)\)/g,'$1')+'\n'+q.answer:q.answer;
+  return !q.sourceOrder&&type==='cloze'&&!format.blankCount(q.question)?q.question.replace(/\(([^()]*)\)/g,'$1')+'\n'+q.answer:q.answer;
  }
 function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explicitJudgment=false,isShown,reveal}){
  if(q.legacyForms?.length>1&&promptElement){
@@ -183,9 +200,10 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explici
   select.onchange=render;render();
   return;
  }
- const placeholders=format.blankCount(q.question);
+ const template=format.practiceText(type,q);
+ const placeholders=format.blankCount(template);
  const legacy=type==='cloze'&&!placeholders?[...q.question.matchAll(/\(([^()]+)\)/g)].map(match=>match[1]):[];
- const count=placeholders||legacy.length,group=type==='reorder'?format.reorder(splitPrompt(q.question).english):null;
+ const count=placeholders||legacy.length,group=type==='reorder'?format.reorder(q.sourceOrder?template:splitPrompt(q.question).english):null;
  const selfCheck=type==='composition';
  const normalizeAnswer=value=>{
   const normalized=format.normalize(value);

@@ -33,13 +33,14 @@ function validGeneratedClosedQa(items){
 function sheetAnswer(item){
  return item.shortAnswer?'簡単 ver.：'+item.shortAnswer+'\n難しい ver.：'+item.answer:item.answer;
 }
-function readSheetQuestion(type,question,answer,translation){
+function readSheetQuestion(type,question,answer,translation,id){
  if(type==='discussion'&&typeof answer==='string'&&/^簡単 ver\.[：:]/.test(answer)){
   const pair=/^簡単 ver\.[：:]([^\r\n]*)\r?\n難しい ver\.[：:]([\s\S]+)$/.exec(answer);
   if(!pair)throw bad('解答セルの「簡単 ver.」と「難しい ver.」を確認してください');
   return {question,shortAnswer:pair[1].trim(),answer:pair[2].trim(),translation};
  }
- return {question,answer,translation};
+ const order=/:original:(\d+)$/.exec(id);
+ return {question,answer,translation,...(order?{sourceOrder:Number(order[1])}:{})};
 }
 function trimmed(value){return typeof value==='string'?value.trim():''}
 function checkInput(obj){
@@ -78,7 +79,12 @@ function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTyp
    if(!item||typeof item!=='object'||Array.isArray(item))throw bad(type+'の問'+(i+1)+'が不正です');
    const data={question:trimmed(item.question),answer:trimmed(item.answer),translation:trimmed(item.translation)};
    if(Object.values(data).some(x=>!x||x.length>3000))throw bad(type+'の問'+(i+1)+'の問題・解答・訳を確認してください');
-   if(type==='cloze'&&!ronpyo.blankCount(data.question)&&!(/\([^()]{1,150}\)/.test(data.question)))throw bad('穴埋めには正解を ( ) で囲んだ英文が必要です');
+   if(item.sourceOrder!==undefined){
+    if(subject!=='論表'||!ronpyo.types.includes(type)||!Number.isInteger(item.sourceOrder)||item.sourceOrder<1||item.sourceOrder>100)
+     throw bad('原文の出題順が不正です');
+    data.sourceOrder=item.sourceOrder;
+   }
+   if(type==='cloze'&&!ronpyo.blankCount(ronpyo.practiceText(type,data))&&!(/\([^()]{1,150}\)/.test(data.question)))throw bad('穴埋めには正解を ( ) で囲んだ英文が必要です');
    if(subject==='英C'&&(LOGIC_ONLY.includes(type)||type==='cloze'&&ronpyo.blankCount(data.question)))throw bad('論表専用の問題形式です');
    if(type==='discussion'&&subject!=='論表'&&item.shortAnswer!==undefined){
     const short=trimmed(item.shortAnswer);
