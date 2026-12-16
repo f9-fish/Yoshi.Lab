@@ -716,6 +716,187 @@
     "studioPublication": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:8"
   },
   {
+    "subject": "英C",
+    "id": "8",
+    "name": "PUS",
+    "questions": {
+      "vocabulary": [
+        {
+          "question": "industry",
+          "answer": "産業、業界",
+          "translation": "映画業界などの「業界」や「産業」を意味する名詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:1"
+        },
+        {
+          "question": "modern",
+          "answer": "現代の、近代の",
+          "translation": "「現代の」や「近代的な」を表す形容詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:2"
+        },
+        {
+          "question": "hyper-realistic",
+          "answer": "超実写的、超リアルな",
+          "translation": "本物そっくりで非常にリアルな様子を表す形容詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:3"
+        },
+        {
+          "question": "sculpture",
+          "answer": "彫刻",
+          "translation": "立体的な芸術作品である「彫刻」を意味する名詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:4"
+        },
+        {
+          "question": "display",
+          "answer": "展示する",
+          "translation": "作品などを「展示する」「陳列する」という意味の動詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:5"
+        },
+        {
+          "question": "attract",
+          "answer": "ひきつける、魅了する",
+          "translation": "人々を「引きつける」「集める」という意味の動詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:6"
+        },
+        {
+          "question": "mentor",
+          "answer": "助言者、指導者、師匠",
+          "translation": "指導や助言を与える「師」や「メンター」を指す名詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:7"
+        },
+        {
+          "question": "pioneer",
+          "answer": "開拓者、先駆者",
+          "translation": "新しい分野を切り開く「先駆者」を意味する名詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:8"
+        },
+        {
+          "question": "surrealism",
+          "answer": "シュルレアリスム、超現実主義",
+          "translation": "20世紀の芸術運動である「超現実主義」を指す名詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:9"
+        },
+        {
+          "question": "sorrow",
+          "answer": "悲しみ",
+          "translation": "深い「悲しみ」や「哀しみ」を表す名詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:11"
+        },
+        {
+          "question": "express",
+          "answer": "表現する",
+          "translation": "感情や考えを「表現する」「表す」という意味の動詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:12"
+        },
+        {
+          "question": "vividly",
+          "answer": "生々しく、鮮やかに",
+          "translation": "「鮮やかに」「生き生きと」状態を表す副詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:13"
+        },
+        {
+          "question": "success",
+          "answer": "成功",
+          "translation": "目標を達成することや「成功」を意味する名詞です。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:vocabulary:14"
+        }
+      ],
+      "cloze": [],
+      "qa": [
+        {
+          "question": "Did Kazu Hiro move to the field of modern art in 2012?",
+          "answer": "Yes, he did.",
+          "translation": "カズ・ヒロは2012年に現代アートの分野に移行しましたか？",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:qa:1"
+        },
+        {
+          "question": "Did Kazu use his makeup skills to create a sculpture of Abraham Lincoln?",
+          "answer": "Yes, he did.",
+          "translation": "カズはアブラハム・リンカーンの彫刻を作るために自身のメイク技術を使いましたか？",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:qa:2"
+        },
+        {
+          "question": "Was Dick Smith Kazu's mentor?",
+          "answer": "Yes, he was.",
+          "translation": "ディック・スミスはカズの恩師（メンター）でしたか？",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:qa:3"
+        },
+        {
+          "question": "Is Andy Warhol known as a pioneer of modern art?",
+          "answer": "Yes, he is.",
+          "translation": "アンディ・ウォーホルは現代アートの先駆者として知られていますか？",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:qa:4"
+        },
+        {
+          "question": "Did Kazu fail to express the emotions of the famous figures in his artworks?",
+          "answer": "No, he didn't.",
+          "translation": "カズは自身の芸術作品において、著名人の感情を表現するのに失敗しましたか？",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:qa:5"
+        },
+        {
+          "question": "Did Kazu become one of the top modern artists in America?",
+          "answer": "Yes, he did.",
+          "translation": "カズはアメリカでトップクラスの現代アーティストの一人になりましたか？",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:qa:6"
+        }
+      ],
+      "trueFalse": [],
+      "discussion": [
+        {
+          "question": "When did Kazu Hiro move to modern art?",
+          "answer": "He moved to the field of modern art in 2012.",
+          "translation": "カズ・ヒロはいつ現代アートの分野へ移行しましたか。",
+          "shortAnswer": "In 2012.",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:discussion:1"
+        },
+        {
+          "question": "What skill did Kazu use to make the sculpture?",
+          "answer": "He used his makeup skills to create it.",
+          "translation": "カズは彫刻を作るためにどんな技術を使いましたか。",
+          "shortAnswer": "His makeup skills.",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:discussion:2"
+        },
+        {
+          "question": "Whose hyper-realistic sculpture did Kazu Hiro create?",
+          "answer": "He created a hyper-realistic sculpture of Abraham Lincoln.",
+          "translation": "カズ・ヒロは誰の超写実的な彫刻を作りましたか。",
+          "shortAnswer": "Abraham Lincoln's.",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:discussion:3"
+        },
+        {
+          "question": "Who was the mentor of Kazu Hiro?",
+          "answer": "Dick Smith was his mentor.",
+          "translation": "カズ・ヒロの師は誰でしたか。",
+          "shortAnswer": "Dick Smith.",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:discussion:4"
+        },
+        {
+          "question": "Who was a pioneer of modern art?",
+          "answer": "Andy Warhol was a pioneer of modern art.",
+          "translation": "誰が現代アートの先駆者でしたか。",
+          "shortAnswer": "Andy Warhol.",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:discussion:5"
+        },
+        {
+          "question": "What emotions did Kazu express in his artworks?",
+          "answer": "He expressed the joy and sorrow of famous artists.",
+          "translation": "カズは作品の中でどのような感情を表現しましたか。",
+          "shortAnswer": "The joy and sorrow.",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:discussion:6"
+        }
+      ],
+      "idiom": [
+        {
+          "question": "famous figure",
+          "answer": "有名人、著名な人物",
+          "translation": "社会的に広く知られている人物を表すフレーズです。",
+          "studioQuestionId": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:idiom:4"
+        }
+      ]
+    },
+    "publishedAt": "2026-12-16T07:35:00.968Z",
+    "studioPublication": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:2"
+  },
+  {
     "subject": "論表",
     "id": "17",
     "name": "1",
