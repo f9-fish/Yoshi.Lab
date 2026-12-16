@@ -16,7 +16,7 @@ with sync_playwright() as p:
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
     if u.path=='/generate/quota':
-     r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None},**({'ronpyoFormat':3,'ronpyoAuto':True} if logic_fixture else {})})
+     r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None},**({'ronpyoFormat':3,'ronpyoAuto':True,'ronpyoOriginal':True} if logic_fixture else {})})
      return
     calls.append(u.path)
     if u.path.startswith('/question-master/republish/'):
@@ -34,6 +34,14 @@ with sync_playwright() as p:
      return
     if u.path=='/generate':
      payload=r.request.post_data_json
+     if logic_fixture and payload.get('original'):
+      assert payload['subject']=='論表' and payload['practiceFormat']==3
+      assert not set(payload).intersection({'registrationType','autoCount','counts','count','grammarTopic'})
+      complete={kind:[] for kind in ['vocabulary','idiom','cloze','qa','discussion','trueFalse','reorder','composition','wordForm']}
+      complete['composition']=[dict(question='① 私は走る。',answer='I run.',translation='私は走る。',sourceOrder=1)]
+      complete['cloze']=[dict(question='② He\n____ fast.',answer='runs',translation='彼は速く走る。',sourceOrder=2)]
+      r.fulfill(json={'questions':complete,'originalCount':2,'warnings':[{'order':2,'message':'原文の時制を確認'}]})
+      return
      if logic_fixture and 'autoCount' in payload:
       assert payload['practiceFormat']==3 and payload['subject']=='論表'
       assert payload['autoCount']==0 and not payload['grammarTopic'] and 'counts' not in payload
@@ -187,7 +195,7 @@ with sync_playwright() as p:
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.screenshot(path=f'/tmp/studio-production-teacher-{width}.png',full_page=True)
   page.evaluate('window.YoshiAccount.logout()');assert page.locator('#review').is_hidden();assert page.locator('#publishPanel').is_hidden()
   page.evaluate('window.YoshiAccount.teacher=false;window.YoshiAccount.login()');assert page.locator('#editor').is_hidden()
-  page.goto('https://local.test/studio-study.html');page.wait_for_function("document.getElementById('unit').options.length===1")
+  page.goto('https://local.test/studio-study.html');expect(page.locator('#unit option')).to_have_text(['Part 1','✦ 全パート'])
   for kind in questions:
    page.locator('#type').select_option(kind);page.locator('#start').click();page.locator('#practice').wait_for(state='visible')
    if kind=='cloze':assert '(protect)' not in page.locator('#prompt').inner_text()
@@ -197,7 +205,7 @@ with sync_playwright() as p:
     assert '簡単 ver.' in page.locator('#answer').inner_text() and '難しい ver.' in page.locator('#answer').inner_text()
    assert page.locator('#answer').is_visible();page.locator('#next').click();assert page.locator('#practice').is_hidden()
   page.locator('#subject').select_option('論表');assert page.locator('#start').is_disabled();assert page.locator('#unit option').count()==0
-  page.locator('#subject').select_option('英C');page.locator('#start').click();page.locator('#type').select_option('qa');assert page.locator('#practice').is_hidden()
+  page.locator('#subject').select_option('英C');page.locator('#start').click();page.locator('#type').select_option('qa');page.get_by_role('button',name='保存せずに終了する').click();expect(page.locator('#practice')).to_be_hidden()
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth');page.locator('#start').click();page.screenshot(path=f'/tmp/studio-production-study-{width}.png',full_page=True)
   # No student-side API/record writes: only the six mocked teacher requests above.
   assert calls==['/textbook-master','/textbook-master','/generate','/preview','/preview','/publish'];assert not errors,errors
@@ -400,6 +408,26 @@ with sync_playwright() as p:
   logic_page.locator('#questions textarea').first.wait_for(state='visible')
   expect(logic_page.locator('#questions textarea').first).to_have_value(original)
   assert logic_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  logic_page.locator('#ronpyoAction').select_option('original')
+  expect(logic_page.locator('#ronpyoHelp')).to_have_text('貼り付けた問題を変更せずに、AIが出題形式を判別し、Yoshi.Labで練習できる形式に変換します。')
+  for hidden in ['countSettings','grammarTopicField','registrationField','autoCountField','ronpyoAdvanced','masterTools']:
+   expect(logic_page.locator('#'+hidden)).to_be_hidden()
+  logic_page.locator('#source').fill('① 私は走る。\n② He\n____ fast.')
+  logic_page.locator('#generate').click()
+  expect(logic_page.locator('#questions .question strong')).to_have_text(['問1','問2'])
+  expect(logic_page.locator('#questions .error')).to_contain_text('原文の時制を確認')
+  fields=logic_page.locator('#questions textarea')
+  expect(fields.nth(0)).to_have_value('① 私は走る。')
+  expect(fields.nth(3)).to_have_value('② He\n____ fast.')
+  fields.nth(2).fill('先生の補足')
+  logic_page.get_by_text('この端末の下書き',exact=True).click()
+  logic_page.locator('#save').click()
+  fields.nth(2).fill('未保存')
+  logic_page.locator('#restore').click()
+  expect(fields.nth(2)).to_have_value('先生の補足')
+  expect(fields.nth(3)).to_have_value('② He\n____ fast.')
+  assert logic_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert not errors,errors
   logic_context.close()
   reflect_context,reflect_page=teacher_context()
   reflect_page.locator('#lesson').fill('8')

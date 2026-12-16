@@ -330,6 +330,8 @@ async function generate(input,requestStarted){
  const required=types.filter(type=>!expected||expected[type]>0);
  function validate(raw,options={}){
   if(raw&&Object.entries(raw).some(([type,items])=>!TYPES.includes(type)||!Array.isArray(items)))throw fail(502,'問題種別が指定と一致しません');
+  if(!input.originalLines&&Object.values(raw||{}).some(rows=>rows.some(item=>item?.sourceOrder!==undefined)))
+   throw fail(502,'通常生成に原文登録の順序が含まれています');
   const questions=checkQuestions(raw,{generationTypes:required,subject:input.subject,...options});
   if(!validGeneratedClosedQa(questions.qa))
    throw fail(502,'本文Q&A（クローズド）はYes/Noで答えられる疑問文と、YesまたはNoで始まる解答が必要です。再生成してください');
@@ -615,7 +617,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    const id=await quota.reserve();
    let result;
    try{
-    const input=checkInput(req.body);
+    const input=checkInput(req.body?.original===true?{...req.body,count:1}:req.body);
     const counts=generationCounts(req.body);
     const autoCount=req.body.autoCount;
     if(autoCount!==undefined&&(input.practiceFormat!==3||input.subject!=='論表'||counts||

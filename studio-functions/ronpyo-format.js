@@ -12,18 +12,26 @@
   return {before:value.slice(0,match.index),after:value.slice(match.index+match[0].length),chunks};
  };
  const normalize=value=>value.normalize('NFKC').trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ').toLowerCase();
+ const number=/^(?:[（(]\s*[0-9０-９]+\s*[）)]|[①-⑳]|(?:問\s*)?[0-9０-９]+[.．、)）](?![0-9０-９])|問\s*[0-9０-９]+)/;
+ const heading=/^(?:大問|第\s*[0-9０-９一二三四五六七八九十]+\s*問|【[^】]+】|[Ⅰ-Ⅹ]|[IVX]+[.．]\s|次の|以下の|各文を|空欄に|日本語の意味に|.*(?:しなさい|せよ|なさい|してください)[。．]?$)/;
+ const stripNumber=text=>text.replace(number,'').trim();
+ const isInstruction=text=>{
+  const value=stripNumber(text);
+  return heading.test(value)&&(!/[a-z]{2,}/i.test(value.replace(/^[IVX]+\./,''))||/なさい[。．]?$/.test(value));
+ };
  // Derive an input template without rewriting the saved or displayed worksheet.
  function practiceText(type,q){
   if(!q.sourceOrder)return q.question;
+  const body=q.question.split(/\r?\n/).filter(line=>!isInstruction(line)).join('\n');
   if(type==='reorder'){
-   const group=/[（(［\[]([^（(［\[\]］)）]*?[,，/／][^（(［\[\]］)）]*?)[）)］\]]/.exec(q.question);
+   const group=/[（(［\[]([^（(［\[\]］)）]*?[,，/／][^（(［\[\]］)）]*?)[）)］\]]/.exec(body);
    if(!group)return '';
-   const before=q.question.slice(0,group.index).split(/[。！？\n]/).pop()
-    .replace(/^\s*(?:[（(][0-9０-９]+[）)]|[①-⑳]|(?:問\s*)?[0-9０-９]+[.．、)）]|問\s*[0-9０-９]+)\s*/,'');
-   const after=q.question.slice(group.index+group[0].length).split('\n')[0];
+   const prefix=body.slice(0,group.index).split(/[。！？\n]/).pop();
+   const before=prefix.trimStart().replace(number,'').trimStart();
+   const after=body.slice(group.index+group[0].length).split('\n')[0];
    return before+'('+group[1].replace(/[／/]/g,',')+')'+after;
   }
-  const text=q.question.replace(/[_＿]{2,}|\[\s*\]|［\s*］/g,'( )');
+  const text=body.replace(/[_＿]{2,}|\[\s*\]|［\s*］/g,'( )');
   return type==='wordForm'&&!blankCount(text)?text.replace(/[（(]\s*[a-zA-Z'-]+\s*[）)]/g,'( )'):text;
  }
  function validate(type,q){
@@ -39,6 +47,6 @@
   if(type==='reorder'&&!reorder(text))return '並べ替えには (paper, is, recycled, made of) のような語群が必要です';
   return '';
  }
- const api={practiceText,types,blanks,blankCount,answers,reorder,normalize,validate};
+ const api={isInstruction,stripNumber,practiceText,types,blanks,blankCount,answers,reorder,normalize,validate};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.YoshiRonpyoFormat=api;
 })(globalThis);

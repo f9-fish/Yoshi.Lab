@@ -1276,3 +1276,39 @@ test('original worksheet fails closed on rewrites, extra/missing/reordered/split
   assert.equal(h.calls.length,0);
  }
 });
+
+test('original imports keep supplied answers, Japanese pairs and section text, even without a count',async()=>{
+ const source='第1問　日本語を英語にしなさい。\n(1) 彼は泳ぐ。\nHe swims.\n\n(2) 私は歌います。 解答：I sing. 訳：歌う\n\n大問2　( )に語を入れなさい。\n③ I ( ) here.\n私はここに住んでいます。';
+ const {sourceLines,structure}=require('../original-import.cjs');
+ const {questions:q}=structure(sourceLines(source),[
+  {lines:[1,2,3],type:'composition',answer:'Wrong.'},
+  {lines:[4,5,6],type:'composition'},
+  {lines:[7,8,9],type:'cloze',answer:'live'},
+ ]);
+ assert.equal(q.composition[0].question,'第1問　日本語を英語にしなさい。\n(1) 彼は泳ぐ。');
+ assert.equal(q.composition[0].answer,'He swims.');
+ assert.equal(q.composition[1].answer,'I sing.');
+ assert.equal(q.composition[1].translation,'歌う');
+ assert.equal(q.cloze[0].translation,'私はここに住んでいます。');
+ assert.equal(q.cloze[0].question,'大問2　( )に語を入れなさい。\n③ I ( ) here.\n私はここに住んでいます。');
+ assert.doesNotThrow(()=>core.checkQuestions(q,{subject:'論表',allowEmpty:true,requireAllTypes:false}));
+ const h=harness({geminiResponse:()=>generatedResponse(originalPlan)});
+ assert.equal((await h.send('generate',{...originalInput,count:undefined})).code,200);
+});
+
+test('source order is per import, preserves existing decks and cannot duplicate or skip an ordinal in a new Sheet',()=>{
+ const {prepareBatch}=require('../question-master.cjs');
+ const ctx={YoshiRonpyoFormat:require('../ronpyo-format.js')};ctx.window=ctx;
+ vm.runInNewContext(fs.readFileSync(require.resolve('../../ronpyo-practice.js'),'utf8'),ctx);
+ const {mixedQuestions}=ctx.YoshiRonpyoPractice;
+ const originals=['a','b'].map(batch=>[1,2,3].map(n=>({sourceOrder:n,studioQuestionId:batch+':original:'+n,
+  question:batch+n+' ( )',answer:'example',translation:'例'})));
+ const [a,b]=originals,old=questions().cloze[0];
+ const mixed=mixedQuestions({cloze:[old,a[1],b[0],b[2]],composition:[a[0],a[2],b[1]]});
+ assert.deepEqual(Array.from(mixed,({question})=>question),[old,...a,...b]);
+ const seed={...originalInput,batchId:'751fc4af-84a0-48b0-9981-79e998adf540',questions:{...questions(),vocabulary:[],qa:[],discussion:[],trueFalse:[],cloze:[a[1]],composition:[a[0],a[2]]}};
+ assert.equal(prepareBatch(seed,'test','now').rows.length,3);
+ a[2].sourceOrder=2;
+ assert.throws(()=>prepareBatch(seed,'test','now'),/出題順/);
+ assert.throws(()=>core.checkQuestions(seed.questions,{allowEmpty:true,subject:'英C'}));
+});

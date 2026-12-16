@@ -924,13 +924,15 @@ function normalize(data,input){if(!data||typeof data!=='object'||!data.questions
 function selected(){if(!draft)throw Error('先に教材を生成してください');const input=validInput();if(input.subject!==draft.subject||input.lesson!==draft.lesson||input.part!==draft.part||input.source!==draft.source)throw Error('本文や教材番号を変更した場合はAI生成をやり直してください');const picked={};let total=0;for(const [type] of types){picked[type]=draft.questions[type].filter(item=>item.accepted).map(({question,answer,translation,shortAnswer,sourceOrder})=>({...(sourceOrder?{sourceOrder}:{}),question:clean(question),answer:clean(answer),translation:clean(translation),...(shortAnswer===undefined?{}:{shortAnswer:clean(shortAnswer)})}));for(const q of picked[type]){if(!q.question||!q.answer||!q.translation||q.shortAnswer==='')throw Error('採用した問題に未入力項目があります：'+type);if(q.question.length>3000||q.answer.length>3000||q.translation.length>3000)throw Error('問題の文字数が長すぎます')}total+=picked[type].length}if(!total)throw Error('採用する問題がありません');return {...input,questions:picked}}
 generateButton.addEventListener('click',async()=>{if(busy||pendingShared)return;setBusy(true);generateButton.textContent=actionLabel();const serial=authSerial;clearTimeout(quotaTimer);quotaSerial++;try{const input=validInput(),sourceSnapshot=$('source').value;
 const auto=usesAutoCounts(),original=usesOriginal();
-if(original&&$('originalOption').disabled)throw Error('原文登録に対応したAPIを確認してください');
+if(input.subject==='論表'&&$('ronpyoAction').value==='original'&&$('originalOption').disabled)throw Error('原文登録に対応したAPIを確認してください');
 if(!original&&!auto&&!countStatus())throw Error('各分類は0〜20の整数で、いずれかを1問以上指定してください');
 const autoCount=Number($('autoCount').value);
 const requested=original||auto?null:counts();
 const format=original?{practiceFormat:3,original:true}:isRonpyo()?{practiceFormat:3,grammarTopic:auto?'':$('grammarTopic').value,...($('ronpyoAction').value==='register'?{registrationType:$('registrationType').value}:{})}:{practiceFormat:2};
 if(isRonpyo()&&!original&&!auto&&!clean(format.grammarTopic))throw Error('文法項目を入力してください');
-msg(original?'原文の構成を確認しています…':'AI教材を生成しています…');const data=await api('generate',{...input,...format,...(original?{}:auto?{autoCount}:{counts:requested})});if(serial!==authSerial)return;showQuota(data.quota);
+const requestInput={...input};
+if(original)delete requestInput.count;
+msg(original?'原文の構成を確認しています…':'AI教材を生成しています…');const data=await api('generate',{...requestInput,...format,...(original?{}:auto?{autoCount}:{counts:requested})});if(serial!==authSerial)return;showQuota(data.quota);
 const expected=auto?data.plan:requested;
 if(auto&&(!expected||Object.keys(expected).length!==ronpyoTypes.length||
  !ronpyoTypes.every(type=>Number.isInteger(expected[type])&&expected[type]>=0&&expected[type]<=20)||

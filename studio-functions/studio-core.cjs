@@ -66,7 +66,7 @@ function generationCounts(input){
  return Object.fromEntries(types.map(type=>[type,counts[type]]));
 }
 function bad(message){const e=new Error(message);e.status=400;return e}
-function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTypes=null,maxPerType=25,maxTotal=100,subject}={}){
+function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTypes=null,maxPerType,maxTotal=100,subject}={}){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw bad('問題一覧が不正です');
  const result={},seen=new Set();
  for(const type of TYPES){
@@ -74,7 +74,8 @@ function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTyp
    if(requireAllTypes&&(generationTypes||LEGACY_TYPES).includes(type))throw bad(type+'の問題配列がありません');
    result[type]=[];continue;
   }
-  if(raw[type].length>maxPerType)throw bad(type+'の問題数が多すぎます');
+  const original=subject==='論表'&&ronpyo.types.includes(type)&&raw[type].every(item=>item?.sourceOrder);
+  if(raw[type].length>(maxPerType??(original?maxTotal:25)))throw bad(type+'の問題数が多すぎます');
   result[type]=raw[type].map((item,i)=>{
    if(!item||typeof item!=='object'||Array.isArray(item))throw bad(type+'の問'+(i+1)+'が不正です');
    const data={question:trimmed(item.question),answer:trimmed(item.answer),translation:trimmed(item.translation)};
