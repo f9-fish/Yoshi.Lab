@@ -217,4 +217,41 @@ with sync_playwright() as p:
             assert page.evaluate('window.saved[0].x.completedSet') is False
         page.close()
     print('PASS empty/error fallback and actual published Lesson 17 Part 1')
+    # Stored by type, displayed and graded in source order. No fixture on the live site.
+    original={**group,'questions':{
+        'cloze':[{**item('(2) My friend\nis ____ ____ me.','taller / than'),'sourceOrder':2}],
+        'wordForm':[{**item('② He (go) to school.','goes'),'sourceOrder':4}],
+        'composition':[{**item('大問1　次の問いに答えなさい。\n(1) 私は昨日公園へ行った。','I went to the park yesterday.'),'sourceOrder':1}],
+        'reorder':[{**item('【2】並べ替えなさい。\n① 私は犬が好きだ。\n[dogs / I / like].','I like dogs.'),'sourceOrder':3}],
+    }}
+    for width in (390,1366):
+        page=browser.new_page(viewport={'width':width,'height':900})
+        page.route('**/*',route)
+        page.route('**/studio-content.json*',lambda r:r.fulfill(json=[original]))
+        page.goto('https://local.test/index.html?view=subjects')
+        page.evaluate("document.getElementById('welcomeCover')?.remove()")
+        page.locator('#subjects [data-subject="論表"]').click()
+        page.locator('#pickTextReview').click()
+        page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
+        page.locator('#ronpyoOrdered').click()
+        for index,kind in enumerate(['composition','cloze','reorder','wordForm'],1):
+            q=original['questions'][kind][0]
+            assert page.locator('#ronpyoPrompt').text_content()==q['question']
+            expect(page.locator('#ronpyoProgress')).to_contain_text(f'{index} / 4')
+            if kind=='composition':
+                page.get_by_label('自分の英文').fill(q['answer'])
+            elif kind=='reorder':
+                for chunk in ['I','like','dogs']:
+                    page.locator('#ronpyoInput').get_by_role('button',name=chunk,exact=True).click()
+                expect(page.locator('.ronpyo-ordered-answer')).to_have_text('I like dogs.')
+            else:
+                for i,value in enumerate(q['answer'].split(' / '),1):
+                    page.get_by_label(f'空欄 {i}').fill(value)
+            page.locator('#ronpyoSubmit button').click()
+            expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
+            page.locator('#ronpyoNext').click()
+        page.wait_for_function('window.saved.length===1')
+        assert page.evaluate('window.saved[0].x.right')==4
+        page.close()
+        print('PASS original worksheet',width)
     browser.close()

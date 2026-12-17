@@ -4,7 +4,7 @@
 <header><strong>Yoshi.Lab / AI MATERIALS</strong><a href="./index.html">← ホーム</a></header><h1>📘 AI教材トレーニング</h1><p class="muted">先生が公開した問題で学習しよう。ここでの解答は練習用で、XPやランキングには加算されません。</p>
 <section class="panel"><div class="grid"><label>科目<select id="subject"><option value="英C">英語コミュニケーション</option><option value="論表">論理表現</option></select></label><label>Lesson / Part<select id="unit"></select></label><label id="studioPartOrder" hidden>出題順<select id="partOrder"><option value="ordered">順番通り</option><option value="random">ランダム</option></select></label><label>問題の種類<select id="type"><option value="vocabulary">単語・熟語</option><option value="cloze">文法・穴埋め</option><option value="qa">本文Q&A</option><option value="trueFalse">True / False</option><option value="discussion">本文Q&A（オープン）</option></select></label><div style="display:flex;align-items:end"><button class="primary" id="start" disabled>練習開始</button></div></div><p id="status" class="muted" role="status">教材を読み込んでいます…</p></section>
 <section id="practice" class="panel hidden"><span id="progress" class="badge"></span><div class="card"><p id="prompt" class="question"></p><div id="inputArea"></div><div id="answer" class="answer hidden"></div><p id="feedback" class="feedback" aria-live="polite"></p><div class="actions"><button id="reveal">答え・解説を見る</button><button id="next" class="practice-next primary hidden">次の問題へ</button></div></div></section>
-</main><script src="./studio-functions/ronpyo-format.js"></script><script src="./ronpyo-practice.js?v=optional-final-period"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script type="module" src="./account.js?v=question-favorites-1"></script><script>
+</main><script src="./studio-functions/ronpyo-format.js?v=original-import"></script><script src="./ronpyo-practice.js?v=original-import"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script type="module" src="./account.js?v=question-favorites-1"></script><script>
 'use strict';
 const $=id=>document.getElementById(id);
 const format=window.YoshiRonpyoFormat;
@@ -43,7 +43,7 @@ function reveal(result){
  if(type!=='composition'||result?.correct)window.YoshiBattle?.judge('practice',result?.correct);
  $('answer').replaceChildren();const dual=activeGroup.subject==='英C'&&type==='discussion'&&clean(q.shortAnswer);
  const lines=[...(dual?[['簡単 ver.',q.shortAnswer]]:[]),[dual?'難しい ver.':'答え・例',q.answer],['日本語訳・解説',q.translation]];
- if(type==='cloze'&&!format.blankCount(q.question)){lines.unshift(['完成した英文',q.question.replace(/\(([^()]*)\)/g,'$1')])}
+ if(type==='cloze'&&!format.blankCount(format.practiceText(type,q))){lines.unshift(['完成した英文',q.question.replace(/\(([^()]*)\)/g,'$1')])}
  for(const [name,value] of lines){const p=document.createElement('p'),strong=document.createElement('strong');strong.textContent=name+'：';p.append(strong,document.createTextNode(clean(value)));$('answer').append(p)}
  $('answer').classList.remove('hidden');$('next').classList.remove('hidden');$('reveal').classList.add('hidden');
  if(position===queue.length-1)$('next').textContent='終了';else $('next').textContent='次の問題へ';
@@ -52,9 +52,9 @@ function showItem(){
  shown=false;const q=item(),type=$('type').value;
  window.YoshiFavorites?.show($('prompt'),window.YoshiFavoriteQuestions.studio(activeGroup,type,q));
  $('progress').textContent=(selectionAtStart.all?'Part '+P.part(activeGroup.name)+' · ':'')+(position+1)+' / '+queue.length;
- $('prompt').textContent=type==='cloze'&&!format.blankCount(q.question)?clean(q.question).replace(/\([^()]+\)/g,'（　　）'):q.question;
+ $('prompt').textContent=type==='cloze'&&!format.blankCount(format.practiceText(type,q))?clean(q.question).replace(/\([^()]+\)/g,'（　　）'):q.question;
  $('inputArea').replaceChildren();$('answer').classList.add('hidden');$('feedback').textContent='';$('reveal').classList.remove('hidden');$('next').classList.add('hidden');
- const logic=activeGroup.subject==='論表'&&(type==='wordForm'||type==='reorder'||type==='composition'||type==='cloze'&&format.blankCount(q.question));
+ const logic=activeGroup.subject==='論表'&&(type==='wordForm'||type==='reorder'||type==='composition'||type==='cloze'&&format.blankCount(format.practiceText(type,q)));
  window.YoshiBattle?.open('practice',{n:position+1,size:queue.length,
   context:activeGroup.subject+' / Lesson '+activeGroup.id+' / Part '+P.part(activeGroup.name),
   mode:$('type').selectedOptions[0].textContent,ungraded:!logic&&type!=='trueFalse'});
