@@ -147,7 +147,11 @@ ORIGINAL_IMPORT = Release(261, ISSUE251.after, 'a050ca3f019d7ca6650a2178ec796f29
                           ('teacher-studio.html','index.html','studio-study.html','ronpyo-practice.js','studio-functions/ronpyo-format.js'),
                           added=('original-import.cjs',), common=ISSUE251.common, model=ISSUE251.model,
                           label='ronpyo-original')
-SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163, ISSUE206, ISSUE211, ISSUE214, ISSUE227, ISSUE235, ISSUE244, ISSUE251, ORIGINAL_IMPORT)
+WORKSHEET_SECTIONS = Release(265, ORIGINAL_IMPORT.after, '941eab721b81c1e01d3f107b38c0d08e65546727',
+                             frozenset({'index.js','original-import.cjs','ronpyo-format.js'}),
+                             ORIGINAL_IMPORT.pages, common=(*ORIGINAL_IMPORT.common,*ORIGINAL_IMPORT.added),
+                             model=ORIGINAL_IMPORT.model, label='worksheet-sections')
+SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163, ISSUE206, ISSUE211, ISSUE214, ISSUE227, ISSUE235, ISSUE244, ISSUE251, ORIGINAL_IMPORT, WORKSHEET_SECTIONS)
 STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136, *SHEET_COMPATIBLE_RELEASES)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
@@ -166,21 +170,21 @@ def verify_addon_tree(main_commit, reviewed):
 
 def verify_staged_main(main_commit, release=ISSUE124):
     latest = runtime_tree(main_commit)
-    previous_release = {ISSUE163:SHEET_PUBLISH_OPTIONS,ISSUE206:ISSUE163,ISSUE211:ISSUE206,ISSUE214:ISSUE211,ISSUE227:ISSUE214,ISSUE235:ISSUE227,ISSUE244:ISSUE235,ISSUE251:ISSUE244,ORIGINAL_IMPORT:ISSUE251}.get(release)
+    previous_release = {ISSUE163:SHEET_PUBLISH_OPTIONS,ISSUE206:ISSUE163,ISSUE211:ISSUE206,ISSUE214:ISSUE211,ISSUE227:ISSUE214,ISSUE235:ISSUE227,ISSUE244:ISSUE235,ISSUE251:ISSUE244,ORIGINAL_IMPORT:ISSUE251,WORKSHEET_SECTIONS:ORIGINAL_IMPORT}.get(release)
     if previous_release:
         verify_staged_main(release.before, previous_release)
         studio.command('git','merge-base','--is-ancestor',release.after,main_commit)
         reviewed = release
         if latest != runtime_tree(release.after):
             # Deploy pinned sources in order even if main already contains a reviewed successor.
-            sequence = (ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT)
+            sequence = (ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS)
             successors = sequence[sequence.index(release)+1:] if release in sequence else ()
             successor = next((item for item in successors if latest == runtime_tree(item.after)),None)
             if successor is None:
                 raise studio.Stop(f'最新mainの実行ファイルがIssue #{release.number}のレビュー対象と一致しません')
             studio.command('git','merge-base','--is-ancestor',successor.after,main_commit)
             reviewed = successor
-        verify_addon_tree(main_commit,reviewed.after if reviewed in (ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT) else SHEET_PUBLISH_OPTIONS.after)
+        verify_addon_tree(main_commit,reviewed.after if reviewed in (ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS) else SHEET_PUBLISH_OPTIONS.after)
         return
     includes_128 = latest == runtime_tree(ISSUE128_MERGE)
     merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release in (ISSUE128, ISSUE134, ISSUE136, *SHEET_ADDON_RELEASES) else STAGED_MERGES
@@ -333,6 +337,7 @@ def main():
     release_arg.add_argument('--issue-214',action='store_true')
     release_arg.add_argument('--issue-227',action='store_true')
     release_arg.add_argument('--issue-235',action='store_true')
+    release_arg.add_argument('--worksheet-sections',action='store_true')
     release_arg.add_argument('--ronpyo-original',action='store_true')
     release_arg.add_argument('--issue-251',action='store_true')
     release_arg.add_argument('--issue-244',action='store_true')
@@ -357,6 +362,7 @@ def main():
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = next((candidate for selected,candidate in (
+        (args.worksheet_sections,WORKSHEET_SECTIONS),
         (args.ronpyo_original,ORIGINAL_IMPORT),(args.issue_251,ISSUE251),(args.issue_244,ISSUE244),(args.issue_235,ISSUE235),(args.issue_227,ISSUE227),(args.issue_214,ISSUE214),(args.issue_211,ISSUE211),(args.issue_206,ISSUE206),(args.issue_163,ISSUE163),(args.sheet_publish_options,SHEET_PUBLISH_OPTIONS),(args.sheet_history_bulk,SHEET_HISTORY_BULK),(args.sheet_history_readonly,SHEET_HISTORY_READONLY),(args.sheet_review,SHEET_REVIEW),(args.sheet_inline,SHEET_INLINE),(args.sheet_drive_owner,SHEET_DRIVE_OWNER),(args.sheet_protection,SHEET_PROTECTION),(args.sheet_owner,SHEET_OWNER),(args.sheet_manual,SHEET_MANUAL),(args.issue_136,ISSUE136),(args.issue_134,ISSUE134),(args.issue_128,ISSUE128),(args.issue_124,ISSUE124),(args.issue_122,ISSUE122),(args.issue_120,ISSUE120),
     ) if selected),RELEASES[args.pr])
     audience_change = args.enable_script_audience is not None or args.disable_script_audience
@@ -431,7 +437,7 @@ def main():
                 expected_environment = projected['function']['environmentVariables']
         elif (changes or args.phase=='rollback') and any(current):
             raise studio.Stop('ソース更新前に手動公開の認証設定を無効にしてください')
-    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163,ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT):
+    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163,ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS):
         current,_ = owner_settings(before,None,None,False)
         audience_enabled = bool(current[0])
     if args.phase == 'rollback':

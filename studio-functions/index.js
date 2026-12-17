@@ -404,6 +404,7 @@ async function generate(input,requestStarted){
   if(!text)throw fail(502,'AIから有効な回答が返りませんでした');
   try{
    const parsed=JSON.parse(text);
+   if(batchInput.originalLines&&Array.isArray(parsed))return parsed;
    return batchInput.autoCount!==undefined&&!completion?parsed:parsed?.questions;
   }catch{throw fail(502,'AIの回答がJSON形式ではありません。再生成してください')}
  }

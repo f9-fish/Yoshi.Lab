@@ -1312,3 +1312,75 @@ test('source order is per import, preserves existing decks and cannot duplicate 
  assert.throws(()=>prepareBatch(seed,'test','now'),/出題順/);
  assert.throws(()=>core.checkQuestions(seed.questions,{allowEmpty:true,subject:'英C'}));
 });
+
+test('four English directions with restarted numbering preserve all 17 source questions through Sheet conversion',async()=>{
+ const {prepareBatch}=require('../question-master.cjs');
+ const format=require('../ronpyo-format.js');
+ const source=[
+  '① Put the words in the correct order.',
+  '1)　(birds, hearing), we sat down.',
+  '2) (home, walking), I saw a dog.',
+  '3) (from, above, seen), the pond looks small.',
+  '4) (the bridge, crossing), we smiled.',
+  '',
+  '② Fill in the blanks.',
+  '1)　私は東京出身です。','I (　　　) (　　　) Tokyo.',
+  '2)　空を見て。','(　) (　) the sky.',
+  '3)　彼は走った。','He (　).',
+  '4)　私たちは帰った。','We (　) (　).',
+  '③ Put the English sentences into Japanese.',
+  '1) We ate pears*.','*pear「ナシ」',
+  '2) It was cold.','3) I am tired.','4) Call me.','5) She reads.',
+  '④ Put the Japanese sentences into English.  Use “doing” or “done.”',
+  '1) 彼は目を閉じたまま座った。　（closeを使って）','He sat (　　　).',
+  '2) 歩きながら彼女は歌った。','(　　　）, she sang.',
+  '3) 走りながら私は笑った。','(　　       　　　), I laughed.',
+  '4) 寒かったので家にいた。','（　　　　　　　　　）',
+ ].join('\n');
+ const items=['Hearing birds, we sat down.','Walking home, I saw a dog.','Seen from above, the pond looks small.',
+  'Crossing the bridge, we smiled.','am / from','Look / at','ran','went / home',
+  '私たちはナシを食べた。','寒かった。','疲れた。','電話して。','彼女は読む。',
+  'with his eyes closed','Walking','Running','Feeling cold, I stayed home.',
+ ].map((answer,i)=>({id:i+1,answer,translation:'解説'}));
+ const h=harness({geminiResponse:()=>generatedResponse(items)});
+ const body={...originalInput,source};
+ const result=await h.send('generate',body);
+ assert.equal(result.code,200,JSON.stringify(result.data));
+ assert.equal(result.data.originalCount,17);
+ assert.equal(h.calls.length,1);
+ const prompt=JSON.parse(h.calls[0].opts.body).contents[0].parts[0].text;
+ const plan=JSON.parse(prompt.split('\n').at(-1));
+ assert.deepEqual(plan.map(q=>q.task),['reorder','cloze','toJapanese','composition'].flatMap(task=>Array(task==='toJapanese'?5:4).fill(task)));
+ const {questions}=result.data;
+ const {rows}=prepareBatch({...body,batchId:'751fc4af-84a0-48b0-9981-79e998adf540',questions},'teacher','now');
+ const restored=rows.map(r=>core.readSheetQuestion(r[6],r[7],r[8],r[9],r[2]));
+ assert.equal(restored.map(q=>q.question).join('\n'),source.replace(/\n\n/g,'\n'));
+ assert.deepEqual(restored.map(q=>q.answer),items.map(q=>q.answer));
+ assert.deepEqual(restored.map(q=>q.sourceOrder),items.map(q=>q.id));
+ assert.equal(restored[4].translation,'私は東京出身です。');
+ assert.equal(restored[8].translation,'解説');
+ assert.deepEqual(format.reorder(format.practiceText('reorder',restored[3])).chunks,['the bridge','crossing']);
+ assert.deepEqual(questions.cloze.map(q=>format.blankCount(format.practiceText('cloze',q))),[2,2,1,2]);
+ assert.deepEqual(questions.composition.map(q=>format.isTranslation('composition',q)),[true,true,true,true,true,false,false,false,false]);
+ assert.deepEqual(questions.composition.slice(5).map(q=>format.blankCount(format.practiceText('composition',q))),[1,1,1,0]);
+});
+
+test('numbered translations accept a bare response array, keep existing answers and reject mismatched output without charging',async()=>{
+ const source='③ Put the English sentences into Japanese.\n1) I swim.\n訳：私は泳ぐ。\n2) I sing.\n私は歌う。\n3) It is hot.';
+ const input={...originalInput,source};
+ const items=[1,2,3].map(id=>({id,answer:'暑い。',translation:'解説'}));
+ const h=harness({geminiResponse:()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(items)}]}}]}))});
+ const result=await h.send('generate',input);
+ assert.equal(result.code,200,JSON.stringify(result.data));
+ assert.deepEqual(result.data.questions.composition.map(q=>q.answer),['私は泳ぐ。','私は歌う。','暑い。']);
+ assert.equal(result.data.questions.composition[1].question,'2) I sing.');
+ for(const bad of [[],{},items.slice(1),[...items,items[0]],[...items].reverse(),
+  [items[0],items[0],items[2]],[items[0],items[1],{...items[2],question:'Changed'}],
+  [items[0],items[1],{...items[2],answer:'English only.'}]]){
+  const mock=harness({geminiResponse:()=>generatedResponse(bad)});
+  const failed=await mock.send('generate',input);
+  assert.equal(failed.code,422);
+  assert.equal(failed.data.quota.successRemaining,10);
+  assert.equal(mock.calls.length,1);
+ }
+});
