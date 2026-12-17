@@ -42,8 +42,9 @@ with sync_playwright() as p:
       assert not set(payload).intersection({'registrationType','autoCount','counts','count','grammarTopic'})
       complete={kind:[] for kind in ['vocabulary','idiom','cloze','qa','discussion','trueFalse','reorder','composition','wordForm']}
       complete['composition']=[dict(question='① 私は走る。',answer='I run.',translation='私は走る。',sourceOrder=1)]
+      complete['composition'].append(dict(question='③ Put the English sentences into Japanese.\n1) He ran.',answer='彼は走った。',translation='過去形',sourceOrder=3))
       complete['cloze']=[dict(question='② He\n____ fast.',answer='runs',translation='彼は速く走る。',sourceOrder=2)]
-      r.fulfill(json={'questions':complete,'originalCount':2,'warnings':[{'order':2,'message':'原文の時制を確認'}]})
+      r.fulfill(json={'questions':complete,'originalCount':3,'warnings':[{'order':2,'message':'原文の時制を確認'}]})
       return
      if logic_fixture and 'autoCount' in payload:
       assert payload['practiceFormat']==3 and payload['subject']=='論表'
@@ -471,13 +472,15 @@ with sync_playwright() as p:
   expect(logic_page.locator('#ronpyoHelp')).to_have_text('貼り付けた問題を変更せずに、AIが出題形式を判別し、Yoshi.Labで練習できる形式に変換します。')
   for hidden in ['countSettings','grammarTopicField','registrationField','autoCountField','ronpyoAdvanced','masterTools']:
    expect(logic_page.locator('#'+hidden)).to_be_hidden()
-  logic_page.locator('#source').fill('① 私は走る。\n② He\n____ fast.')
+  logic_page.locator('#source').fill('① 私は走る。\n② He\n____ fast.\n③ Put the English sentences into Japanese.\n1) He ran.')
   logic_page.locator('#generate').click()
-  expect(logic_page.locator('#questions .question strong')).to_have_text(['問1','問2'])
+  expect(logic_page.locator('#questions .question strong')).to_have_text(['問1','問2','問3'])
+  expect(logic_page.locator('#questions h3').last).to_have_text('和訳')
   expect(logic_page.locator('#questions .error')).to_contain_text('原文の時制を確認')
   fields=logic_page.locator('#questions textarea')
   expect(fields.nth(0)).to_have_value('① 私は走る。')
   expect(fields.nth(3)).to_have_value('② He\n____ fast.')
+  expect(fields.nth(7)).to_have_value('彼は走った。')
   fields.nth(2).fill('先生の補足')
   logic_page.get_by_text('この端末の下書き',exact=True).click()
   logic_page.locator('#save').click()
@@ -485,6 +488,7 @@ with sync_playwright() as p:
   logic_page.locator('#restore').click()
   expect(fields.nth(2)).to_have_value('先生の補足')
   expect(fields.nth(3)).to_have_value('② He\n____ fast.')
+  expect(fields.nth(7)).to_have_value('彼は走った。')
   assert logic_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   assert not errors,errors
   logic_context.close()

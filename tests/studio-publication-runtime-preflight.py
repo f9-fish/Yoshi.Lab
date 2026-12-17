@@ -398,6 +398,26 @@ class PublicationPreflight(unittest.TestCase):
         with self.assertRaises(p.studio.Stop):
             p.plan_update(zip_bytes({**before,'question-master.cjs':b'drift'}), before, after, release)
 
+    def test_worksheet_sections_only_updates_the_three_reviewed_files_from_original_import(self):
+        p = preflight
+        release = p.WORKSHEET_SECTIONS
+        p.verify_staged_main(release.after, release)
+        p.verify_staged_main(release.after, p.ORIGINAL_IMPORT)
+        with self.assertRaises(p.studio.Stop):
+            p.verify_staged_main(release.before, release)
+        files = (*p.question.FILES, *release.common)
+        before = p.runtime.source_at(release.before, files)
+        after = p.runtime.source_at(release.after, files)
+        self.assertEqual(set(before), set((*p.question.FILES, *p.ORIGINAL_IMPORT.common, *p.ORIGINAL_IMPORT.added)))
+        baseline, changes, archive = p.plan_update(zip_bytes(before), before, after, release)
+        self.assertEqual(baseline, 'pre-worksheet-sections')
+        self.assertEqual(set(changes), {'index.js','original-import.cjs','ronpyo-format.js'})
+        self.assertEqual(p.runtime.zip_contents(archive), after)
+        self.assertEqual(p.plan_update(archive, before, after, release)[1], [])
+        for name in (*release.files,'generation-quota.cjs','question-master.cjs'):
+            with self.assertRaises(p.studio.Stop):
+                p.plan_update(zip_bytes({**before,name:b'drift'}), before, after, release)
+
     def test_original_import_requires_issue251_and_pins_the_new_module(self):
         p = preflight
         release = p.ORIGINAL_IMPORT
