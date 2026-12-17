@@ -282,6 +282,11 @@ function choosePublication(preview,trigger){
  title.textContent='公開内容を確認';dialog.setAttribute('aria-label',title.textContent);
  summary.textContent=preview.slot+' ／ 選択 '+preview.selectedCount+'問 ／ 既存 '+preview.previousCount+
   '問 ／ 重複 '+preview.duplicateCount+'問 ／ 新規追加 '+preview.newCount+'問';
+ const unitField=document.createElement('label'),unitTitle=document.createElement('input');
+ unitField.append('単元名（Lesson共通・任意）',unitTitle);
+ unitTitle.maxLength=80;unitTitle.value=preview.unitTitle||'';
+ unitTitle.placeholder='例：分詞(3)';
+ unitField.hidden=typeof preview.unitTitle!=='string';
  const methods=document.createElement('fieldset'),legend=document.createElement('legend');
  legend.textContent='公開方法';methods.append(legend);
  let mode='append',approved=null;
@@ -290,6 +295,7 @@ function choosePublication(preview,trigger){
  const warning=document.createElement('p');warning.className='help';
  for(const [key,label] of [['append','追加公開'],['replace','上書き公開']]){
   const choice=preview.choices[key],row=document.createElement('label'),radio=document.createElement('input');
+  if(!choice)continue;
   row.className='publish-choice';radio.type='radio';radio.name='studio-publication';radio.checked=key==='append';
   radio.disabled=key==='replace'&&!choice.enabled;
   row.append(radio,label+' ／ 公開後 '+choice.afterCount+'問');
@@ -301,16 +307,16 @@ function choosePublication(preview,trigger){
   apply.disabled=!preview.choices[mode].enabled;
   apply.textContent=replace?'上書き内容を最終確認':'重複を除いて追加公開';
   warning.textContent=replace?'対象のStudio教材 '+preview.previousCount+'問を選択した '+preview.selectedCount+'問に置き換えます。':
-   preview.newCount?'重複した問題は追加せず、共有下書きに残します。':'追加できる新しい問題がありません。';
+   preview.newCount?(preview.choices.replace?'重複した問題は追加せず、共有下書きに残します。':'重複した問題は追加しません。'):'追加できる新しい問題がありません。';
  }
  cancel.onclick=()=>dialog.close();
  apply.onclick=()=>{
   if(!preview.choices[mode].enabled)return;
   if(mode==='replace'&&!confirm(preview.slot+' の既存Studio教材 '+preview.previousCount+'問を上書きしますか？'))return;
-  approved={expectedSha:preview.sha,publicationMode:mode,previewToken:preview.choices[mode].token,allowReplace:mode==='replace'};
+  approved={expectedSha:preview.sha,...(unitTitle.value.trim()?{unitTitle:unitTitle.value.trim()}:{}),publicationMode:mode,previewToken:preview.choices[mode].token,allowReplace:mode==='replace'};
   dialog.close();
  };
- actions.append(cancel,apply);dialog.append(title,summary,methods,warning,actions);document.body.append(dialog);
+ actions.append(cancel,apply);dialog.append(title,summary,unitField,methods,warning,actions);document.body.append(dialog);
  refresh();dialog.showModal();cancel.focus();
  return new Promise(resolve=>dialog.addEventListener('close',()=>{dialog.remove();trigger?.focus();resolve(approved);},{once:true}));
 }

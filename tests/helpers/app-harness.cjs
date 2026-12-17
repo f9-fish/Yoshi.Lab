@@ -133,12 +133,13 @@ function dailyHarness(options) {
     AbortSignal,
     fetch: url => {
       // Only allow the local fixtures requested by the actual Daily script.
-      assert.match(url, /^\.\/(vocabulary|ronpyo_vocab|lessons|ronpyo_text|studio-content)\.json$/);
+      assert.match(url, /^\.\/(vocabulary|ronpyo_vocab|lessons|ronpyo_text|studio-content|material-seasons)\.json$/);
       const filename = url.slice(2);
       const response = Promise.resolve({ ok: true, json: async () => {
         const groups = options?.dailySources?.[filename] ?? JSON.parse(read(filename));
         // Put fixture content into eligible lessons for existing game/XP tests.
         // Eligibility tests opt into the production catalog and source IDs.
+        if(filename==='material-seasons.json')return options?.dailySources?.[filename]??{...groups,current:2};
         if(filename==='studio-content.json')return options?.useProductionDailyCatalog?groups:[];
         return options?.useProductionDailyCatalog ? groups : groups.map(group=>({
           ...group, id: group.subject==='論表'?'17':'900',
@@ -148,12 +149,14 @@ function dailyHarness(options) {
       return response;
     },
   });
+  vm.runInContext(read('studio-functions/material-lessons.js'), sandbox);
+  vm.runInContext(read('studio-functions/ronpyo-format.js'), sandbox);
   vm.runInContext(read('lesson-seasons.js'), sandbox, { filename: 'lesson-seasons.js' });
   vm.runInContext(read('studio-practice.js'), sandbox, { filename: 'studio-practice.js' });
   if (!options?.useProductionDailyCatalog) {
     vm.runInContext(`const lessonSeasons = YoshiLessonSeasons;
       globalThis.YoshiLessonSeasons = {
-        dailySeason: lessonSeasons.dailySeason,
+        ready: lessonSeasons.ready, get dailySeason(){return lessonSeasons.dailySeason;},
         partsInSeason: (subject, season, id, part) => subject === '英C'
           ? season === 2 && id === '900'
           : lessonSeasons.partsInSeason(subject, season, id, part),

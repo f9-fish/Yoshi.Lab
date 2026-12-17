@@ -5,6 +5,25 @@
  const lesson=value=>text(value).replace(/^lesson\s+(\d+)$/i,'$1');
  const part=value=>text(value).replace(/^part\s*(\d+)$/i,'$1');
  const key=value=>text(value).normalize('NFKC').toLowerCase().replace(/[‘’]/g,"'").replace(/\s+/g,' ');
+ // Daily and pair cloze use answers inside parentheses. Never expose an empty
+ // worksheet blank or a Japanese direction as an English answer.
+ function logicCard(type,q){
+  const format=root.YoshiRonpyoFormat||(typeof module==='object'&&require('./studio-functions/ronpyo-format.js'));
+  if(!format||format.validate(type,q))return null;
+  const body=format.practiceText(type,q).split(/\r?\n/).map(line=>format.stripNumber(line.trim()))
+   .filter(line=>line&&!/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u.test(line)).join(' ');
+  const template=body.replace(/（\s*）/g,'( )');
+  const count=format.blankCount(template);
+  if(!count||/[()]/.test(template.replace(format.blanks,'')))return null;
+  const rows=[];
+  for(const variant of q.answer.split(/\r?\n/)){
+   const answers=format.answers(variant);
+   if(answers.length!==count||answers.some(a=>!a||/[()]/.test(a)))return null;
+   let i=0;
+   rows.push(template.replace(format.blanks,()=>'('+answers[i++]+')'));
+  }
+  return [rows.join('\n'),q.translation.split(/\r?\n/)[0]];
+ }
  function collect(data){
   const groups=new Map();
   for(const entry of Array.isArray(data)?data:[]){
@@ -15,12 +34,17 @@
    const slot=JSON.stringify([entry.subject,id,name]);
    const group=groups.get(slot)||{subject:entry.subject,id,name,words:[],cards:[],qa:[],seen:new Set()};
    groups.set(slot,group);
-   for(const type of ['vocabulary','idiom','cloze','qa','discussion']){
+   for(const type of ['vocabulary','idiom','cloze','wordForm','qa','discussion']){
     const questions=entry.questions[type];
     for(const item of Array.isArray(questions)?questions:[]){
      const question=text(item?.question),answer=text(item?.answer),explanation=text(item?.translation);
      const identity=(type==='idiom'?'vocabulary':type)+':'+key(question);
      if(!question||!answer||!explanation||group.seen.has(identity))continue;
+     if(entry.subject==='論表'&&(type==='wordForm'||type==='cloze'&&(item.sourceOrder||/[（(]\s*[）)]/.test(question)))){
+      const card=logicCard(type,item);
+      if(card){group.cards.push(card);group.seen.add(identity);}
+      continue;
+     }
      if(type==='cloze'&&!/\([^()]{1,150}\)/.test(question))continue;
      group.seen.add(identity);
      if(type==='vocabulary'||type==='idiom')group.words.push({word:question,meaning:answer,hint:explanation});
@@ -40,7 +64,9 @@
   if(!r.ok)throw Error('公開教材の取得に失敗しました');
   const data=await r.json();
   if(!Array.isArray(data))throw Error('公開教材の形式が不正です');
-  return data;
+  const visible=root.YoshiMaterialLessons?data.filter(root.YoshiMaterialLessons.published):data;
+  root.YoshiLessonSeasons?.register?.(visible);
+  return visible;
  }
  async function load(){
   try{return collect(await fetchPublished());}catch{return [];}

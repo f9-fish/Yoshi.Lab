@@ -130,7 +130,8 @@ async function rankSurface(file,board,uid='s0',seasonClock) {
   if(file==='index.html'){
     window.YoshiAccount=api;
     evaluate(scripts.find(([,attrs])=>attrs.includes('yoshi-v13-home-rank-script'))[2]);
-    await callbacks[0]();
+    callbacks[0](); // The home timer starts the leaderboard request without returning its promise.
+    await new Promise(resolve=>setImmediate(resolve));
     const rank = $('questProgress').children[0].children[2];
     return seasonClock ? { rank, events } : rank.textContent;
   }

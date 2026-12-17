@@ -148,7 +148,7 @@ test('Daily offers only materials from an introduced Season 2 lesson, including 
   const wrongSubject = {...old, id:'17', subject:'英C'};
   const sources = [old, unknown, wrongSubject, eligible];
   const h = dailyHarness({useProductionDailyCatalog:true, dailySources:{
-    'ronpyo_vocab.json':sources, 'ronpyo_text.json':sources,
+    'ronpyo_vocab.json':sources, 'ronpyo_text.json':sources, 'studio-content.json':[],
   }});
   await h.ready();
   h.evaluate("chooseSubject('rp')");
@@ -170,19 +170,22 @@ test('Daily offers only materials from an introduced Season 2 lesson, including 
   }
 });
 
-test('current English Daily can start using only Lesson 8 Part 2; Logic waits for eligible materials', async () => {
+test('current English Daily can start using only Lesson 8 Part 2 onward; Logic waits for eligible materials', async () => {
   const h = dailyHarness({useProductionDailyCatalog:true});
   await h.ready();
   assert.equal(h.elements.get('start').disabled,false);
-  const source=require('../studio-practice.js').collect(require('../studio-content.json'))
-    .find(group=>group.subject==='英C'&&group.id==='8'&&group.name==='2');
-  const textbook=require('../lessons.json').find(group=>group.subject==='英C'&&group.id==='8'&&group.name==='2');
+  const eligible=group=>group.subject==='英C'&&group.id==='8'&&/^\d+$/.test(group.name)&&Number(group.name)>=2;
+  const source=require('../studio-practice.js').collect(require('../studio-content.json')).filter(eligible);
+  const textbook=require('../lessons.json').filter(eligible);
   const {words,sentences}=JSON.parse(h.evaluate('JSON.stringify({words,sentences})'));
-  assert.ok(words.length>=6&&words.every(item=>source.words.some(word=>word.word===item.word)));
-  assert.ok(sentences.length>=4&&sentences.every(item=>textbook.cards.some(([english])=>english.trim()===item.english)));
+  assert.ok(words.length>=6&&words.every(item=>source.flatMap(g=>g.words).some(word=>word.word===item.word)));
+  assert.ok(sentences.length>=4&&sentences.every(item=>[...textbook,...source].flatMap(g=>g.cards).some(([english])=>english.trim()===item.english)));
   h.evaluate("chooseSubject('rp')");
   assert.equal(h.elements.get('start').disabled,true);
   assert.match(h.elements.get('status').textContent,/SEASON 2.*問題数が足りません/);
+  const logic=JSON.parse(h.evaluate('JSON.stringify(sentences)'));
+  for(const id of ['17','19'])assert.ok(logic.some(item=>item.sourceGroup===id));
+  assert.ok(logic.every(item=>item.english.includes('(')&&!/[（(]\s*[）)]/.test(item.english)));
   await h.evaluate('start()');
   assert.equal((await h.api.records()).length,0);
   h.evaluate("chooseSubject('ec')");

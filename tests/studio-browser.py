@@ -130,7 +130,7 @@ with sync_playwright() as p:
     elif u.path=='/preview':
      if bulk_fixture:
       assert len(r.request.post_data_json['questionIds'])==39
-      r.fulfill(json={'slot':'英C Lesson 8 Part 2','selectedCount':39,'previousCount':2,'duplicateCount':1,'newCount':38,
+      r.fulfill(json={'slot':'英C Lesson 8 Part 2','selectedCount':39,'unitTitle':'元の単元名','previousCount':2,'duplicateCount':1,'newCount':38,
        'choices':{'append':{'enabled':True,'afterCount':40,'token':'append-token'},
                   'replace':{'enabled':True,'afterCount':39,'token':'replace-token'}},'sha':'mock-sha'})
       return
@@ -142,6 +142,7 @@ with sync_playwright() as p:
       assert len(r.request.post_data_json['questionIds'])==39 and r.request.post_data_json['version']==2
       assert r.request.post_data_json['publicationMode']=='append'
       assert r.request.post_data_json['previewToken']=='append-token'
+      assert r.request.post_data_json['unitTitle']=='更新した単元名'
       bulk_published=True
      r.fulfill(json={'url':'mock-commit','commit':'mock-commit'})
     else:raise AssertionError(u.path)
@@ -400,6 +401,9 @@ with sync_playwright() as p:
   options.get_by_role('button',name='キャンセル').click()
   bulk_page.get_by_text('公開を取り消しました。承認済みの下書きは保存されています。',exact=True).wait_for()
   bulk_page.get_by_role('button',name='公開内容を確認',exact=True).click()
+  field=options.get_by_label('単元名（Lesson共通・任意）')
+  assert field.input_value()=='元の単元名'
+  field.fill('更新した単元名')
   options.get_by_role('button',name='重複を除いて追加公開').click()
   bulk_page.get_by_text('GitHubに公開しました。コミット mock-commit').wait_for()
   assert bulk_page.locator('.history-state').inner_text()=='公開済 39問'
