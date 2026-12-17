@@ -139,7 +139,7 @@
 <button class="primary" type="submit">履歴を検索</button></form>
 <p id="historyStatus" role="status"></p><div id="historyResults"></div>
 <button id="historyNext" type="button" class="hidden">次の検索範囲</button>
-</section></main><footer>Yoshi.Lab</footer><script src="./studio-config.js"></script><script type="module">
+</section></main><footer>Yoshi.Lab</footer><script src="./studio-functions/ronpyo-format.js?v=worksheet-sections"></script><script src="./studio-config.js"></script><script type="module">
 import './account.js';
 import {getAuth} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
 const $=id=>document.getElementById(id);
@@ -556,7 +556,7 @@ async function loadHistory(next) {
     category.className='history-category';
     heading.textContent=title+'（'+count+'問）';
     category.append(heading);
-    const selector=bulk?.group(type,title);
+    const selector=bulk?.group(type,batch.items.some(q=>q.type===type&&YoshiRonpyoFormat.isTranslation(type,q))?'英作文・和訳':title);
     if(bySource){if(selector)details.append(selector);continue;}
     if(selector)category.append(selector);
     category.dataset.panel=batch.batchId+':category:'+type;
@@ -571,7 +571,7 @@ async function loadHistory(next) {
     problem.open=openPanels.has(problem.dataset.panel);
     let drawAdoption=()=>{};
     const drawLabel=()=>{
-     label.textContent=(item.sourceOrder?'問'+item.sourceOrder+'　':'')+(types.find(([type])=>type===item.type)?.[1]||item.type)+' / '+itemState(item)+' / '+item.question;
+     label.textContent=(item.sourceOrder?'問'+item.sourceOrder+'　':'')+(YoshiRonpyoFormat.isTranslation(item.type,item)?'和訳':types.find(([type])=>type===item.type)?.[1]||item.type)+' / '+itemState(item)+' / '+item.question;
      drawAdoption();
     };
     drawLabel();
@@ -1017,7 +1017,7 @@ function render(){if(!draft)return;
 $('review').classList.remove('hidden');$('publishPanel').classList.toggle('hidden',Boolean(draft.manual||(sharedBatchId&&!sharedReview)));$('questions').replaceChildren();const categories=types.map(([type,title])=>[type,title,[...draft.questions[type].entries()]]);
 const sections=draft.originalCount?categories.flatMap(([type,title,entries])=>
  entries.map(entry=>[type,title,[entry]])).sort((a,b)=>a[2][0][1].sourceOrder-b[2][0][1].sourceOrder):categories;
-for(const [type,title,entries] of sections){if(!entries.length)continue;const section=document.createElement('section');section.className='category';section.dataset.type=type;const h=document.createElement('h3');h.textContent=draft.originalCount?title:title+' ('+entries.length+'問)';section.append(h);for(const [index,item] of entries){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(item.sourceOrder??index+1);top.append(num,l);card.append(top);
+for(const [type,title,entries] of sections){if(!entries.length)continue;const section=document.createElement('section');section.className='category';section.dataset.type=type;const h=document.createElement('h3');h.textContent=draft.originalCount?(YoshiRonpyoFormat.isTranslation(type,entries[0][1])?'和訳':title):title+' ('+entries.length+'問)';section.append(h);for(const [index,item] of entries){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(item.sourceOrder??index+1);top.append(num,l);card.append(top);
 const warning=draft.warnings?.find(w=>w.order===item.sourceOrder);
 if(warning){const note=document.createElement('p');note.className='status error';note.textContent='原文を確認してください。'+warning.message;card.append(note);}
 field(card,'問題文',item.question,v=>item.question=v);if(item.shortAnswer!==undefined)field(card,'簡単 ver.',item.shortAnswer,v=>item.shortAnswer=v);field(card,item.shortAnswer!==undefined?'難しい ver.':'正解・模範解答',item.answer,v=>item.answer=v);field(card,'日本語訳・補足',item.translation,v=>item.translation=v);section.append(card)}$('questions').append(section)}}

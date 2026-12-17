@@ -119,7 +119,9 @@
   return match&&/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u.test(match[1])?
    {japanese:match[1].trim(),english:match[2].trim()}:{japanese:'',english:question};
  }
+ function labelFor(type,q){return format.isTranslation(type,q)?'和訳':labels[type];}
  function directions(type,q){
+  if(format.isTranslation(type,q))return '次の英文を日本語に訳しなさい。';
   return {
    wordForm:'与えられた語を適切な形に変えて、空欄に入れなさい。',
    cloze:'空欄に入る英語を書きなさい。',
@@ -205,6 +207,7 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explici
  const legacy=type==='cloze'&&!placeholders?[...q.question.matchAll(/\(([^()]+)\)/g)].map(match=>match[1]):[];
  const count=placeholders||legacy.length,group=type==='reorder'?format.reorder(q.sourceOrder?template:splitPrompt(q.question).english):null;
  const selfCheck=type==='composition';
+ const translation=format.isTranslation(type,q);
  const normalizeAnswer=value=>{
   const normalized=format.normalize(value);
   return selfCheck&&!count?normalized.replace(/(?<!\.)\.$/,''):normalized;
@@ -229,8 +232,8 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explici
   fieldGrid.className=selfCheck?'ronpyo-writing-fields':count>1?'ronpyo-blank-fields':'ronpyo-single-field';
   root.append(fieldGrid);
   for(let i=0;i<(count||1);i++){
-   const label=document.createElement('label');label.textContent=count?'空欄 '+(i+1):'自分の英文';
-   const input=document.createElement(count?'input':'textarea');input.lang='en';input.autocomplete='off';
+   const label=document.createElement('label');label.textContent=count?'空欄 '+(i+1):translation?'自分の和訳':'自分の英文';
+   const input=document.createElement(count?'input':'textarea');input.lang=translation?'ja':'en';input.autocomplete='off';
    input.className=selfCheck?'ronpyo-composition-input':'ronpyo-short-input';
    if(selfCheck&&!count)input.rows=4;
    label.append(input);fieldGrid.append(label);fields.push(input);
@@ -264,5 +267,5 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explici
  if(submitMount===root)root.append(submit);
  else submitMount.replaceChildren(submit);
 }
- root.YoshiRonpyoPractice={groups,integrate,mixedQuestions,labels,valid,prompt,renderPrompt,directions,model,showInputs};
+ root.YoshiRonpyoPractice={groups,integrate,mixedQuestions,labels,labelFor,valid,prompt,renderPrompt,directions,model,showInputs};
 })(window);

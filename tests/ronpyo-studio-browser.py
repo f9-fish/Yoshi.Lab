@@ -221,7 +221,9 @@ with sync_playwright() as p:
     original={**group,'questions':{
         'cloze':[{**item('(2) My friend\nis ____ ____ me.','taller / than'),'sourceOrder':2}],
         'wordForm':[{**item('② He (go) to school.','goes'),'sourceOrder':4}],
-        'composition':[{**item('大問1　次の問いに答えなさい。\n(1) 私は昨日公園へ行った。','I went to the park yesterday.'),'sourceOrder':1}],
+        'composition':[{**item('大問1　次の問いに答えなさい。\n(1) 私は昨日公園へ行った。','I went to the park yesterday.'),'sourceOrder':1},
+                       {**item('③ Put the English sentences into Japanese.\n1) We saw a kite*.\n*kite「たこ」','私たちはたこを見た。'),'sourceOrder':5},
+                       {**item('④ Put the Japanese sentences into English.\n1) 彼女は歩きながら歌った。\n(　　　）, she sang.', 'Walking'),'sourceOrder':6}],
         'reorder':[{**item('【2】並べ替えなさい。\n① 私は犬が好きだ。\n[dogs / I / like].','I like dogs.'),'sourceOrder':3}],
     }}
     for width in (390,1366):
@@ -234,11 +236,14 @@ with sync_playwright() as p:
         page.locator('#pickTextReview').click()
         page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
         page.locator('#ronpyoOrdered').click()
-        for index,kind in enumerate(['composition','cloze','reorder','wordForm'],1):
-            q=original['questions'][kind][0]
+        deck=sorted(((kind,q) for kind,items in original['questions'].items() for q in items),key=lambda pair:pair[1]['sourceOrder'])
+        for index,(kind,q) in enumerate(deck,1):
             assert page.locator('#ronpyoPrompt').text_content()==q['question']
-            expect(page.locator('#ronpyoProgress')).to_contain_text(f'{index} / 4')
-            if kind=='composition':
+            expect(page.locator('#ronpyoProgress')).to_contain_text(f'{index} / {len(deck)}')
+            if index==5:
+                expect(page.locator('#ronpyoQuestionType')).to_have_text('和訳')
+                page.get_by_label('自分の和訳').fill(q['answer'])
+            elif index==1:
                 page.get_by_label('自分の英文').fill(q['answer'])
             elif kind=='reorder':
                 for chunk in ['I','like','dogs']:
@@ -251,7 +256,7 @@ with sync_playwright() as p:
             expect(page.locator('#ronpyoFeedback')).to_contain_text('正解！')
             page.locator('#ronpyoNext').click()
         page.wait_for_function('window.saved.length===1')
-        assert page.evaluate('window.saved[0].x.right')==4
+        assert page.evaluate('window.saved[0].x.right')==len(deck)
         page.close()
         print('PASS original worksheet',width)
     browser.close()
