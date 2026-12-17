@@ -1,55 +1,110 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Yoshi.Lab | AI教材スタジオ</title><link rel="icon" type="image/png" href="./yoshilab-v39-favicon.png?v=cc352874b719"><meta name="yoshilab-studio-api" content="https://studioapi-bfaa4wjjga-an.a.run.app">
-<style>
-:root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#eef5ff;background:#081831;color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(#07152ad9,#07152af2),url('./yoshilab-unified-mountain.png') center/cover fixed}main{max-width:1050px;margin:auto;padding:22px 16px 65px}header{display:flex;justify-content:space-between;align-items:center;gap:14px}h1{font-size:clamp(24px,5vw,34px);margin:12px 0}h2{font-size:20px}.panel{background:#152b4bee;border:1px solid #3e6495;border-radius:19px;padding:20px;margin:18px 0;box-shadow:0 12px 35px #0004}.muted{color:#b9cce9}a{color:#a6d7ff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}label{display:grid;gap:7px;font-size:14px;font-weight:700}input,select,textarea,button{font:inherit;border-radius:10px;padding:11px;color:#fff}input,select,textarea{width:100%;background:#0d203d;border:1px solid #4e719f}textarea{resize:vertical;min-height:120px;line-height:1.6}#source{min-height:220px}button{background:#28538a;border:1px solid #5082b9;font-weight:750;cursor:pointer}button.primary{background:#176fee;border-color:#54b9ff}button:disabled{opacity:.48;cursor:not-allowed}.actions{display:flex;gap:10px;flex-wrap:wrap}.status{margin:12px 0;min-height:24px}.error{color:#ffb6b6}.good{color:#9fefc9}.category{border:1px solid #3c618f;border-radius:12px;margin:14px 0;padding:12px}.question{display:grid;gap:9px;padding:15px 0;border-bottom:1px solid #36577e}.question:last-child{border:0}.question-head{display:flex;justify-content:space-between;align-items:center;gap:12px}.question-head label{display:flex;align-items:center;gap:8px}.question-head input{width:auto}.question textarea{min-height:76px}.small{font-size:12px}.hidden{display:none!important}@media(max-width:650px){.grid{grid-template-columns:1fr}.panel{padding:15px}}
-dialog{max-width:min(42rem,90vw);max-height:80vh;overflow:auto;overflow-wrap:anywhere}
-.studio-intro{padding:12px 0 4px}.studio-intro p{margin:0;max-width:44em}
-.workflow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;list-style:none;padding:0;margin:18px 0}
-.workflow li{min-width:0;border:1px solid #496889;border-radius:10px;padding:10px;color:#c1d4ed;background:#10213a}
-.workflow li[aria-current="step"]{background:#1d457a;border-color:#93c6ff;color:#fff;font-weight:750}
-.workflow li span{display:block;font-size:.8rem;color:#c1d4ed}
-.fieldset{margin:16px 0;border:1px solid #4e719f;border-radius:10px;padding:12px;min-width:0}
-.help{color:#cfddf0;font-size:.9rem;line-height:1.55;margin:8px 0 12px}
-.section-actions{padding:14px 0 0;border-top:1px solid #416380;margin-top:16px}
-.status:empty,[role="status"]:empty{margin:0;min-height:0}
-.advanced{margin:14px 0;color:#c9d9ee}.advanced>summary{cursor:pointer}
-.history-card{border:1px solid #50759f;border-radius:14px;background:#0d213d;margin:14px 0;padding:14px}
-.history-card>summary{cursor:pointer;overflow-wrap:anywhere;font-size:1.14rem;font-weight:750}
-.history-meta{font-weight:400;font-size:.88rem;color:#c9d9ee;margin:6px 0}
-.history-states{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.history-state{border:1px solid #6082a8;border-radius:7px;padding:4px 7px;font-size:.82rem}
-.history-state[data-state="公開済"]{color:#b1f6cf}.history-state[data-state="公開保留"],.history-state[data-state="取り下げ保留"]{color:#ffdb9e}
-.history-category{border-top:1px solid #36577e;margin:12px 0;padding-top:10px}
-.history-category summary,.history-question summary{cursor:pointer;overflow-wrap:anywhere}
-.history-question{margin:8px 0;padding:8px;background:#142d4d;border-radius:8px}
-.history-question textarea{min-height:76px}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9d6ff;outline-offset:3px}
-@media(max-width:650px){header{align-items:flex-start;flex-wrap:wrap}.workflow{gap:5px}.workflow li{padding:7px 5px;font-size:.82rem}.panel{overflow-wrap:anywhere}.history-card{padding:10px}}
-.history-bulk{background:#142d4d;border:1px solid #5279a4;border-radius:10px;margin:14px 0;padding:12px}
-.history-bulk [role="status"]{margin:8px 0}.history-bulk h3{margin:0 0 8px;font-size:1rem}
-.history-choice{display:flex;align-items:flex-start;gap:8px;margin:8px 0}
-.history-choice>input{width:auto;margin:.8rem 0 0;accent-color:#75b5ff}
-.history-choice>.history-question{flex:1;min-width:0;margin:0}
-.history-category-select{margin:9px 0 2px}
-.publish-choice{display:flex;align-items:center;flex-wrap:wrap;padding:8px 0}.publish-choice input{width:auto}.publish-choice small{flex-basis:100%;font-weight:400}
-[hidden]{display:none!important}</style></head>
-<body><main><header><div><strong>Yoshi.Lab / TEACHER</strong><h1>✨ AI教材スタジオ</h1></div><a href="./teacher.html">教員ダッシュボードへ</a></header>
-<div class="studio-intro"><p class="muted">英文から問題を作り、内容を確認してから生徒向けに公開します。</p></div>
+<link rel="stylesheet" href="./teacher-studio.css?v=1"></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+ <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></symbol>
+ <symbol id="i-sheets" viewBox="0 0 24 24"><path d="M14 2H5a1 1 0 0 0-1 1v18a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V8zM14 2v6h6M8 12h8v6H8zM8 15h8M12 12v6"/></symbol>
+ <symbol id="i-type" viewBox="0 0 24 24"><path d="M3 6V4h18v2M12 4v16M8 20h8"/></symbol>
+ <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 8h11v13H9zM15 5V3H4v13h2"/></symbol>
+ <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 15 16 3a2 2 0 0 1 3 0l2 2a2 2 0 0 1 0 3L9 20l-6 1zM14 5l5 5M4 15l5 5"/></symbol>
+ <symbol id="i-chat" viewBox="0 0 24 24"><path d="M5 4h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-9l-6 4v-4a3 3 0 0 1-2-3V7a3 3 0 0 1 3-3zM8 9h8M8 13h5"/></symbol>
+ <symbol id="i-messages" viewBox="0 0 24 24"><path d="M5 3h10q2 0 2 2v6q0 2-2 2H8l-5 4V5q0-2 2-2ZM10 17h6l5 4V9"/></symbol>
+ <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7M12 7v5l3 2"/></symbol>
+ <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m6-6-6 6 6 6"/></symbol>
+ <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+ <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 3h14a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1ZM8 8h8m-8 4h8m-8 4h5"/></symbol>
+ <symbol id="i-tools" viewBox="0 0 24 24"><path d="M3 5h4m5 0h9M3 12h10m5 0h3M3 19h4m5 0h9M12 5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM18 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM12 19a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0Z"/></symbol>
+ <symbol id="i-restore" viewBox="0 0 24 24"><path d="M3 5v5h5m-5 0a9 9 0 1 1 1 7"/></symbol>
+ <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2q5 3 9 3c0 9-1 13-9 17C4 18 3 14 3 5q4 0 9-3zM8 12l3 3 5-6"/></symbol>
+ <symbol id="i-save" viewBox="0 0 24 24"><path d="M4 4h16v12H4zM2 20h20"/></symbol>
+ <symbol id="i-send" viewBox="0 0 24 24"><path d="M2 10 22 2l-8 20-3-9zM11 13 22 2"/></symbol>
+ <symbol id="i-spark" viewBox="0 0 24 24"><path d="M10 5Q11 14 19 14 11 15 10 23 9 15 1 14 9 13 10 5ZM19 1Q19 5 23 5 19 5 19 9 19 5 15 5 19 5 19 1Z"/></symbol>
+</svg>
+<header id="top">
+ <div class="topbar"><div class="wrap">
+  <div class="brand"><svg width="36" height="30" viewBox="0 0 42 30" aria-hidden="true">
+   <path fill="#6ee0ff" d="M0 27 11 10l4 6-7 11z"/><path fill="#fff" d="M10 27 25 3l16 24H30l-5-8-3 5-2-3-4 6z"/><path fill="#60aeff" d="m25 3 16 24H30l-5-8z"/>
+  </svg>Yoshi<span>.Lab</span><small>TEACHER</small></div>
+  <a href="./teacher.html"><svg class="icon" aria-hidden="true"><use href="#i-back"/></svg>教員ダッシュボードへ</a>
+ </div></div>
+ <div class="wrap intro">
+  <div><h1>AI教材スタジオ<svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg></h1>
+   <p>教材の作成から、問題の編集・公開まで。</p>
+  </div>
+  <div class="intro-tools">
+  <a class="history-link" href="#history"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>保存済み教材<svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
+  <p id="authStatus" role="status">ログイン・教員権限を確認中…</p>
+  </div>
+ </div>
+</header>
+<main class="wrap">
+<section class="panel access">
+ <h2><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>教員専用のスタジオです</h2>
+ <p class="help">教材の作成・編集には、教員アカウントでのログインが必要です。</p>
+ <a href="./teacher.html">教員ダッシュボードを開く →</a>
+</section>
 <ol id="workflow" class="workflow hidden" aria-label="教材作成の進み具合">
- <li data-step="1" aria-current="step"><span>STEP 1</span>本文と問題数</li>
- <li data-step="2"><span>STEP 2</span>確認・編集</li>
- <li data-step="3"><span>STEP 3</span>承認・公開</li>
+ <li data-step="1" aria-current="step"><span>1</span>教材を作成</li>
+ <li data-step="2"><span>2</span>確認・編集</li>
+ <li data-step="3"><span>3</span>承認・公開</li>
 </ol>
-<section class="panel"><h2>STEP 1｜本文と問題数を決める</h2><p id="authStatus" class="muted">ログイン・教員権限を確認中…</p>
-<div id="editor" class="hidden"><div class="grid">
-<label>科目<select id="subject"><option value="英C">英語コミュニケーション</option><option value="論表">論理表現</option></select></label>
-<label>Lesson <input id="lesson" maxlength="80" placeholder="例：8 / 12 不定詞(1)"></label>
-<label>Part <input id="part" maxlength="30" value="1"></label>
+<section aria-label="教材を作成" id="create">
+<div id="editor" class="hidden">
+ <div class="workspace">
+  <section class="panel material">
+   <h2><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>教材情報</h2>
+   <div class="basics"><label>科目<select id="subject"><option value="英C">英語コミュニケーション</option><option value="論表">論理表現</option></select></label>
+<label>Lesson <input id="lesson" maxlength="80" placeholder="例：8"></label>
+<label>Part <input id="part" maxlength="30" value="1"></label></div>
+   <div class="source-head">
+    <h2><svg class="icon" aria-hidden="true"><use href="#i-text"/></svg><label id="sourceLabel" for="source">教材本文</label></h2>
+    <div id="masterTools"><button type="button" id="fetchMaster"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>本文マスターから取得</button></div>
+   </div>
+   <section id="masterPreview" class="hidden" aria-labelledby="masterHeading">
+ <h3 id="masterHeading">取得した英文</h3>
+ <p id="masterDetails" class="muted"></p>
+ <p id="masterText" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+ <button type="button" id="applyMaster">確認した英文を入力欄に反映</button>
+</section>
+   <p id="sourceTip" class="help" hidden>入力済みの解答や訳は各問の直後に「解答：」「訳：」を付けてください。</p>
+   <textarea id="source" aria-describedby="sourceNotice" placeholder="ここに英文を貼り付けてください"></textarea>
+   <div class="source-foot"><small id="sourceNotice"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>個人情報は入力しないでください</small><small id="sourceSize"></small></div>
+   <div class="utilities"><details class="advanced"><summary><svg class="icon" aria-hidden="true"><use href="#i-save"/></svg>この端末の下書き</summary>
+ <p class="help">ブラウザーに保存した下書きは、この端末で開けます。</p>
+ <div class="actions"><button id="save">下書きを保存</button><button id="restore">保存した下書きを開く</button></div>
+</details><details class="advanced"><summary>接続の確認</summary><button type="button" id="checkMaster">テストシートの接続を確認</button><p id="masterCheckStatus" role="status"></p></details>
 </div>
-<section class="fieldset" aria-labelledby="reflectSheetHeading">
-<h3 id="reflectSheetHeading">公開済み問題の修正</h3>
-<p class="help">上の科目・Lesson・Partを指定し、問題マスターで編集した問題文・解答・日本語訳の差分を確認できます。</p>
+  </section>
+  <section class="panel settings">
+   <div class="settings-heading"><h2><svg class="icon" aria-hidden="true"><use href="#i-tools"/></svg><span id="settingsTitle">問題数の設定</span></h2><span id="countTotal" role="status"></span></div>
+   <fieldset id="ronpyoSettings" class="fieldset" hidden>
+<label>作成方法 <select id="ronpyoAction"><option value="generate">参考問題から類題を生成</option><option value="register">既存問題の解答・解説を補完</option><option id="originalOption" value="original" disabled>貼り付けた問題をそのまま登録</option></select></label>
+<label id="grammarTopicField">文法項目 <input id="grammarTopic" maxlength="200" placeholder="例：分詞の形容詞的用法"></label>
+<label id="registrationField" hidden>登録する問題の形式 <select id="registrationType"></select></label>
+<p id="ronpyoHelp" class="help">参考問題を本文欄に貼り付けてください。</p></fieldset>
+<label id="autoCountField" hidden>生成する問題数
+ <select id="autoCount"><option value="0">AIにおまかせ</option><option value="10">少なめ（10問程度）</option><option value="20">標準（20問程度）</option><option value="30">多め（30問程度）</option></select>
+</label>
+<details id="ronpyoAdvanced" class="advanced" hidden><summary>詳細設定（形式ごとに問題数を指定）</summary>
+ <label><input id="ronpyoManualCounts" type="checkbox"> 形式ごとに問題数を指定する</label>
+</details>
+
+   <div id="defaultCountPlacement"><fieldset id="countSettings" class="fieldset"><legend class="sr-only">AIで生成する問題数</legend><div id="categoryCounts" class="grid"></div>
+<div class="count-foot"><small>各0〜20問</small><button id="resetCounts" type="button"><svg class="icon" aria-hidden="true"><use href="#i-restore"/></svg>各2問に戻す</button></div></fieldset></div>
+
+   <div class="generate-actions">
+    <button class="primary" id="generate">AIで問題を生成</button>
+    <button id="beginManual" type="button"><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>AIを使わず問題を作る</button>
+   </div>
+   <p id="generationQuota" role="status"></p>
+   <p id="message" role="status" class="status muted"></p>
+  </section>
+ </div>
+ <section class="sheet-tool" aria-labelledby="reflectSheetHeading">
+<h3 id="reflectSheetHeading"><svg class="icon" aria-hidden="true"><use href="#i-sheets"/></svg>公開済み問題の修正</h3>
+<p class="help">選択した科目・Lesson・Partの変更箇所を公開前に確認できます。</p>
 <div class="actions"><button type="button" id="reflectSheet">シートの編集内容を反映</button></div>
 <div id="reflectSheetSelection" hidden>
  <label>公開元のタブ <select id="reflectSheetTab"></select></label>
@@ -57,50 +112,21 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9
 </div>
 <p id="reflectSheetStatus" role="status"></p>
 </section>
-<fieldset id="ronpyoSettings" class="fieldset" hidden><legend>論表の教材作成</legend>
-<label id="grammarTopicField">文法項目 <input id="grammarTopic" maxlength="200" placeholder="例：分詞の形容詞的用法"></label>
-<label>作成方法 <select id="ronpyoAction"><option value="generate">参考問題から類題を生成</option><option value="register">既存問題の解答・解説を補完</option><option id="originalOption" value="original" disabled>貼り付けた問題をそのまま登録</option></select></label>
-<label id="registrationField" hidden>登録する問題の形式 <select id="registrationType"></select></label>
-<p id="ronpyoHelp" class="help">参考問題を下の入力欄に貼り付けてください。</p></fieldset>
-<label id="autoCountField" hidden>生成する問題数
- <select id="autoCount"><option value="0">AIにおまかせ</option><option value="10">少なめ（10問程度）</option><option value="20">標準（20問程度）</option><option value="30">多め（30問程度）</option></select>
-</label>
-<details id="ronpyoAdvanced" class="advanced" hidden><summary>詳細設定（形式ごとに問題数を指定）</summary>
- <label><input id="ronpyoManualCounts" type="checkbox"> 形式ごとに問題数を指定する</label>
-</details>
-<div id="defaultCountPlacement"><fieldset id="countSettings" class="fieldset"><legend>AIで生成する問題数</legend><p class="help">初期値は各2問です。不要な分類は0にできます。</p><div id="categoryCounts" class="grid"></div>
-<p id="countTotal" role="status"></p><button id="resetCounts" type="button">各2問に戻す</button></fieldset></div>
-<div id="masterTools"><div class="actions"><button type="button" id="fetchMaster">指定したLesson・Partの英文を取得</button></div>
-<p class="help">科目・Lesson・Partで本文マスターを検索します。英文を直接貼り付けても進めます。</p>
-<details class="advanced"><summary>接続の確認</summary><button type="button" id="checkMaster">テストシートの接続を確認</button><p id="masterCheckStatus" role="status"></p></details>
-<section id="masterPreview" class="hidden" aria-labelledby="masterHeading">
- <h3 id="masterHeading">取得した英文</h3>
- <p id="masterDetails" class="muted"></p>
- <p id="masterText" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
- <button type="button" id="applyMaster">確認した英文を入力欄に反映</button>
-</section></div>
-<p><label><span id="sourceLabel">英文（個人情報を含めない）</span><textarea id="source" placeholder="本文を貼り付ける"></textarea></label></p>
-<div class="section-actions">
- <div class="actions"><button class="primary" id="generate">指定した問題をAIで生成</button><button id="beginManual" type="button">AIを使わず問題を作る</button></div>
- <p class="help">生成した問題はSTEP 2に表示されます。共有保存が有効な場合は、教員用の下書きにも保存します。</p>
- <p id="generationQuota" role="status"></p>
- <p id="message" role="status" class="status muted"></p>
+
 </div>
-<details class="advanced"><summary>この端末の下書き</summary>
- <p class="help">ブラウザーに保存した下書きは、この端末で開けます。</p>
- <div class="actions"><button id="save">下書きを保存</button><button id="restore">保存した下書きを開く</button></div>
-</details></div>
+</section>
+<section class="panel hidden" id="review"><div class="review-head"><h2><svg class="icon" aria-hidden="true"><use href="#i-pen"/></svg>問題を確認・編集</h2><span id="adoption" role="status"></span></div><p class="muted">問題文・正解・日本語訳を確認し、使う問題にチェックを入れてください。</p>
 <div class="actions"><button id="retryShared" type="button" class="hidden">同じバッチの保存を再試行</button></div>
-<p id="sharedStatus" role="status" class="status"></p></section>
-<section class="panel hidden" id="review"><h2>STEP 2｜問題を確認・編集</h2><p class="muted">問題文・正解・日本語訳を確認し、使う問題にチェックを入れます。未採用の問題は共有下書きに残ります。</p><div id="manualControls" class="actions" hidden>
+<p id="sharedStatus" role="status" class="status"></p>
+<div id="manualControls" class="actions" hidden>
 <label>追加する分類<select id="manualType"></select></label><button id="addManual" type="button">問題を追加</button>
 <button id="saveManualShared" type="button">自作問題を共有下書きとして保存</button></div>
 <button id="openSharedBatch" type="button" hidden>この共有教材を編集</button>
-<div id="questions"></div><p id="reviewNext" class="help" role="status"></p><a id="reviewToPublish" href="#publishPanel" hidden>STEP 3へ進む</a></section>
-<section class="panel hidden" id="publishPanel"><h2>STEP 3｜一括公開</h2><p class="muted">採用した問題の公開先と件数を確認します。最後に公開を確定すると、生徒が使える教材に追加されます。</p><div class="actions"><button id="publish" class="primary">採用した教材を一括公開</button></div><p id="publishStatus" role="status" class="status"></p></section>
+<div id="questions"></div><p id="reviewNext" class="help" role="status"></p><a id="reviewToPublish" href="#publishPanel" hidden>承認・公開へ進む <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a></section>
+<section class="panel hidden" id="publishPanel"><h2><svg class="icon" aria-hidden="true"><use href="#i-send"/></svg>承認・公開</h2><p id="publishTarget"></p><p class="muted">採用した問題の公開先と件数を確認します。最後に公開を確定すると、生徒が使える教材に追加されます。</p><div class="actions"><button id="publish" class="primary">採用した教材を一括公開</button></div><p id="publishStatus" role="status" class="status"></p></section>
 <section id="history" class="panel hidden" aria-labelledby="historyTitle">
-<h2 id="historyTitle">保存済み教材を探す</h2>
-<p class="help">下書きや公開済みの教材を検索できます。教材を開くと問題の確認・編集や、承認済み問題の公開に進めます。</p>
+<div class="history-head"><h2 id="historyTitle"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>保存済み教材</h2><a href="#top">作成画面に戻る ↑</a></div>
+<p class="help">下書きや公開済みの教材を検索して、編集・一括承認・公開できます。</p>
 <details class="advanced"><summary>問題マスターの接続確認</summary><button id="checkQuestionMaster" type="button">問題マスターの接続を確認</button><p id="questionMasterConnection" role="status"></p></details>
 <form id="historyForm"><div class="grid">
 <label>科目<select name="subject"><option value="">すべて</option><option>英C</option><option>論表</option></select></label>
@@ -108,10 +134,10 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #a9
 <label>問題種別<select name="type" id="historyType"><option value="">すべて</option></select></label>
 <label>状態<select name="status"><option value="">すべて</option><option>要確認</option><option>承認済</option><option>公開済</option><option>取下げ済</option></select></label>
 <label>生成日（JST）<input name="date" type="date"></label></div>
-<button type="submit">履歴を検索</button></form>
+<button class="primary" type="submit">履歴を検索</button></form>
 <p id="historyStatus" role="status"></p><div id="historyResults"></div>
 <button id="historyNext" type="button" class="hidden">次の検索範囲</button>
-</section></main><script src="./studio-config.js"></script><script type="module">
+</section></main><footer>Yoshi.Lab</footer><script src="./studio-config.js"></script><script type="module">
 import './account.js';
 import {getAuth} from 'https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js';
 const $=id=>document.getElementById(id);
@@ -127,10 +153,29 @@ const usesAutoSettings=()=>isRonpyo()&&ronpyoAutoAvailable&&$('ronpyoAction').va
 const usesAutoCounts=()=>usesAutoSettings()&&!$('ronpyoManualCounts').checked;
 const productionTypes=types.filter(([type])=>!['trueFalse','wordForm','reorder','composition'].includes(type));
 const countFields={},countLabels={};
+const countIcons={vocabulary:'type',idiom:'copy',cloze:'pen',qa:'chat',discussion:'messages',wordForm:'type',reorder:'tools',composition:'book'};
 for(const [type,title] of types.filter(([type])=>type!=='trueFalse')){
  const label=document.createElement('label'),field=document.createElement('input');
  label.textContent=title;field.type='number';field.min='0';field.max='20';field.step='1';field.value='2';
- label.append(field);countLabels[type]=label;countFields[type]=field;
+ const row=document.createElement('div'),controls=document.createElement('div');
+ row.className='count-row';row.dataset.type=type;controls.className='stepper';
+ field.id='count-'+type;label.htmlFor=field.id;
+ const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ const use=document.createElementNS(icon.namespaceURI,'use');
+ use.setAttribute('href','#i-'+countIcons[type]);icon.setAttribute('aria-hidden','true');
+ icon.classList.add('icon');icon.append(use);label.prepend(icon);
+ function adjust(delta){
+  const button=document.createElement('button');
+  button.type='button';button.textContent=delta<0?'−':'+';
+  button.setAttribute('aria-label',title+'を1問'+(delta<0?'減らす':'増やす'));
+  button.onclick=()=>{
+   if(delta<0)field.stepDown();else field.stepUp();
+   countStatus();
+  };
+  return button;
+ }
+ controls.append(adjust(-1),field,adjust(1));row.append(label,controls);
+ countLabels[type]=row;countFields[type]=field;
 }
 function counts(){
  if(isRonpyo()&&$('ronpyoAction').value==='register'){
@@ -142,6 +187,10 @@ function counts(){
   countFields[type].value===''?NaN:Number(countFields[type].value)]));
 }
 function countStatus(){
+ for(const field of Object.values(countFields)){
+  field.previousElementSibling.disabled=field.value!==''&&field.valueAsNumber<=0;
+  field.nextElementSibling.disabled=field.valueAsNumber>=20;
+ }
  const list=Object.values(counts()),total=list.reduce((sum,x)=>sum+x,0);
  const valid=list.every(n=>Number.isInteger(n)&&n>=0&&n<=20);
  $('countTotal').textContent=Number.isFinite(total)?'合計 '+total+' 問':'合計 — 問';
@@ -164,8 +213,12 @@ function updateFormat(){
  const countPlacement=autoSettings?$('ronpyoAdvanced'):$('defaultCountPlacement');
  if($('countSettings').parentElement!==countPlacement)countPlacement.append($('countSettings'));
  $('countSettings').hidden=register||auto||original;
- $('ronpyoHelp').textContent=original?'貼り付けた問題を変更せずに、AIが出題形式を判別し、Yoshi.Labで練習できる形式に変換します。':register?'1行につき1問を貼り付けてください。AIは原文と順番を維持し、解答と解説を補います。':auto?'参考問題を貼り付けると、AIが文法・難易度・出題形式を判断して類題を作ります。':'参考問題を下の入力欄に貼り付けてください。';
- $('sourceLabel').textContent=original?'問題をまとめて貼り付け（解答・訳は「解答：」「訳：」で明示、個人情報を含めない）':logic?'参考問題・既存問題（個人情報を含めない）':'英文（個人情報を含めない）';
+ $('countTotal').hidden=$('countSettings').hidden;
+ $('settingsTitle').textContent=logic?'作成方法と設定':'問題数の設定';
+ $('ronpyoHelp').textContent=original?'貼り付けた問題を変更せずに、AIが出題形式を判別し、Yoshi.Labで練習できる形式に変換します。':register?'1行につき1問を貼り付けてください。AIは原文と順番を維持し、解答と解説を補います。':auto?'参考問題を貼り付けると、AIが文法・難易度・出題形式を判断して類題を作ります。':'参考問題を本文欄に貼り付けてください。';
+ $('sourceLabel').textContent=original?'登録する問題':logic?'参考問題・既存問題':'教材本文';
+ $('sourceTip').hidden=!original;
+ $('source').placeholder=original?'元の問題をまとめて貼り付けてください':logic?'ここに問題を貼り付けてください':'ここに英文を貼り付けてください';
  const active=logic?ronpyoTypes:productionTypes.map(([type])=>type);
  $('categoryCounts').replaceChildren(...active.map(type=>countLabels[type]));
  $('manualType').replaceChildren(...types.filter(([type])=>logic||!['wordForm','reorder','composition'].includes(type)).map(([type,title])=>new Option(title,type)));
@@ -185,8 +238,15 @@ function prefixed(value,label){
 }
 const itemState=item=>item.withdrawing?'取り下げ保留':item.pending?'公開保留':item.status;
 const historyStates=['要確認','承認済','公開済','公開保留','取り下げ保留','取下げ済'];
+function showSourceSize(){
+ const length=$('source').value.length;
+ $('sourceSize').textContent=length.toLocaleString('ja-JP')+' / 20,000 文字';
+ $('sourceSize').classList.toggle('error',length>20000);
+}
+$('source').addEventListener('input',showSourceSize);
 function setStep(step){
  for(const part of $('workflow').children){
+  part.classList.toggle('complete',Number(part.dataset.step)<step);
   if(Number(part.dataset.step)===step)part.setAttribute('aria-current','step');
   else part.removeAttribute('aria-current');
  }
@@ -350,13 +410,14 @@ async function loadHistory(next) {
    const details=document.createElement('details'),summary=document.createElement('summary');
    details.className='history-card';
    details.dataset.panel=batch.batchId;
-   summary.textContent=historyTitle(batch);
-   const meta=document.createElement('p');
+   const title=document.createElement('span');
+   title.textContent=historyTitle(batch);
+   const meta=document.createElement('span');
    meta.className='history-meta';
    const date=Date.parse(batch.createdAt);
    meta.textContent=(Number.isFinite(date)?historyDate.format(date)+'（日本時間）':'日時不明')+
     ' · 取得 '+batch.items.length+'問（この検索条件で表示中）';
-   const states=document.createElement('div');
+   const states=document.createElement('span');
    states.className='history-states';
    const paintStates=()=>{
     states.replaceChildren();
@@ -373,7 +434,8 @@ async function loadHistory(next) {
    nextAction.className='help';
    nextAction.textContent=batch.pending?'公開または取り下げの保留を確認してください。完了するまで、この教材の編集は待機中です。':
     '分類を開いて問題を確認します。変更を保存したら、採用した問題を承認できます。';
-   details.append(summary,meta,states,nextAction);
+   summary.append(title,meta,states);
+   details.append(summary,nextAction);
    if(selectedSharedBatch||openPanels.has(details.dataset.panel))details.open=true;
    const bulk=historyBulk(batch,serial,paintStates,async result=>{
     await loadHistory(false);status.textContent='GitHubに公開しました。コミット '+result.commit;
@@ -664,7 +726,9 @@ function showQuota(quota){
  if(!quota)return;
  const when=quota.nextAvailableAt?'次回利用可能の目安 '+quotaTime.format(quota.nextAvailableAt)+'（日本時間）':'現在利用できます';
  const reset=quota.resetAt?' ／ 枠の更新 '+quotaTime.format(quota.resetAt)+'（日本時間）':'';
- $('generationQuota').textContent='成功枠 '+quota.successRemaining+' / 10 ／ リクエスト枠 '+quota.requestsRemaining+' / 20 ／ '+when+reset;
+ $('generationQuota').textContent='成功枠 '+quota.successRemaining+' / 10　リクエスト枠 '+quota.requestsRemaining+' / 20';
+ const availability=document.createElement('span');availability.textContent=when+reset;
+ $('generationQuota').append(availability);
  const then=quota.nextAvailableAt||quota.resetAt;
  if(then)quotaTimer=setTimeout(refreshQuota,Math.max(1000,then-Date.now()+250));
 }
@@ -880,7 +944,7 @@ $('checkMaster').addEventListener('click',async()=>{
 });
 $('applyMaster').addEventListener('click',()=>{
  if(busy||!masterCandidate||JSON.stringify(masterCandidate.selection)!==JSON.stringify(masterSelection()))return;
- $('source').value=masterCandidate.source;
+ $('source').value=masterCandidate.source;showSourceSize();
  clearMaster();
  $('source').focus();
  msg('英文を入力欄に反映しました。確認後に生成を実行してください');
@@ -907,7 +971,16 @@ $('saveManualShared').addEventListener('click',()=>{
  pendingShared={...draft,source:draft.sourceSnapshot,batchId:crypto.randomUUID()};
  void saveShared();
 });
+function showSelection(){
+ if(!draft)return;
+ const items=Object.values(draft.questions).flat();
+ const selected=items.filter(item=>item.accepted!==false).length;
+ $('adoption').textContent='採用 '+selected+' / '+items.length+' 問';
+ $('publishTarget').textContent=historyTitle(draft)+'　・　採用 '+selected+' 問';
+}
+$('questions').addEventListener('change',showSelection);
 function render(){if(!draft)return;
+ showSelection();
  setStep(2);
  $('reviewToPublish').hidden=Boolean(draft.manual||(sharedBatchId&&!sharedReview));
  $('reviewNext').textContent=draft.manual?'入力後に共有下書きとして保存すると、履歴から確認・承認できます。':'内容を確認し、STEP 3で公開先と件数を照合します。';
@@ -916,7 +989,7 @@ function render(){if(!draft)return;
 $('review').classList.remove('hidden');$('publishPanel').classList.toggle('hidden',Boolean(draft.manual||(sharedBatchId&&!sharedReview)));$('questions').replaceChildren();const categories=types.map(([type,title])=>[type,title,[...draft.questions[type].entries()]]);
 const sections=draft.originalCount?categories.flatMap(([type,title,entries])=>
  entries.map(entry=>[type,title,[entry]])).sort((a,b)=>a[2][0][1].sourceOrder-b[2][0][1].sourceOrder):categories;
-for(const [type,title,entries] of sections){if(!entries.length)continue;const section=document.createElement('section');section.className='category';const h=document.createElement('h3');h.textContent=draft.originalCount?title:title+' ('+entries.length+'問)';section.append(h);for(const [index,item] of entries){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(item.sourceOrder??index+1);top.append(num,l);card.append(top);
+for(const [type,title,entries] of sections){if(!entries.length)continue;const section=document.createElement('section');section.className='category';section.dataset.type=type;const h=document.createElement('h3');h.textContent=draft.originalCount?title:title+' ('+entries.length+'問)';section.append(h);for(const [index,item] of entries){const card=document.createElement('div');card.className='question';const top=document.createElement('div');top.className='question-head';const l=document.createElement('label'),checked=document.createElement('input');checked.type='checkbox';checked.checked=item.accepted!==false;checked.addEventListener('change',()=>item.accepted=checked.checked);l.append(checked,document.createTextNode('採用する'));const num=document.createElement('strong');num.textContent='問'+(item.sourceOrder??index+1);top.append(num,l);card.append(top);
 const warning=draft.warnings?.find(w=>w.order===item.sourceOrder);
 if(warning){const note=document.createElement('p');note.className='status error';note.textContent='原文を確認してください。'+warning.message;card.append(note);}
 field(card,'問題文',item.question,v=>item.question=v);if(item.shortAnswer!==undefined)field(card,'簡単 ver.',item.shortAnswer,v=>item.shortAnswer=v);field(card,item.shortAnswer!==undefined?'難しい ver.':'正解・模範解答',item.answer,v=>item.answer=v);field(card,'日本語訳・補足',item.translation,v=>item.translation=v);section.append(card)}$('questions').append(section)}}
@@ -955,6 +1028,7 @@ if(data.sharedDraft===true){
  $('reviewNext').textContent='共有下書きを保存しています。保存が完了すると承認へ進めます。';
  void saveShared();
 }
+$('review').scrollIntoView({block:'start'});
 msg(original?data.originalCount+'問を原文の順で取り込みました。原文の誤りや解答・訳を確認し、採用する問題を選んでください。':'生成完了。内容を確認して採用する問題を選んでください');
 }catch(error){
  if(serial!==authSerial)return;
@@ -969,7 +1043,7 @@ msg(original?data.originalCount+'問を原文の順で取り込みました。�
 }finally{setBusy(false)}});
 
 $('save').addEventListener('click',()=>{try{if(!draft)throw Error('保存する問題がありません');localStorage.setItem(storageKey,JSON.stringify(draft));msg('この端末のブラウザに下書きを保存しました（共有・自動バックアップではありません）')}catch(e){msg(e.message,true)}});
-$('restore').addEventListener('click',()=>{try{const data=JSON.parse(localStorage.getItem(storageKey)||'null');if(!data)throw Error('保存済み下書きがありません');sharedBatchId='';sharedReview=null;$('openSharedBatch').hidden=true;draft=normalize(data,data);clearMaster();for(const id of ['subject','lesson','part','source'])$(id).value=draft[id];render();msg('下書きを復元しました')}catch(e){msg(e.message,true)}});
+$('restore').addEventListener('click',()=>{try{const data=JSON.parse(localStorage.getItem(storageKey)||'null');if(!data)throw Error('保存済み下書きがありません');sharedBatchId='';sharedReview=null;$('openSharedBatch').hidden=true;draft=normalize(data,data);clearMaster();for(const id of ['subject','lesson','part','source'])$(id).value=draft[id];updateFormat();showSourceSize();render();msg('下書きを復元しました')}catch(e){msg(e.message,true)}});
 $('reviewToPublish').addEventListener('click',()=>setStep(3));
 $('publish').addEventListener('click',async()=>{
  if(busy||pendingShared)return;
@@ -1033,5 +1107,5 @@ $('publish').addEventListener('click',async()=>{
   if(review&&!sharedReview&&serial===authSerial)$('publish').disabled=true;
  }
 });
-window.YoshiAccount.subscribe(async()=>{const serial=++authSerial;resetSheetReflection();$('workflow').classList.add('hidden');setStep(1);generateButton.textContent=actionLabel();msg('');clearTimeout(quotaTimer);$('generationQuota').textContent='';$('questionMasterConnection').textContent='';$('checkQuestionMaster').disabled=false;$('history').classList.add('hidden');$('historyResults').replaceChildren();$('historyStatus').textContent='';$('historyNext').classList.add('hidden');pendingShared=null;sharedSaving=false;sharedBatchId='';sharedReview=null;selectedSharedBatch='';$('openSharedBatch').hidden=true;$('sharedStatus').textContent='';$('retryShared').classList.add('hidden');clearMaster();$('masterCheckStatus').textContent='';$('checkMaster').disabled=false;draft=null;$('review').classList.add('hidden');$('publishPanel').classList.add('hidden');$('questions').replaceChildren();$('source').value='';const a=window.YoshiAccount;if(!a)return;try{if(!a.user){$('authStatus').textContent='教員ダッシュボードでGoogleログインしてください';$('editor').classList.add('hidden');return}const allowed=await a.isTeacher();if(serial!==authSerial)return;$('authStatus').textContent=allowed?'教員権限を確認しました':'教員権限がありません';$('editor').classList.toggle('hidden',!allowed);$('history').classList.toggle('hidden',!allowed);if(allowed){$('workflow').classList.remove('hidden');void refreshQuota();}}catch(e){$('authStatus').textContent='教員権限を確認できません: '+e.message;$('editor').classList.add('hidden')}});
+window.YoshiAccount.subscribe(async()=>{const serial=++authSerial;resetSheetReflection();$('workflow').classList.add('hidden');setStep(1);generateButton.textContent=actionLabel();msg('');clearTimeout(quotaTimer);$('generationQuota').textContent='';$('questionMasterConnection').textContent='';$('checkQuestionMaster').disabled=false;$('history').classList.add('hidden');$('historyResults').replaceChildren();$('historyStatus').textContent='';$('historyNext').classList.add('hidden');pendingShared=null;sharedSaving=false;sharedBatchId='';sharedReview=null;selectedSharedBatch='';$('openSharedBatch').hidden=true;$('sharedStatus').textContent='';$('retryShared').classList.add('hidden');clearMaster();$('masterCheckStatus').textContent='';$('checkMaster').disabled=false;draft=null;$('review').classList.add('hidden');$('publishPanel').classList.add('hidden');$('questions').replaceChildren();$('source').value='';showSourceSize();const a=window.YoshiAccount;if(!a)return;try{if(!a.user){$('authStatus').textContent='教員ダッシュボードでGoogleログインしてください';$('editor').classList.add('hidden');return}const allowed=await a.isTeacher();if(serial!==authSerial)return;$('authStatus').textContent=allowed?'教員権限を確認しました':'教員権限がありません';$('editor').classList.toggle('hidden',!allowed);$('history').classList.toggle('hidden',!allowed);if(allowed){$('workflow').classList.remove('hidden');void refreshQuota();}}catch(e){$('authStatus').textContent='教員権限を確認できません: '+e.message;$('editor').classList.add('hidden')}});
 </script></body></html>
