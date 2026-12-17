@@ -157,10 +157,27 @@ with sync_playwright() as p:
   assert page.locator('#editor').is_hidden()
   page.evaluate('window.YoshiAccount.login()');page.locator('#editor').wait_for(state='visible')
   assert page.locator('#countTotal').inner_text()=='合計 10 問'
-  page.screenshot(path=f'/tmp/studio-149-start-{width}.png',full_page=False)
+  page.wait_for_function("document.getElementById('generationQuota').textContent.includes('成功枠')")
+  assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+  assert page.evaluate('''() => {
+   const rect = selector => document.querySelector(selector).getBoundingClientRect();
+   const auth = rect('#authStatus'), history = rect('.history-link');
+   const left = rect('.material'), right = rect('.settings');
+   return (history.bottom <= auth.top || history.right <= auth.left) &&
+    (innerWidth > 800 ? left.right <= right.left : left.bottom <= right.top);
+  }''')
+  page.screenshot(path=f'/tmp/studio-149-start-{width}.png',full_page=True)
+  plus=page.get_by_role('button',name='単語を1問増やす',exact=True)
+  minus=page.get_by_role('button',name='単語を1問減らす',exact=True)
+  plus.click()
+  assert page.locator('#countTotal').inner_text()=='合計 11 問'
+  minus.click()
+  assert page.locator('#countTotal').inner_text()=='合計 10 問'
   page.locator('#categoryCounts input').first.fill('0')
+  assert minus.is_disabled()
   assert page.locator('#countTotal').inner_text()=='合計 8 問'
   for category in page.locator('#categoryCounts input').all():category.fill('20')
+  assert plus.is_disabled()
   assert page.locator('#countTotal').inner_text()=='合計 100 問'
   page.locator('#resetCounts').click()
   assert page.locator('#countTotal').inner_text()=='合計 10 問'
@@ -173,6 +190,7 @@ with sync_playwright() as p:
   calls.clear()
   page.locator('#lesson').fill('TEST');page.locator('#source').fill('Manual draft')
   page.locator('#fetchMaster').click();page.locator('#masterPreview').wait_for(state='visible')
+  assert page.locator('#sourceSize').inner_text()=='12 / 20,000 文字'
   assert page.locator('#source').input_value()=='Manual draft'
   assert 'We protect the ocean.' in page.locator('#masterText').inner_text()
   assert calls==['/textbook-master']
@@ -236,6 +254,7 @@ with sync_playwright() as p:
   history_context,history_page=teacher_context()
   history_page.locator('#historyForm [name=lesson]').fill('TEST')
   history_page.get_by_role('button',name='履歴を検索').click()
+  history_page.locator('#historyResults summary .history-state').first.wait_for(state='visible')
   history_page.locator('#historyResults > details > summary').click()
   history_page.get_by_text('単語 / 要確認 / ocean').click()
   assert history_page.get_by_role('button',name='保存済みの内容を承認').is_visible()
@@ -315,6 +334,8 @@ with sync_playwright() as p:
   review_page.locator('#publish').wait_for(state='visible')
   review_page.locator('.question textarea').first.fill('Edited review question')
   review_page.locator('.question input[type=checkbox]').nth(1).uncheck()
+  assert review_page.locator('#adoption').inner_text()=='採用 9 / 10 問'
+  assert '採用 9 問' in review_page.locator('#publishTarget').inner_text()
   confirmations=[]
   def confirm_review(dialog):
    confirmations.append(dialog.message)
