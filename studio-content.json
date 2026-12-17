@@ -1024,5 +1024,144 @@
     },
     "publishedAt": "2026-12-02T06:14:39.386Z",
     "studioPublication": "c3c66707-c7da-431e-9e89-9e66e4945a21:2"
+  },
+  {
+    "subject": "論表",
+    "id": "19",
+    "name": "分詞(3)",
+    "questions": {
+      "vocabulary": [],
+      "cloze": [
+        {
+          "question": "1)　率直に言うと，このマンガは好きではない。\n(　　　　　　) (　　　　　　), I don’t like this comic.",
+          "answer": "Frankly / speaking",
+          "translation": "率直に言うと，このマンガは好きではない。",
+          "sourceOrder": 5,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:cloze:1:original:5"
+        },
+        {
+          "question": "2)　勉強と言えば，どんな科目に興味があるの？\n(　　　　　　) (　　　　　　) study, what subjects are you interested in?",
+          "answer": "Speaking / of",
+          "translation": "勉強と言えば，どんな科目に興味があるの？",
+          "sourceOrder": 6,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:cloze:2:original:6"
+        },
+        {
+          "question": "3)　昨日天気がよかったので，私たちはハイキングに行った。\nIt (　　　　　　) a sunny day yesterday, we went for a hike.",
+          "answer": "being",
+          "translation": "昨日天気がよかったので，私たちはハイキングに行った。",
+          "sourceOrder": 7,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:cloze:3:original:7"
+        },
+        {
+          "question": "4)　こんなこと，目をつぶったままでできるよ。\nI can do this (　　　　　　) my eyes (　　　　　　).",
+          "answer": "with / closed",
+          "translation": "こんなこと，目をつぶったままでできるよ。",
+          "sourceOrder": 8,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:cloze:4:original:8"
+        }
+      ],
+      "qa": [],
+      "trueFalse": [],
+      "discussion": [],
+      "idiom": [],
+      "reorder": [
+        {
+          "question": "1)　(having, time, much, not), Matt only ate a little bread for breakfast.",
+          "answer": "Not having much time, Matt only ate a little bread for breakfast.",
+          "translation": "あまり時間がなかったので、マットは朝食にほんの少しのパンしか食べなかった。",
+          "sourceOrder": 1,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:reorder:1:original:1"
+        },
+        {
+          "question": "2)　(English, in, simple, written), this novel is easy to read.",
+          "answer": "Written in simple English, this novel is easy to read.",
+          "translation": "簡単な英語で書かれているので、この小説は読みやすい。",
+          "sourceOrder": 2,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:reorder:2:original:2"
+        },
+        {
+          "question": "3)　(the, read, having, book), Meg lent it to me.",
+          "answer": "Having read the book, Meg lent it to me.",
+          "translation": "その本を読み終えていたので、メグはそれを私に貸してくれた。",
+          "sourceOrder": 3,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:reorder:3:original:3"
+        },
+        {
+          "question": "4)　(seen, the movie, having, never), I don’t know its story.",
+          "answer": "Having never seen the movie, I don’t know its story.",
+          "translation": "その映画を一度も見たことがないので、私はそのストーリーを知らない。",
+          "sourceOrder": 4,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:reorder:4:original:4"
+        }
+      ],
+      "composition": [
+        {
+          "question": "1)　Not deciding which dictionary to buy, I checked the reviews*.\n*review「レビュー，口コミ」",
+          "answer": "どの辞書を買うか決められなかったので、私はレビューをチェックした。",
+          "translation": "Not deciding〜は否定の分詞構文で「〜しなかったので／決められず」の意味になります。which dictionary to buyで「どの辞書を買うべきか」を表します。",
+          "sourceOrder": 9,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:composition:1:original:9"
+        },
+        {
+          "question": "2)　Surrounded by the sea, Japan has a mild climate.",
+          "answer": "海に囲まれているので、日本は温暖な気候をしている。",
+          "translation": "Surrounded by〜は過去分詞を用いた受動の分詞構文で、「〜に囲まれているので」という意味を表します。",
+          "sourceOrder": 10,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:composition:2:original:10"
+        },
+        {
+          "question": "3)　Having lived in Germany, Kaoru knows a lot about German food.",
+          "answer": "ドイツに住んでいたことがあるので、カオルはドイツ料理についてよく知っている。",
+          "translation": "Having lived〜は完了形の分詞構文で、主節の時制よりも前の過去の経験・事実を表します。",
+          "sourceOrder": 11,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:composition:3:original:11"
+        },
+        {
+          "question": "4)　Strictly speaking, spiders are not insects.",
+          "answer": "厳密に言うと、クモは昆虫ではない。",
+          "translation": "Strictly speakingは「厳密に言うと」という意味の慣用的な分詞構文（独立分詞構文）です。",
+          "sourceOrder": 12,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:composition:4:original:12"
+        },
+        {
+          "question": "5)　Taking everything into consideration, our school festival was a success.",
+          "answer": "すべてのことを考慮に入れると、私たちの文化祭は成功だった。",
+          "translation": "Taking ... into considerationは「…を考慮に入れると」という意味の独立分詞構文です。",
+          "sourceOrder": 13,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:composition:5:original:13"
+        },
+        {
+          "question": "1)　エンジンをかけたまま車を離れてはいけません。\t（runを使って）\nYou shouldn’t leave your car, (　　　　　　　　).",
+          "answer": "with the engine running",
+          "translation": "エンジンをかけたまま車を離れてはいけません。",
+          "sourceOrder": 14,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:composition:6:original:14"
+        },
+        {
+          "question": "2)　天気が許せば，私たちは今週末にキャンプに行く予定だ。\n(　　　　　　　　　　　　）, we will go camping this weekend.",
+          "answer": "Weather permitting",
+          "translation": "天気が許せば，私たちは今週末にキャンプに行く予定だ。",
+          "sourceOrder": 15,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:composition:7:original:15"
+        },
+        {
+          "question": "3)　においから判断すると，夕食の準備は整っているようだ。\n(　　　　　　                                 　　  　　　　　　), dinner must be ready.",
+          "answer": "Judging from the smell",
+          "translation": "においから判断すると，夕食の準備は整っているようだ。",
+          "sourceOrder": 16,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:composition:8:original:16"
+        },
+        {
+          "question": "4)　気分がよくなかったので，私はベッドで寝ていた。\n（　　　　　　　　　　　　　　　　　　　　　　　　　　　　）",
+          "answer": "Not feeling well, I stayed in bed.",
+          "translation": "気分がよくなかったので，私はベッドで寝ていた。",
+          "sourceOrder": 17,
+          "studioQuestionId": "5f565d52-fec7-4d03-aa08-c5c835f37698:composition:9:original:17"
+        }
+      ]
+    },
+    "publishedAt": "2026-12-17T03:49:40.206Z",
+    "studioPublication": "5f565d52-fec7-4d03-aa08-c5c835f37698:2"
   }
 ]
