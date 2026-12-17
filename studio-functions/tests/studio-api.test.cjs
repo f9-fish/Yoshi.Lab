@@ -20,7 +20,7 @@ const sheetValues=(opts,values)=>({valueRanges:JSON.parse(opts.body).dataFilters
 const variant=(question,i)=>question.endsWith('?')?question.slice(0,-1)+' for example '+i+'?':question+' '+i;
 const questions=()=>({vocabulary:[{question:'ocean',answer:'海',translation:'海'}],cloze:[{question:'We (protect) the ocean.',answer:'私たちは海を守る。',translation:'protectは守る'}],qa:[{question:'Do we protect the ocean?',answer:'Yes, we do.',translation:'何を守りますか'}],trueFalse:[{question:'We protect the ocean.',answer:'True',translation:'海を守る'}],discussion:[{question:'How did Mina help?',answer:'She collected rubbish.',shortAnswer:'By collecting rubbish.',translation:'ミナはどのように協力しましたか'}]});
 const input={subject:'英C',lesson:'TEST',part:'1',source:'We protect the ocean.',count:1};
-function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,clock,masterConfig={},masterResponse,sheetIdentity}={}){
+function harness({uid='teacher-test',teacher=true,provider='google.com',verified=true,quota=true,sha='old',geminiFail=false,model='gemini-configured-test-model',geminiResponse,githubResponse,materialSettings=require('../../material-seasons.json'),clock,masterConfig={},masterResponse,sheetIdentity}={}){
  let handler;const calls=[],reads=[],logs=[];
  const quotaData=new Map(),quotaState={transactions:[]};
  const dbRef=p=>{
@@ -35,9 +35,12 @@ function harness({uid='teacher-test',teacher=true,provider='google.com',verified
    },
   };
  };
- const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},warn(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='node:crypto')return require(name);if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='google-auth-library')return {OAuth2Client:class{
+ const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},warn(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});
+ if(url.endsWith('/contents/material-seasons.json?ref=main'))return new Response(JSON.stringify({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(materialSettings)).toString('base64')}));
+ if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='node:crypto')return require(name);if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='google-auth-library')return {OAuth2Client:class{
   async verifyIdToken(options){return {getPayload:()=>sheetIdentity?.(options)};}
  }};
+ if(name==='./material-lessons.js')return require('../material-lessons.js');
  if(name==='./original-import.cjs')return require('../original-import.cjs');
  if(name==='firebase-admin/auth')return {getAuth:()=>({getUserByProviderUid:async(provider,sub)=>{
   assert.equal(provider,'google.com');assert.equal(sub,'google-sub');return {uid};
@@ -1238,9 +1241,11 @@ test('original worksheet: mixed source → saved Sheet → teacher edit/approval
  const preview=await h.send('preview',selection);
  assert.equal(preview.code,200,JSON.stringify(preview.data));
  assert.equal(preview.data.newCount,5);
- const published=await h.send('publish',{...selection,expectedSha:preview.data.sha});
+ const published=await h.send('publish',{...selection,expectedSha:preview.data.sha,unitTitle:'分詞の復習'});
  assert.equal(published.code,200,JSON.stringify(published.data));
  assert.ok(rows.slice(1,-1).every(row=>row[10]==='公開済'));
+ assert.equal(entries[0].materialSeason,require('../../material-seasons.json').current);
+ assert.equal(entries[0].unitTitle,'分詞の復習');
  assert.equal(entries[0].questions.composition[1].translation,'先生の追記');
  const ctx={YoshiRonpyoFormat:require('../ronpyo-format.js')};ctx.window=ctx;
  for(const path of ['../../ronpyo-practice.js','../../practice-parts.js'])vm.runInNewContext(fs.readFileSync(require.resolve(path),'utf8'),ctx);
@@ -1383,4 +1388,21 @@ test('numbered translations accept a bare response array, keep existing answers 
   assert.equal(failed.data.quota.successRemaining,10);
   assert.equal(mock.calls.length,1);
  }
+});
+
+test('publication trusts only the repository material season and blocks missing settings before PUT',async()=>{
+ const request={...input,lesson:'20',questions:questions(),expectedSha:'old',materialSeason:99,unitTitle:'テスト単元'};
+ const h=harness({materialSettings:{...require('../../material-seasons.json'),current:3}});
+ const preview=await h.send('preview',{...request,publicationOptions:true});
+ assert.equal(preview.data.unitTitle,'');
+ assert.deepEqual(Object.keys(preview.data.choices),['append']);
+ const reply=await h.send('publish',request);
+ assert.equal(reply.code,200,JSON.stringify(reply.data));
+ const put=h.calls.find(c=>c.opts.method==='PUT');
+ const [group]=JSON.parse(Buffer.from(JSON.parse(put.opts.body).content,'base64'));
+ assert.equal(group.materialSeason,3);
+ assert.equal(group.unitTitle,'テスト単元');
+ const missing=harness({materialSettings:{}});
+ assert.equal((await missing.send('publish',request)).code,503);
+ assert.ok(!missing.calls.some(c=>c.opts.method==='PUT'));
 });

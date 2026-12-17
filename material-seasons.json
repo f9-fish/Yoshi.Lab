@@ -1,0 +1,15 @@
+{
+  "current": 2,
+  "legacy": [
+    {"subject":"英C", "id":"7", "season":1},
+    {"subject":"英C", "id":"8", "season":2, "firstPart":2},
+    {"subject":"論表", "id":"12", "season":1},
+    {"subject":"論表", "id":"13", "season":1},
+    {"subject":"論表", "id":"14", "season":1},
+    {"subject":"論表", "id":"15", "season":1},
+    {"subject":"論表", "id":"16", "season":1},
+    {"subject":"論表", "id":"Extra Lesson 1", "season":1},
+    {"subject":"論表", "id":"17", "season":2, "unitTitle":"分詞(1)"},
+    {"subject":"論表", "id":"19", "season":2, "unitTitle":"分詞(3)"}
+  ]
+}

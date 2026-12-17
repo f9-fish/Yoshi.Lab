@@ -24,7 +24,8 @@
       "idiom": []
     },
     "publishedAt": "2026-12-01T08:23:38.281Z",
-    "studioPublication": "617efe94-bbe9-440c-8db9-2b5f019bc285:9"
+    "studioPublication": "617efe94-bbe9-440c-8db9-2b5f019bc285:9",
+    "materialSeason": 2
   },
   {
     "subject": "英C",
@@ -266,7 +267,8 @@
       ]
     },
     "publishedAt": "2026-12-01T16:06:20.112Z",
-    "studioPublication": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:2"
+    "studioPublication": "39ef5d0f-55fd-4f83-85c3-07e31334cc16:2",
+    "materialSeason": 2
   },
   {
     "subject": "英C",
@@ -508,7 +510,8 @@
       ]
     },
     "publishedAt": "2026-12-07T04:31:00.717Z",
-    "studioPublication": "0caca70c-9601-4aad-bd3c-9b886b995bba:2"
+    "studioPublication": "0caca70c-9601-4aad-bd3c-9b886b995bba:2",
+    "materialSeason": 2
   },
   {
     "subject": "英C",
@@ -713,7 +716,8 @@
       ]
     },
     "publishedAt": "2026-12-09T13:59:03.923Z",
-    "studioPublication": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:8"
+    "studioPublication": "4f853ae7-bf7a-4493-87ae-83cfe0ea0af7:8",
+    "materialSeason": 2
   },
   {
     "subject": "英C",
@@ -894,7 +898,8 @@
       ]
     },
     "publishedAt": "2026-12-16T07:35:00.968Z",
-    "studioPublication": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:2"
+    "studioPublication": "a95a6e62-345f-4e6c-aba4-1a478ad84dfd:2",
+    "materialSeason": 2
   },
   {
     "subject": "論表",
@@ -1023,7 +1028,9 @@
       ]
     },
     "publishedAt": "2026-12-02T06:14:39.386Z",
-    "studioPublication": "c3c66707-c7da-431e-9e89-9e66e4945a21:2"
+    "studioPublication": "c3c66707-c7da-431e-9e89-9e66e4945a21:2",
+    "materialSeason": 2,
+    "unitTitle": "分詞(1)"
   },
   {
     "subject": "論表",
@@ -1162,6 +1169,8 @@
       ]
     },
     "publishedAt": "2026-12-17T03:49:40.206Z",
-    "studioPublication": "5f565d52-fec7-4d03-aa08-c5c835f37698:2"
+    "studioPublication": "5f565d52-fec7-4d03-aa08-c5c835f37698:2",
+    "materialSeason": 2,
+    "unitTitle": "分詞(3)"
   }
 ]

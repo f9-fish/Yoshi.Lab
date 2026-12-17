@@ -9,6 +9,7 @@ const {
   CLOSED_QA_PROMPT,OPEN_QA_PROMPT,OPEN_QA_DUAL_PROMPT,validGeneratedOpenQa, validGeneratedClosedQa, TYPES, PRACTICE_TYPES, LEGACY_TYPES, RONPYO_TYPES, compactQuestions, checkInput, checkQuestions, normalizeContent,
   describeSlot, normalizedKey, generationCounts, additions, mergeQuestions, containsQuestions
 }=require('./studio-core.cjs');
+const materials=require('./material-lessons.js');
 const originalImport=require('./original-import.cjs');
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
 
@@ -113,6 +114,24 @@ async function currentContent(ref){
  if(!Array.isArray(parsed))throw fail(502,'公開教材のルート形式が不正です');
  return {sha:result.sha,content:parsed};
 }
+// Read the same versioned policy as Pages. Never accept a season from a client.
+async function materialSettings(){
+ const file=await gh('GET',undefined,'/contents/material-seasons.json?ref='+BRANCH);
+ try{
+  if(file?.type!=='file'||file.encoding!=='base64')throw Error();
+  const settings=JSON.parse(Buffer.from(file.content,'base64').toString('utf8'));
+  materials.catalog(settings);
+  return settings;
+ }catch{throw fail(503,'教材シーズン設定を確認できません。公開を停止しました');}
+}
+function publicationMetadata(settings,content,slot,title){
+ try{return materials.metadata(settings,content,slot,title);}
+ catch(error){throw fail(409,error.message);}
+}
+function nextPublication(settings,content,slot,entry,title){
+ publicationMetadata(settings,content,entry,title);
+ return normalizeContent(materials.publish(settings,content,entry,title,slot));
+}
 const questionCount=questions=>TYPES.reduce((sum,type)=>sum+(questions?.[type]?.length||0),0);
 function managedOptions(plan,previous,sha){
  const selectedCount=questionCount(plan.questions),previousCount=questionCount(previous?.questions);
@@ -150,6 +169,8 @@ async function publishManaged(body,options){
  }
  if(mode==='replace'&&(!draft.operation&&body.publicationMode!=='replace'||body.allowReplace!==true))
   throw fail(409,'上書き公開の明示確認が必要です');
+ const settings=await materialSettings();
+ publicationMetadata(settings,existing.content,draft,body.unitTitle);
  const publishOptions={...options,publicationMode:mode,allowPartialAppend:body.publicationMode==='append'};
  const plan=await managedPublication(body,publishOptions,false,
   questions=>mode==='replace'?questions:additions(previous,questions));
@@ -182,7 +203,7 @@ async function publishManaged(body,options){
   }))]));
   const entry={...slot,subject:plan.subject,id:slot?.id??plan.lesson,name:slot?.name??plan.part,questions:compactQuestions(mode==='replace'?attributed:mergeQuestions(slot,attributed)),
    publishedAt:new Date().toISOString(),studioPublication:plan.operation};
-  const next=normalizeContent([...latest.content.filter(x=>normalizedKey(x)!==normalizedKey(plan)),entry]);
+  const next=nextPublication(settings,latest.content,slot,entry,body.unitTitle);
   const content=Buffer.from(JSON.stringify(next,null,2)+'\n','utf8').toString('base64');
   const saved=await gh('PUT',{message,content,branch:BRANCH,...(latest.sha?{sha:latest.sha}:{})});
   commit=saved.commit?.sha;
@@ -204,8 +225,14 @@ function removePublishedQuestion(content,plan){
   throw fail(409,'公開項目の元IDと内容を一意に確認できません。管理者に確認してください');
  const entry={...match.entry,questions:{...match.entry.questions,
   [plan.type]:match.entry.questions[plan.type].filter(item=>item!==match.item)}};
+ // Keep the introduction season after withdrawal of the final published problem.
+ const keepMetadata=entry.materialSeason&&!content.some(g=>g!==match.entry&&
+  materials.key(g.subject,g.id)===materials.key(entry.subject,entry.id)&&g.materialSeason);
  return normalizeContent(content.flatMap(group=>group!==match.entry?[group]:
-  Object.values(entry.questions).some(items=>items.length)?[entry]:[]));
+  Object.values(entry.questions).some(items=>items.length)?[entry]:keepMetadata?[{
+   subject:entry.subject,id:entry.id,name:entry.name,questions:entry.questions,materialOnly:true,
+   materialSeason:entry.materialSeason,...(entry.unitTitle?{unitTitle:entry.unitTitle}:{}),
+  }]:[]));
 }
 
 async function withdrawManaged(body,options,apply){
@@ -602,7 +629,8 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    const previous=existing.content.find(x=>normalizedKey(x)===normalizedKey(plan));
    const added=plan.operation?plan.questions:additions(previous,plan.questions);
    if(req.body.publicationOptions===true&&!plan.operation)
-    return json(res,200,{sha:existing.sha,slot:describeSlot(plan),...managedOptions(plan,previous,existing.sha)});
+    return json(res,200,{sha:existing.sha,slot:describeSlot(plan),...managedOptions(plan,previous,existing.sha),
+     unitTitle:publicationMetadata(await materialSettings(),existing.content,plan).unitTitle||''});
    if(options.manualQuestionIds&&Object.values(added).flat().length!==options.manualQuestionIds.length)
     throw fail(409,'公開済みの問題と重複しています');
    return json(res,200,{sha:plan.operation?plan.expectedSha:existing.sha,slot:describeSlot(plan),
@@ -659,9 +687,12 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    const slot=describeSlot(input);
    const previous=existing.content.find(x=>normalizedKey(x)===normalizedKey(input));
    const added=additions(previous,questions);
-   return json(res,200,{sha:existing.sha,slot,replacing:false,appending:true,
-    previousCount:previous?Object.values(previous.questions||{}).reduce((n,arr)=>n+(Array.isArray(arr)?arr.length:0),0):0,
-    newCount:Object.values(added).reduce((n,arr)=>n+arr.length,0)});
+   const previousCount=questionCount(previous?.questions),newCount=questionCount(added);
+   const preview={sha:existing.sha,slot,replacing:false,appending:true,previousCount,newCount};
+   if(req.body.publicationOptions!==true||!newCount)return json(res,200,preview);
+   return json(res,200,{...preview,selectedCount:questionCount(questions),duplicateCount:questionCount(questions)-newCount,
+    unitTitle:publicationMetadata(await materialSettings(),existing.content,input).unitTitle||'',
+    choices:{append:{enabled:true,afterCount:previousCount+newCount}}});
   }
   if(action==='publish'){
    const input=checkInput(req.body);
@@ -680,8 +711,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
    }
    const entry={...previous,subject:input.subject,id:previous?.id??input.lesson,name:previous?.name??input.part,questions:compactQuestions(mergeQuestions(previous,added)),
     publishedAt:new Date().toISOString()};
-   const rest=existing.content.filter(x=>normalizedKey(x)!==normalizedKey(input));
-   const next=normalizeContent([...rest,entry]);
+   const next=nextPublication(await materialSettings(),existing.content,previous,entry,req.body.unitTitle);
    const content=Buffer.from(JSON.stringify(next,null,2)+'\n','utf8').toString('base64');
    const save=await gh('PUT',{message:'content: publish AI materials for '+describeSlot(input),
     content,branch:BRANCH,...(existing.sha?{sha:existing.sha}:{})});

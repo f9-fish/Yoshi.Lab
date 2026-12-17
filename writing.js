@@ -12,6 +12,7 @@
   $('dataStatus').textContent='問題データを読み込み中…';
   try{
    const [writing,studio]=await Promise.all([json('./writing_questions.json'),(window.YoshiStudioPractice?.load()??Promise.resolve([]))]);
+   await YoshiLessonSeasons.ready;
    rows=W.questions([...writing,...studio.flatMap(group=>group.qa)]);
    const sources=await Promise.allSettled(['lessons.json','vocabulary.json','ronpyo_text.json','ronpyo_vocab.json'].map(p=>json('./'+p)));
    groups=sources.flatMap(s=>s.status==='fulfilled'&&Array.isArray(s.value)?s.value:[]);

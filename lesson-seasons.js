@@ -1,23 +1,25 @@
 /* Textbook introduction seasons. This catalog is independent of ranking seasons. */
 globalThis.YoshiLessonSeasons=(()=>{
- const dailySeason=2;
- const catalog={
-  '英C':[
-   // Lesson 8 is shown in Season 2; its Part 1 was introduced earlier.
-   {season:1,lessons:['7']},
-   {season:2,lessons:['8'],firstParts:{'8':2}},
-  ],
-  '論表':[
-   {season:1,lessons:['12','13','14','15','16','extra:1']},
-   {season:2,lessons:['17']},
-  ],
- };
+ const node=typeof module==='object';
+ const materials=node?require('./studio-functions/material-lessons.js'):globalThis.YoshiMaterialLessons;
+ let lookup=()=>undefined,settings,content=[];
+ function configure(config){
+  lookup=materials.catalog(config,content);
+  settings=config;
+ }
+ function register(data){
+  if(!materials)return;
+  content=Array.isArray(data)?data.filter(materials.published):[];
+  if(settings)configure(settings);
+ }
+ // If configuration is unavailable, retain all practice IDs and never mix seasons in Daily.
+ const ready=node?Promise.resolve(configure(require('./material-seasons.json'))):
+  fetch('./material-seasons.json',{cache:'no-store',signal:globalThis.AbortSignal?.timeout?.(4000)})
+   .then(r=>r.ok?r.json():Promise.reject()).then(configure).catch(()=>{});
  const compare=(a,b)=>a.localeCompare(b,'ja',{numeric:true,sensitivity:'base'});
- function key(id){
-  const extra=id.match(/^extra\s+(?:lesson\s+)?(\d+)(?=\s|$)/i);
-  if(extra)return 'extra:'+Number(extra[1]);
-  const lesson=id.match(/^(?:lesson\s+)?(\d+)(?=\s|$)/i);
-  return lesson?String(Number(lesson[1])):id;
+ function info(subject,id){
+  const item=lookup(subject,id);
+  return item?.conflict?undefined:item;
  }
  function label(id){
   if(/^extra\s+\d/i.test(id))return id.replace(/^extra\s+/i,'Extra Lesson ');
@@ -25,25 +27,20 @@ globalThis.YoshiLessonSeasons=(()=>{
  }
  function groups(subject,ids){
   const available=[...new Set(ids.filter(id=>typeof id==='string'&&id.trim()))].sort(compare);
-  const result=[];
-  const used=new Set();
-  for(const {season,lessons} of Object.hasOwn(catalog,subject)?catalog[subject]:[]){
-   const matched=lessons.flatMap(lesson=>available.filter(id=>key(id.trim())===lesson&&!used.has(id)));
-   matched.forEach(id=>used.add(id));
-   if(matched.length)result.push({season,ids:matched});
+  const bySeason=new Map();
+  for(const id of available){
+   const season=info(subject,id)?.season??null;
+   if(!bySeason.has(season))bySeason.set(season,[]);
+   bySeason.get(season).push(id);
   }
-  const unknown=available.filter(id=>!used.has(id));
-  if(unknown.length)result.push({season:null,ids:unknown});
-  return result;
+  return [...bySeason].sort(([a],[b])=>(a??Infinity)-(b??Infinity)).map(([season,ids])=>({season,ids}));
  }
  function partsInSeason(subject,season,id,part){
-  const lesson=key(String(id??'').trim());
-  const rule=Object.hasOwn(catalog,subject)&&catalog[subject].find(entry=>entry.season===season);
-  if(!rule?.lessons.includes(lesson))return false;
-  const first=rule.firstParts?.[lesson];
-  if(first===undefined)return true;
+  const rule=info(subject,id);
+  if(!season||rule?.season!==season)return false;
+  if(!rule.firstPart)return true;
   const partNumber=String(part??'').trim().match(/^(?:part\s*)?(\d+)$/i);
-  return Boolean(partNumber&&Number(partNumber[1])>=first);
+  return Boolean(partNumber&&Number(partNumber[1])>=rule.firstPart);
  }
  function render(root,subject,ids,makeButton){
   root.classList.add('lesson-season-list');
@@ -66,7 +63,12 @@ globalThis.YoshiLessonSeasons=(()=>{
    }
    const buttons=document.createElement('div');
    buttons.className='lesson-season-buttons';
-   for(const id of items)makeButton(buttons,id,label(id.trim()));
+   for(const id of items){
+    const title=info(subject,id)?.unitTitle;
+    const raw=label(id.trim());
+    const number=raw.match(/^(?:Extra Lesson|Lesson) \d+(?=\s|$)/i)?.[0]||raw;
+    makeButton(buttons,id,title?number+' '+title:raw,title);
+   }
    section.append(heading,buttons);
    root.append(section);
   }
@@ -93,11 +95,11 @@ globalThis.YoshiLessonSeasons=(()=>{
  }
  function renderCards(root,subject,ids,select,isDisabled=()=>false){
   root.classList.add('lesson-season-reference');
-  render(root,subject,ids,(mount,id,title)=>{
+  render(root,subject,ids,(mount,id,title,official)=>{
    const extra=title.match(/^Extra(?: Lesson)? (\d+)(?:\s+(.+))?$/i);
    const lesson=title.match(/^(Lesson \d+)(?:\s+(.+))?$/i);
-   const numberText=extra?'Extra '+extra[1]:lesson?.[1]||title;
-   const detailText=extra?.[2]||lesson?.[2]||'';
+   const numberText=extra?'Extra '+extra[1]:lesson?.[1]||label(id.trim());
+   const detailText=official||extra?.[2]||lesson?.[2]||'';
    const button=card(numberText,detailText);
    button.classList.toggle('lesson-season-extra',Boolean(extra));
    button.disabled=isDisabled(id);
@@ -105,6 +107,6 @@ globalThis.YoshiLessonSeasons=(()=>{
    mount.append(button);
   });
  }
- return Object.freeze({groups,label,partsInSeason,render,renderCards,card,dailySeason});
+ return Object.freeze({groups,label,partsInSeason,render,renderCards,card,ready,register,get dailySeason(){return settings?.current}});
 })();
 if(typeof module==='object')module.exports=globalThis.YoshiLessonSeasons;
