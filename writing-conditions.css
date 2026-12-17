@@ -1,0 +1,7 @@
+.writing-conditions,.writing-counter{font-size:.94rem;line-height:1.6;color:#bde5ff;font-weight:700;overflow-wrap:anywhere}
+.writing-counter{text-align:right;font-variant-numeric:tabular-nums;margin:.25rem 0}
+.writing-counter.matched{color:#74f5c1}
+.translation-options{display:grid;gap:.55rem;width:100%}
+.translation-options button{min-height:48px;text-align:left;white-space:normal;overflow-wrap:anywhere;line-height:1.55;font-size:1rem;padding:.7rem 1rem;background:#142c48;color:#f6fbff;border:1px solid #50779e;border-radius:.65rem}
+.translation-options button[aria-pressed=true]{border-color:#72deff;background:#154d75;box-shadow:inset 4px 0 #72deff}
+.translation-options button.correct-translation{opacity:1;border-color:#74f5c1;background:#124a45;color:#fff;box-shadow:inset 4px 0 #74f5c1}

@@ -10,6 +10,8 @@ group = {'subject':'英C','id':'8','name':'1','publishedAt':'2026-11-27T00:00:00
     'vocabulary':[{'question':'coast','answer':'海岸','translation':'名詞'}],
     'idiom':[{'question':'due to','answer':'〜のために','translation':'熟語'}],
     'cloze':[{'question':'It was (cold).','answer':'寒かった。','translation':'過去形'}],
+    'composition':[{'question':'私は寒かった。','answer':'I felt cold.','translation':'過去形',
+                    'conditions':{'wordCount':3,'grammar':'過去形','acceptedAnswers':['I was cold.']}}],
     'qa':[{'question':'Was it cold?','answer':'Yes, it was.','translation':'寒かったですか。'}],
     'discussion':[{'question':'How do you feel?','answer':'I feel cold.','translation':'理由を伝えましょう。'}],
 }}
@@ -126,6 +128,13 @@ with sync_playwright() as playwright:
         page.locator('#answer').fill('I feel warm.')
         page.locator('#submitAnswer').click()
         assert page.locator('#judgment').inner_text()=='解答例で自己確認'
+        assert_next_in_viewport(page,'#next')
+        assert page.locator('#prompt').inner_text()=='私は寒かった。'
+        assert '過去形' in page.locator('#required').inner_text()
+        page.locator('#answer').fill('i was cold')
+        assert page.locator('.writing-counter.matched').inner_text()=='✓ 3 / 3語'
+        page.locator('#submitAnswer').click()
+        assert page.locator('#judgment').inner_text()=='正解！'
         assert page.evaluate('window.savedPractice.length')==0
         page.close()
         print('PASS',width,'ordinary and extra vocabulary, AI-only XP, writing Q&A without XP',flush=True)

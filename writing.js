@@ -13,7 +13,7 @@
   try{
    const [writing,studio]=await Promise.all([json('./writing_questions.json'),(window.YoshiStudioPractice?.load()??Promise.resolve([]))]);
    await YoshiLessonSeasons.ready;
-   rows=W.questions([...writing,...studio.flatMap(group=>group.qa)]);
+   rows=W.questions([...writing,...studio.flatMap(group=>[...group.qa,...(group.writing||[])])]);
    const sources=await Promise.allSettled(['lessons.json','vocabulary.json','ronpyo_text.json','ronpyo_vocab.json'].map(p=>json('./'+p)));
    groups=sources.flatMap(s=>s.status==='fulfilled'&&Array.isArray(s.value)?s.value:[]);
    const missing=sources.some(s=>s.status==='rejected'||!Array.isArray(s.value));
@@ -32,16 +32,22 @@
   screen('lessonScreen');$('lessonScreen').querySelector('h2').focus();
  }
  function start(id){lesson=id;set=rows.filter(q=>q.subject===subject&&q.lesson===lesson);if(!set.length)return;index=0;records=[];screen('quizScreen');renderQuestion();}
+ let counter;
  function renderQuestion(){
   answered=false;hints=new Set();hintCount=0;const q=set[index];
-  window.YoshiFavorites?.show($('prompt'),q.studioQa?null:window.YoshiFavoriteQuestions.ref('writing','writing',q.id));
+  window.YoshiFavorites?.show($('prompt'),q.studioQa||q.conditions?null:window.YoshiFavoriteQuestions.ref('writing','writing',q.id));
   $('quizLesson').textContent=subject+' / '+YoshiLessonSeasons.label(lesson)+(q.unitName&&subject==='英C'?' / '+q.unitName:'');$('questionCount').textContent=(index+1)+' / '+set.length+'問';$('quizProgress').max=set.length;$('quizProgress').value=index;
   window.YoshiBattle?.open('quizScreen',{n:index+1,size:set.length,context:$('quizLesson').textContent,
    mode:q.studioQa==='open'?'Q&A  オープン':q.studioQa==='closed'?'Q&A  クローズド':'英作文対策',ungraded:q.studioQa==='open'});
   $('writingInstruction').hidden=!!q.studioQa;
   $('prompt').textContent=q.japanese;$('required').textContent=q.studioQa==='open'?'英文で答えて、解答例と比較しよう。':q.studioQa==='closed'?'本文に基づいて英文で答えよう。':q.requiredExpressions.length?'指定語・指定表現（すべて使用）：'+q.requiredExpressions.join(' ／ '):'指定語なし';
+  if(q.conditions)$('required').textContent=YoshiRonpyoFormat.conditionText(q.conditions);
+  counter?.dispose();
+  counter=null;
   $('hintContent').hidden=true;$('hintToggle').setAttribute('aria-expanded','false');$('hintToggle').disabled=!q.hints.length;$('hintToggle').textContent=q.hints.length?'💡 ヒント':'ヒント未登録';$('hintList').replaceChildren();$('moreHint').hidden=false;
-  $('answer').value='';$('answer').readOnly=false;$('submitAnswer').disabled=true;$('submitAnswer').hidden=false;$('feedback').hidden=true;$('prompt').focus();
+  $('answer').value='';$('answer').readOnly=false;
+  if(!q.studioQa)counter=YoshiRonpyoFormat.counter($('answer').parentElement,[$('answer')],q.conditions?.wordCount);
+  $('submitAnswer').disabled=true;$('submitAnswer').hidden=false;$('feedback').hidden=true;$('prompt').focus();
  }
  function revealHint(){const q=set[index];if(hintCount>=q.hints.length)return;const p=document.createElement('p');const stage=q.hintNumbers?.[hintCount]||hintCount+1;p.textContent='ヒント'+stage+'：'+q.hints[hintCount];$('hintList').append(p);hints.add(stage);hintCount++;$('moreHint').hidden=hintCount>=q.hints.length;}
  function details(target,q,row){
@@ -56,6 +62,7 @@
  $('answer').oninput=()=>{$('submitAnswer').disabled=answered||!W.normalize($('answer').value);};
  $('answerForm').onsubmit=e=>{
   e.preventDefault();if(answered||!W.normalize($('answer').value))return;
+  if(counter&&!counter.confirm())return;
   const q=set[index],answer=$('answer').value,result=W.judge(q,answer);answered=true;
   const row=W.record(q,answer,result,hints,window.YoshiAccount?.user?.uid||null);records.push(row);
   $('answer').readOnly=true;$('submitAnswer').disabled=true;$('submitAnswer').hidden=true;$('quizProgress').value=index+1;

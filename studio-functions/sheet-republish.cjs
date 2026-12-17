@@ -3,7 +3,8 @@ const {createHash}=require('node:crypto');
 const {checkInput,checkQuestions,normalizeContent,normalizedKey,questionKey,validGeneratedClosedQa,canonicalSheetType,readSheetQuestion}=require('./studio-core.cjs');
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const fields=['question','answer','translation','shortAnswer'];
+const fields=['question','answer','translation','shortAnswer','conditions'];
+const same=(a,b)=>fields.every(key=>JSON.stringify(a[key])===JSON.stringify(b[key]));
 const shaPattern=/^[a-f0-9]{40}$/;
 const tokenPattern=/^[a-f0-9]{64}$/;
 
@@ -66,12 +67,13 @@ function plan(content,slot,batchId,rows){
   const {row,rowNumber}=match;
   const before=Object.fromEntries(fields.filter(key=>item[key]!==undefined).map(key=>[key,item[key]]));
   try{
-   const requested=readSheetQuestion(type,...row.slice(7,10));
-   if(fields.every(key=>before[key]===requested[key]))continue;
-   if(Object.values(requested).some(value=>value.trimStart().startsWith('=')))throw fail(400,'問題・解答・訳には数式を使用できません');
+   const requested=readSheetQuestion(type,...row.slice(7,10),id);
+   if(item.conditions&&!requested.conditions)requested.conditions=item.conditions;
+   if(same(before,requested))continue;
+   if(Object.values(requested).some(value=>typeof value==='string'&&value.trimStart().startsWith('=')))throw fail(400,'問題・解答・訳には数式を使用できません');
    const [after]=checkQuestions({[type]:[{...requested,sourceOrder:item.sourceOrder}]},{subject:slot.subject,requireAllTypes:false,allowEmpty:true})[type];
    if(type==='qa'&&!validGeneratedClosedQa([after]))throw fail(400,'クローズドQ&AはYes / Noで答えられる形式にしてください');
-   if(fields.some(key=>before[key]!==after[key]))changes.push({id,type,rowNumber,before,after});
+   if(!same(before,after))changes.push({id,type,rowNumber,before,after});
   }catch(error){
    if(!error.status)throw error;
    throw fail(error.status,location({id,rowNumber,question:row[7]})+' '+error.message);

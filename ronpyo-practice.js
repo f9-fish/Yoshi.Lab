@@ -119,9 +119,49 @@
   return match&&/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}]/u.test(match[1])?
    {japanese:match[1].trim(),english:match[2].trim()}:{japanese:'',english:question};
  }
+ function translationChoices(q,random=Math.random){
+  const correct=q.answer.trim();
+  const options=[correct,...format.distractors(q)];
+  for(let i=2;i>0;i--){
+   const j=Math.floor(random()*(i+1));
+   [options[i],options[j]]=[options[j],options[i]];
+  }
+  return options;
+ }
+ function translationInputs(q,root,submitMount,feedback,isShown,reveal){
+  let selected;
+  const choices=document.createElement('div'),submit=document.createElement('button');
+  choices.className='translation-options';
+  submit.type='button';submit.className='primary';submit.disabled=true;submit.textContent='答え合わせ';
+  for(const text of translationChoices(q)){
+   const option=document.createElement('button');
+   option.type='button';option.textContent=text;option.setAttribute('aria-pressed','false');
+   option.onclick=()=>{
+    if(isShown())return;
+    selected=option;
+    for(const button of choices.children)button.setAttribute('aria-pressed',String(button===selected));
+    submit.disabled=false;
+   };
+   choices.append(option);
+  }
+  submit.onclick=()=>{
+   if(!selected||isShown()||submit.disabled)return;
+   const correct=selected.textContent===q.answer.trim();
+   submit.disabled=true;
+   for(const button of choices.children){
+    button.disabled=true;
+    if(button.textContent===q.answer.trim())button.classList.add('correct-translation');
+   }
+   feedback.textContent=correct?'正解！':'不正解。正しい訳と解説を確認しよう。';
+   feedback.className='feedback '+(correct?'good':'error');
+   reveal({correct});
+  };
+  root.append(choices);
+  if(root===submitMount)root.append(submit);else submitMount.replaceChildren(submit);
+ }
  function labelFor(type,q){return format.isTranslation(type,q)?'和訳':labels[type];}
  function directions(type,q){
-  if(format.isTranslation(type,q))return '次の英文を日本語に訳しなさい。';
+  if(format.isTranslation(type,q))return '英文に合う日本語訳を1つ選びなさい。';
   return {
    wordForm:'与えられた語を適切な形に変えて、空欄に入れなさい。',
    cloze:'空欄に入る英語を書きなさい。',
@@ -132,7 +172,7 @@
  function compositionWordCounts(q,index){
   return [...new Set(q.answer.split(/\r?\n/).map(line=>{
    const answer=index===undefined?line:format.answers(line)[index]||'';
-   return (answer.match(/[\p{L}\p{N}]+(?:['’.-][\p{L}\p{N}]+)*/gu)||[]).length;
+   return format.wordCount(answer);
   }).filter(Boolean))].sort((a,b)=>a-b);
  }
  function renderPrompt(element,q,type){
@@ -168,7 +208,7 @@
    }
    element.append(document.createTextNode(part));
   }
-  if(type==='composition'&&!format.blankCount(q.question)){
+  if(type==='composition'&&!q.conditions&&!format.blankCount(q.question)){
    const counts=compositionWordCounts(q);
    if(counts.length){
     const hint=document.createElement('small');
@@ -183,6 +223,7 @@
   }
  }
  function model(q,type){
+  if(q.conditions?.acceptedAnswers?.length)return [q.answer,...q.conditions.acceptedAnswers].join('\n');
   return !q.sourceOrder&&type==='cloze'&&!format.blankCount(q.question)?q.question.replace(/\(([^()]*)\)/g,'$1')+'\n'+q.answer:q.answer;
  }
 function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explicitJudgment=false,isShown,reveal}){
@@ -208,7 +249,13 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explici
  const count=placeholders||legacy.length,group=type==='reorder'?format.reorder(q.sourceOrder?template:splitPrompt(q.question).english):null;
  const selfCheck=type==='composition';
  const translation=format.isTranslation(type,q);
+ if(translation)return translationInputs(q,root,submitMount,feedback,isShown,reveal);
+ if(selfCheck&&q.conditions){
+  const conditions=document.createElement('div');conditions.className='writing-conditions';
+  conditions.textContent=format.conditionText(q.conditions);root.append(conditions);
+ }
  const normalizeAnswer=value=>{
+  if(selfCheck&&q.conditions)return format.writingKey(value);
   const normalized=format.normalize(value);
   return selfCheck&&!count?normalized.replace(/(?<!\.)\.$/,''):normalized;
  };
@@ -239,13 +286,15 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explici
    label.append(input);fieldGrid.append(label);fields.push(input);
   }
  }
+ const counter=selfCheck?format.counter(root,fields,q.conditions?.wordCount):null;
  const submit=document.createElement('button');submit.type='button';submit.className='primary';
- submit.textContent=selfCheck?'解答例で確認する':'答え合わせ';
+ submit.textContent=selfCheck&&!q.conditions?'解答例で確認する':'答え合わせ';
  submit.disabled=Boolean(group);
  submit.onclick=()=>{
   if(isShown()||(!group&&fields.some(field=>!field.value.trim())))return;
+  if(counter&&!counter.confirm())return;
   const entered=group?[group.before+chosen.join(' ')+group.after]:fields.map(field=>field.value);
-  const candidates=q.legacyForms?.[0]?.answers||(legacy.length?[legacy]:q.answer.split(/\r?\n/).map(line=>count?format.answers(line):[line]));
+  const candidates=q.legacyForms?.[0]?.answers||(legacy.length?[legacy]:[...q.answer.split(/\r?\n/),...(q.conditions?.acceptedAnswers||[])].map(line=>count?format.answers(line):[line]));
   const match=candidates.some(expected=>{
    return expected.length===entered.length&&expected.every((value,i)=>normalizeAnswer(value)===normalizeAnswer(entered[i]));
   });
@@ -267,5 +316,5 @@ function showInputs(q,type,{root,feedback,promptElement,submitMount=root,explici
  if(submitMount===root)root.append(submit);
  else submitMount.replaceChildren(submit);
 }
- root.YoshiRonpyoPractice={groups,integrate,mixedQuestions,labels,labelFor,valid,prompt,renderPrompt,directions,model,showInputs};
+ root.YoshiRonpyoPractice={translationChoices,groups,integrate,mixedQuestions,labels,labelFor,valid,prompt,renderPrompt,directions,model,showInputs};
 })(window);

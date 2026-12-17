@@ -30,7 +30,9 @@ function validGeneratedClosedQa(items){
  return items.every(({question,answer})=>closedQuestion.test(question)&&closedAnswer.test(answer));
 }
 // Keep both answers in the existing Sheets answer cell; legacy single answers stay plain.
+const marker='\n【解答条件】';
 function sheetAnswer(item){
+ if(item.conditions)return item.answer+marker+JSON.stringify(item.conditions);
  return item.shortAnswer?'簡単 ver.：'+item.shortAnswer+'\n難しい ver.：'+item.answer:item.answer;
 }
 function readSheetQuestion(type,question,answer,translation,id){
@@ -39,8 +41,14 @@ function readSheetQuestion(type,question,answer,translation,id){
   if(!pair)throw bad('解答セルの「簡単 ver.」と「難しい ver.」を確認してください');
   return {question,shortAnswer:pair[1].trim(),answer:pair[2].trim(),translation};
  }
+ let conditions;
+ if(type==='composition'&&answer.includes(marker)){
+  const pos=answer.indexOf(marker);
+  try{conditions=JSON.parse(answer.slice(pos+marker.length));}catch{throw bad('解答条件の形式を確認してください');}
+  answer=answer.slice(0,pos);
+ }
  const order=/:original:(\d+)$/.exec(id);
- return {question,answer,translation,...(order?{sourceOrder:Number(order[1])}:{})};
+ return {question,answer,translation,...(conditions!==undefined?{conditions}:{}),...(order?{sourceOrder:Number(order[1])}:{})};
 }
 function trimmed(value){return typeof value==='string'?value.trim():''}
 function checkInput(obj){
@@ -56,7 +64,7 @@ function checkInput(obj){
 function generationCounts(input){
  if(input.counts===undefined)return null;
  const {counts}=input;
- const types=input.practiceFormat===3&&input.subject==='論表'?ronpyo.types:PRACTICE_TYPES;
+ const types=input.practiceFormat===3&&input.subject==='論表'?ronpyo.types:input.subject==='英C'&&counts&&Object.hasOwn(counts,'composition')?[...PRACTICE_TYPES,'composition']:PRACTICE_TYPES;
  if(!counts||typeof counts!=='object'||Array.isArray(counts)||
     Object.keys(counts).length!==types.length||
     !types.every(type=>Object.hasOwn(counts,type)&&Number.isInteger(counts[type])&&counts[type]>=0&&counts[type]<=20))
@@ -86,7 +94,14 @@ function checkQuestions(raw,{allowEmpty=false,requireAllTypes=true,generationTyp
     data.sourceOrder=item.sourceOrder;
    }
    if(type==='cloze'&&!ronpyo.blankCount(ronpyo.practiceText(type,data))&&!(/\([^()]{1,150}\)/.test(data.question)))throw bad('穴埋めには正解を ( ) で囲んだ英文が必要です');
-   if(subject==='英C'&&(LOGIC_ONLY.includes(type)||type==='cloze'&&ronpyo.blankCount(data.question)))throw bad('論表専用の問題形式です');
+   if(type==='composition'&&data.answer.includes(marker))throw bad('模範解答に解答条件の区切りを含めないでください');
+   if(type==='composition'&&item.conditions!==undefined){
+    try{data.conditions=ronpyo.writingConditions({...data,conditions:item.conditions});}
+    catch(e){throw bad('英作文・和訳の問'+(i+1)+'：'+e.message);}
+    if(sheetAnswer(data).length>3000)throw bad('解答と条件を合わせて3000文字以内にしてください');
+   }
+   if(subject==='英C'&&type==='composition'&&(!data.conditions?.wordCount||ronpyo.blankCount(data.question)))throw bad('英Cの英作文には条件付きの全文英作文を指定してください');
+   if(subject==='英C'&&(['wordForm','reorder'].includes(type)||type==='cloze'&&ronpyo.blankCount(data.question)))throw bad('論表専用の問題形式です');
    if(type==='discussion'&&subject!=='論表'&&item.shortAnswer!==undefined){
     const short=trimmed(item.shortAnswer);
     if(!short||short.length>3000||/[\r\n]/.test(short))throw bad('簡単 ver. の解答を1行で入力してください');
@@ -137,6 +152,20 @@ function mergeQuestions(existing,added){
 }
 function containsQuestions(group,questions){
  return TYPES.every(type=>(questions[type]||[]).every(item=>(group?.questions[type]||[]).some(candidate=>
-  candidate.question===item.question&&candidate.answer===item.answer&&candidate.translation===item.translation&&candidate.shortAnswer===item.shortAnswer)));
+  candidate.question===item.question&&sheetAnswer(candidate)===sheetAnswer(item)&&candidate.translation===item.translation&&candidate.shortAnswer===item.shortAnswer)));
 }
-module.exports={SHEET_TYPE_LABELS,canonicalSheetType,sheetAnswer,readSheetQuestion,compactQuestions,RONPYO_TYPES:ronpyo.types,OPEN_QA_PROMPT,OPEN_QA_DUAL_PROMPT,validGeneratedOpenQa,CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};
+function prepareComposition(item,generated){
+ if(!item||typeof item.question!=='string'||typeof item.answer!=='string')throw bad('問題と模範解答が必要です');
+ if(!generated&&ronpyo.isTranslation('composition',item)){
+  item.conditions=ronpyo.writingConditions(item);
+  return;
+ }
+ if(generated){
+  if(!/[ぁ-んァ-ヶ一-龠]/u.test(item.question)||ronpyo.isTranslation('composition',item))throw bad('英作文には日本語の問題文が必要です');
+  if(!item.conditions?.requiredExpressions?.length&&!item.conditions?.opening?.trim()&&!item.conditions?.grammar?.trim())
+   throw bad('英作文に指定語句、書き出し、文法のいずれかが必要です');
+ }
+ if(!item.conditions&&item.answer!=='要確認'&&!item.answer.includes('\n'))item.conditions={};
+ if(item.conditions)item.conditions=ronpyo.writingConditions(item);
+}
+module.exports={prepareComposition,SHEET_TYPE_LABELS,canonicalSheetType,sheetAnswer,readSheetQuestion,compactQuestions,RONPYO_TYPES:ronpyo.types,OPEN_QA_PROMPT,OPEN_QA_DUAL_PROMPT,validGeneratedOpenQa,CLOSED_QA_PROMPT,validGeneratedClosedQa,TYPES,LEGACY_TYPES,PRACTICE_TYPES,checkInput,checkQuestions,normalizeContent,describeSlot,normalizedKey,generationCounts,additions,mergeQuestions,containsQuestions,questionKey};

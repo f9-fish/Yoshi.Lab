@@ -1,6 +1,7 @@
 /* Writing data and conservative answer matching. No Firebase or XP writes. */
 (function(root){
  'use strict';
+ const format=root.YoshiRonpyoFormat||(typeof module==='object'&&require('./studio-functions/ronpyo-format.js'));
  const subjects=['英C','論表'];
  const text=v=>typeof v==='string'?v.trim():'';
  function normalize(value){return String(value??'').normalize('NFKC').replace(/[‘’]/g,"'").toLowerCase().trim().replace(/\s+/g,' ').replace(/[.!?。！？]+$/u,'').trim();}
@@ -16,6 +17,11 @@
    const hasUnit=q.unitId!==undefined;
    const lesson=hasUnit?lessonKey(text(q.subject),q.unitId,q.unitName):String(q.lesson??'').trim();
    const row={id:text(q.id),subject:text(q.subject),lesson,number:Number(q.number),japanese:text(q.japanese),requiredExpressions:list(q.requiredExpressions),modelAnswer:text(q.modelAnswer),acceptedAnswers:list(q.acceptedAnswers),hints:list(q.hints),explanation:text(q.explanation),status:'公開'};
+   if(!q.studioQa&&q.conditions){
+    row.conditions=format.writingConditions({question:row.japanese,answer:row.modelAnswer,conditions:q.conditions});
+    row.requiredExpressions=row.conditions.requiredExpressions;
+    row.acceptedAnswers=row.conditions.acceptedAnswers;
+   }
    if(q.studioQa==='closed'||q.studioQa==='open')row.studioQa=q.studioQa;
    if(hasUnit){row.unitId=String(q.unitId??'').trim();row.unitName=text(q.unitName);if(!row.unitId||!row.unitName)throw Error('単元ID・単元名を確認してください。');}
    if(Array.isArray(q.hints)&&q.hints.some(h=>!text(h)))row.hintNumbers=q.hints.map((h,i)=>text(h)?i+1:null).filter(Boolean);
@@ -32,8 +38,8 @@
  function judge(q,answer){
   const normalized=normalize(answer);
   if(!normalized)throw Error('英文を入力してください。');
-  const expressions=q.requiredExpressions.map(expression=>({expression,used:hasExpression(answer,expression)}));
-  const registered=[q.modelAnswer,...q.acceptedAnswers].some(a=>normalize(a)===normalized);
+  const expressions=q.requiredExpressions.map(expression=>({expression,used:q.conditions?format.containsExpression(answer,expression):hasExpression(answer,expression)}));
+  const registered=[q.modelAnswer,...q.acceptedAnswers].some(a=>q.conditions?format.writingKey(a)===format.writingKey(answer):normalize(a)===normalized);
   if(q.studioQa==='open')return {status:'self-check',registered:!!q.shortAnswer&&(registered||normalize(q.shortAnswer)===normalized),expressions:[]};
   return {status:registered&&expressions.every(e=>e.used)?'correct':'review',registered,expressions};
  }

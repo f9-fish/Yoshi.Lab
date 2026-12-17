@@ -17,7 +17,7 @@ with sync_playwright() as p:
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
     if u.path=='/generate/quota':
      if original_support=='offline':r.abort();return
-     features={'ronpyoFormat':3,'ronpyoAuto':True} if logic_fixture else {}
+     features={'ronpyoFormat':3,'ronpyoAuto':True,'writingConditions':True} if logic_fixture else {}
      if logic_fixture and original_support:features['ronpyoOriginal']=original_support
      r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None},**features})
      return
@@ -41,8 +41,8 @@ with sync_playwright() as p:
       assert payload['subject']=='論表' and payload['practiceFormat']==3
       assert not set(payload).intersection({'registrationType','autoCount','counts','count','grammarTopic'})
       complete={kind:[] for kind in ['vocabulary','idiom','cloze','qa','discussion','trueFalse','reorder','composition','wordForm']}
-      complete['composition']=[dict(question='① 私は走る。',answer='I run.',translation='私は走る。',sourceOrder=1)]
-      complete['composition'].append(dict(question='③ Put the English sentences into Japanese.\n1) He ran.',answer='彼は走った。',translation='過去形',sourceOrder=3))
+      complete['composition']=[dict(question='① 私は走る。',answer='I run.',translation='私は走る。',sourceOrder=1,conditions={'wordCount':2,'requiredExpressions':['run'],'grammar':'現在形'})]
+      complete['composition'].append(dict(question='③ Put the English sentences into Japanese.\n1) He ran.',answer='彼は走った。',translation='過去形',sourceOrder=3,conditions={'distractors':['彼は走る。','彼は走らなかった。']}))
       complete['cloze']=[dict(question='② He\n____ fast.',answer='runs',translation='彼は速く走る。',sourceOrder=2)]
       r.fulfill(json={'questions':complete,'originalCount':3,'warnings':[{'order':2,'message':'原文の時制を確認'}]})
       return
@@ -481,18 +481,24 @@ with sync_playwright() as p:
   expect(logic_page.locator('#questions .question strong')).to_have_text(['問1','問2','問3'])
   expect(logic_page.locator('#questions h3').last).to_have_text('和訳')
   expect(logic_page.locator('#questions .error')).to_contain_text('原文の時制を確認')
-  fields=logic_page.locator('#questions textarea')
-  expect(fields.nth(0)).to_have_value('① 私は走る。')
-  expect(fields.nth(3)).to_have_value('② He\n____ fast.')
-  expect(fields.nth(7)).to_have_value('彼は走った。')
-  fields.nth(2).fill('先生の補足')
+  cards=logic_page.locator('#questions .question')
+  first=cards.nth(0)
+  expect(first.get_by_label('日本語の問題文')).to_have_value('① 私は走る。')
+  first.get_by_label('模範解答').fill('I run fast.')
+  expect(first.get_by_label('指定語数')).to_have_value('3')
+  first.get_by_label('許容解答').fill('I run quickly.')
+  first.get_by_label('解説').fill('先生の補足')
   logic_page.get_by_text('この端末の下書き',exact=True).click()
   logic_page.locator('#save').click()
-  fields.nth(2).fill('未保存')
+  first.get_by_label('解説').fill('未保存')
   logic_page.locator('#restore').click()
-  expect(fields.nth(2)).to_have_value('先生の補足')
-  expect(fields.nth(3)).to_have_value('② He\n____ fast.')
-  expect(fields.nth(7)).to_have_value('彼は走った。')
+  expect(first.get_by_label('解説')).to_have_value('先生の補足')
+  expect(first.get_by_label('許容解答')).to_have_value('I run quickly.')
+  expect(first.get_by_label('指定語句')).to_have_value('run')
+  expect(first.get_by_label('指定文法事項')).to_have_value('現在形')
+  expect(cards.nth(1).locator('textarea').first).to_have_value('② He\n____ fast.')
+  expect(cards.nth(2).get_by_label('正しい和訳')).to_have_value('彼は走った。')
+  expect(cards.nth(2).get_by_label('誤訳 2')).to_have_value('彼は走らなかった。')
   assert logic_page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   assert not errors,errors
   logic_context.close()

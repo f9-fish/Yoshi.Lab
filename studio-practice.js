@@ -34,7 +34,7 @@
    const slot=JSON.stringify([entry.subject,id,name]);
    const group=groups.get(slot)||{subject:entry.subject,id,name,words:[],cards:[],qa:[],seen:new Set()};
    groups.set(slot,group);
-   for(const type of ['vocabulary','idiom','cloze','wordForm','qa','discussion']){
+   for(const type of ['vocabulary','idiom','cloze','wordForm','qa','discussion','composition']){
     const questions=entry.questions[type];
     for(const item of Array.isArray(questions)?questions:[]){
      const question=text(item?.question),answer=text(item?.answer),explanation=text(item?.translation);
@@ -44,6 +44,13 @@
       const card=logicCard(type,item);
       if(card){group.cards.push(card);group.seen.add(identity);}
       continue;
+     }
+     if(type==='composition'&&entry.subject==='英C'&&item.conditions?.wordCount){
+      (group.writing??=[]).push({
+       id:item.studioQuestionId||'studio:'+JSON.stringify([entry.subject,id,name,type,key(question)]),
+       subject:entry.subject,unitId:id,unitName:name,number:group.qa.length+group.writing.length+1,
+       japanese:question,modelAnswer:answer,explanation,conditions:item.conditions,status:'公開',
+      });
      }
      if(type==='cloze'&&!/\([^()]{1,150}\)/.test(question))continue;
      group.seen.add(identity);

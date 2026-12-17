@@ -1232,7 +1232,9 @@ test('original worksheet: mixed source → saved Sheet → teacher edit/approval
  assert.equal(save.data.savedCount,5);
  assert.deepEqual(rows.slice(1,-1).map(r=>r[7]),expected);
  assert.equal(rows.at(-1)[7],originalInput.source);
+ assert.equal(items.composition[0].conditions.wordCount,6);
  const review=Object.entries(items).flatMap(([type,questions])=>questions.map((q,i)=>({
+  ...(q.sourceOrder===1?{conditions:{...q.conditions,requiredExpressions:['go'],acceptedAnswers:['Yesterday I went to the park.']}}:{}),
   id:save.data.reviewIds[type][i],accepted:true,question:q.question,answer:q.answer,translation:q.sourceOrder===5?'先生の追記':q.translation,
  })));
  const approved=await h.send('question-master/review',{batchId,version:1,items:review});
@@ -1247,6 +1249,8 @@ test('original worksheet: mixed source → saved Sheet → teacher edit/approval
  assert.equal(entries[0].materialSeason,require('../../material-seasons.json').current);
  assert.equal(entries[0].unitTitle,'分詞の復習');
  assert.equal(entries[0].questions.composition[1].translation,'先生の追記');
+ assert.deepEqual(entries[0].questions.composition[0].conditions.acceptedAnswers,['Yesterday I went to the park.']);
+ assert.equal(entries[0].questions.composition[0].conditions.wordCount,6);
  const ctx={YoshiRonpyoFormat:require('../ronpyo-format.js')};ctx.window=ctx;
  for(const path of ['../../ronpyo-practice.js','../../practice-parts.js'])vm.runInNewContext(fs.readFileSync(require.resolve(path),'utf8'),ctx);
  const practice=ctx.YoshiRonpyoPractice,parts=ctx.YoshiPracticeParts;
@@ -1346,7 +1350,7 @@ test('four English directions with restarted numbering preserve all 17 source qu
   'Crossing the bridge, we smiled.','am / from','Look / at','ran','went / home',
   '私たちはナシを食べた。','寒かった。','疲れた。','電話して。','彼女は読む。',
   'with his eyes closed','Walking','Running','Feeling cold, I stayed home.',
- ].map((answer,i)=>({id:i+1,answer,translation:'解説'}));
+ ].map((answer,i)=>({id:i+1,answer,translation:'解説',...(i>=8&&i<13?{conditions:{distractors:['雨が降った。','明日は晴れる。']}}:{})}));
  const h=harness({geminiResponse:()=>generatedResponse(items)});
  const body={...originalInput,source};
  const result=await h.send('generate',body);
@@ -1373,7 +1377,7 @@ test('four English directions with restarted numbering preserve all 17 source qu
 test('numbered translations accept a bare response array, keep existing answers and reject mismatched output without charging',async()=>{
  const source='③ Put the English sentences into Japanese.\n1) I swim.\n訳：私は泳ぐ。\n2) I sing.\n私は歌う。\n3) It is hot.';
  const input={...originalInput,source};
- const items=[1,2,3].map(id=>({id,answer:'暑い。',translation:'解説'}));
+ const items=[1,2,3].map(id=>({id,answer:'暑い。',translation:'解説',conditions:{distractors:['寒い。','彼が踊る。']}}));
  const h=harness({geminiResponse:()=>new Response(JSON.stringify({candidates:[{content:{parts:[{text:JSON.stringify(items)}]}}]}))});
  const result=await h.send('generate',input);
  assert.equal(result.code,200,JSON.stringify(result.data));
@@ -1405,4 +1409,24 @@ test('publication trusts only the repository material season and blocks missing 
  const missing=harness({materialSettings:{}});
  assert.equal((await missing.send('publish',request)).code,503);
  assert.ok(!missing.calls.some(c=>c.opts.method==='PUT'));
+});
+
+test('both subjects generate constrained English and reject conflicts without using success quota',async()=>{
+ const model={question:'彼は夢を諦めた。',answer:'He gave up his dream.',translation:'過去形',
+  conditions:{requiredExpressions:['give up'],grammar:'過去形'}};
+ for(const request of [
+  {...input,practiceFormat:2,counts:{...customCounts(),composition:1}},
+  {...input,subject:'論表',practiceFormat:3,grammarTopic:'過去形',counts:{wordForm:0,cloze:0,reorder:0,composition:1}},
+ ]){
+  for(const conditions of [model.conditions,undefined,{...model.conditions,wordCount:4}]){
+   const h=harness({geminiResponse:()=>generatedResponse({composition:[{...model,conditions}]})});
+   const response=await h.send('generate',request);
+   const valid=conditions===model.conditions;
+   assert.equal(response.code,valid?200:422,JSON.stringify(response.data));
+   if(valid)assert.equal(response.data.questions.composition[0].conditions.wordCount,5);
+   const {data}=await h.send('generate/quota',{});
+   assert.equal(data.writingConditions,true);
+   assert.equal(data.quota.successRemaining,valid?9:10);
+  }
+ }
 });
