@@ -6,6 +6,10 @@ on:
       - 'teacher-studio.html'
       - 'studio-study.html'
       - 'studio-content.json'
+      - 'material-seasons.json'
+      - 'lesson-seasons.js'
+      - 'scripts/audit-material-seasons.cjs'
+      - 'tests/material-seasons.test.cjs'
       - 'studio-practice.js'
       - 'tests/studio-practice-integration.test.cjs'
       - 'index.html'
@@ -33,6 +37,10 @@ on:
     paths:
       - 'studio-functions/**'
       - 'studio-content.json'
+      - 'material-seasons.json'
+      - 'lesson-seasons.js'
+      - 'scripts/audit-material-seasons.cjs'
+      - 'tests/material-seasons.test.cjs'
       - 'studio-practice.js'
       - 'tests/studio-practice-integration.test.cjs'
       - 'index.html'
@@ -51,6 +59,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --test studio-functions/tests/*.test.cjs tests/studio-gemini-comparison.test.cjs tests/studio-publication-audit.test.cjs tests/audit-sheet-republish-251.test.cjs tests/studio-practice-integration.test.cjs
+      - run: node --test tests/material-seasons.test.cjs tests/lesson-seasons.test.cjs
+      - run: node scripts/audit-material-seasons.cjs --dry-run
       - run: python3 tests/studio-master-runtime-check.py
       - run: python3 tests/studio-gemini36-rollout.py
       - run: python3 tests/studio-publication-runtime-preflight.py

@@ -418,6 +418,26 @@ class PublicationPreflight(unittest.TestCase):
             with self.assertRaises(p.studio.Stop):
                 p.plan_update(zip_bytes({**before,name:b'drift'}), before, after, release)
 
+    def test_material_seasons_requires_worksheet_sections_and_pins_the_shared_module(self):
+        p = preflight
+        release = p.MATERIAL_SEASONS
+        p.verify_staged_main(release.after, release)
+        p.verify_staged_main(release.after, p.WORKSHEET_SECTIONS)
+        with self.assertRaises(p.studio.Stop):
+            p.verify_staged_main(p.WORKSHEET_SECTIONS.after, release)
+        files = (*p.question.FILES, *release.common)
+        before = p.runtime.source_at(release.before, files)
+        after = p.runtime.source_at(release.after, (*files, *release.added))
+        self.assertEqual(before['generation-quota.cjs'], after['generation-quota.cjs'])
+        baseline, changes, archive = p.plan_update(zip_bytes(before), before, after, release)
+        self.assertEqual(baseline, 'pre-material-seasons')
+        self.assertEqual(set(changes), release.files)
+        self.assertEqual(p.runtime.zip_contents(archive), after)
+        self.assertEqual(p.plan_update(archive, before, after, release)[1], [])
+        for name in ('material-lessons.js','index.js','generation-quota.cjs'):
+            with self.assertRaises(p.studio.Stop):
+                p.plan_update(zip_bytes({**before, name:b'drift'}), before, after, release)
+
     def test_original_import_requires_issue251_and_pins_the_new_module(self):
         p = preflight
         release = p.ORIGINAL_IMPORT
