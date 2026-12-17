@@ -31,18 +31,29 @@ is ____ ____ me.
 
 ## 管理者向け導入手順
 
-Cloud Run の Studio API と GitHub Pages の両方が対象です。PRはレビュー後、履歴に実装コミットを残す通常のマージを使用してください。旧APIの間は新しい選択肢を無効にしています。Apps Script、IAM、Secret、DB の更新はありません。
+Cloud Run の Studio API と GitHub Pages の両方が対象です。PRはレビュー後、履歴に実装コミットを残す通常のマージを使用してください。論表の作成方法で原文登録を選んでも、教員認証後の `generate/quota` で `ronpyoFormat=3` と `ronpyoOriginal=true` の両方を確認するまで登録候補の作成は停止します。Apps Script、IAM、Secret、DB の更新はありません。
 
-Cloud Shell のホームから実行できる読み取り専用の確認です。固定コミットの照合に全履歴が必要です。
+「未対応」の場合は、Pagesだけ更新しても原文を登録できません。下記の手順で稼働版を照合してください。「確認できませんでした」の場合は接続とログインを確認し、「利用状況を再確認」を押します。再確認は本文やLesson・Partを保持し、生成・保存を行いません。入力中の画面を再読み込みすると未保存の内容が消えるため、別タブで作業してください。
+
+Cloud Shell のホームから実行できる読み取り専用の確認です。固定コミットの照合に全履歴が必要です。#227以降のどこまで導入済みかを確認します。実行ソースの版が異なる場合だけ直前の段階を照合し、それ以外のエラーはその場で停止します。
 
 ```bash
 studio_dir=$(mktemp -d) &&
 git -c http.version=HTTP/1.1 clone -q --single-branch --branch main https://github.com/f9-fish/Yoshi.Lab.git "$studio_dir/repo" &&
 cd "$studio_dir/repo" &&
-python3 scripts/studio-publication-runtime-preflight.py --ronpyo-original
+for stage in ronpyo-original issue-251 issue-244 issue-235; do
+  if result=$(python3 scripts/studio-publication-runtime-preflight.py "--$stage"); then
+    echo "$result"; break
+  fi
+  if [[ "$result" != '稼働ソースが既知の版と一致しません。変更を停止します' || "$stage" == issue-235 ]]; then
+    echo "$result"; break
+  fi
+done
 ```
 
-初回の想定は `runtimeSource=pre-ronpyo-original`（Issue #251 適用済み）、`merged=true`、`environmentChanges=[]`、Gemini 3.6 Flash、90秒、トラフィック100％です。差分は index.js、studio-core.cjs、question-master.cjs、sheet-republish.cjs、ronpyo-format.js、original-import.cjs の6ファイルです。既に適用済みで差分なしなら再適用は不要です。稼働版が古い場合や差分不明の場合は停止し、先に不足しているリリースの事前確認を行ってください。承認値を別リリースへ流用しないでください。
+`runtimeSource` が `pre-issue235`、`pre-issue244`、`pre-issue251` の場合、該当のリリースから #235 → #244 → #251 → 原文登録の順に承認・導入します。下の原文登録用コマンドは `pre-ronpyo-original` まで進んだ場合だけ使用してください。
+
+原文登録直前の想定は `runtimeSource=pre-ronpyo-original`（Issue #251 適用済み）、`merged=true`、`environmentChanges=[]`、Gemini 3.6 Flash、90秒、トラフィック100％です。差分は index.js、studio-core.cjs、question-master.cjs、sheet-republish.cjs、ronpyo-format.js、original-import.cjs の6ファイルです。既に適用済みで差分なしなら再適用は不要です。稼働版が古い場合や差分不明の場合は停止し、先に不足しているリリースの事前確認を行ってください。承認値を別リリースへ流用しないでください。
 
 **本番反映の承認後のみ**、同じタブで事前確認の preflightSha256 を入力します。既存の復旧記録を上書きしません。
 

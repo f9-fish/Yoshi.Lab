@@ -9,14 +9,17 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for width in [390,1366]:
   context=browser.new_context(viewport={'width':width,'height':900});page=context.new_page();calls=[];errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-  shared=False; publication_fixture=False; saved=[]; retry_ids=[]; logic_fixture=False
+  shared=False; publication_fixture=False; saved=[]; retry_ids=[]; logic_fixture=False; original_support=True
   recovery_payloads=None; failures=[]; review_fixture=False; mixed_fixture=False; bulk_fixture=False; bulk_published=False
   def route(r):
    global bulk_published
    u=urlparse(r.request.url)
    if u.hostname=='studioapi-bfaa4wjjga-an.a.run.app':
     if u.path=='/generate/quota':
-     r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None},**({'ronpyoFormat':3,'ronpyoAuto':True,'ronpyoOriginal':True} if logic_fixture else {})})
+     if original_support=='offline':r.abort();return
+     features={'ronpyoFormat':3,'ronpyoAuto':True} if logic_fixture else {}
+     if logic_fixture and original_support:features['ronpyoOriginal']=original_support
+     r.fulfill(json={'quota':{'successRemaining':10,'requestsRemaining':20,'nextAvailableAt':None,'resetAt':None},**features})
      return
     calls.append(u.path)
     if u.path.startswith('/question-master/republish/'):
@@ -401,7 +404,42 @@ with sync_playwright() as p:
   assert bulk_page.locator('.history-state').inner_text()=='公開済 39問'
   assert not errors,errors
   bulk_context.close()
-  logic_fixture=True
+  # A pre-261 API supports the other two modes, but must never receive an original import.
+  logic_fixture=True; original_support=False
+  fallback_context,fallback=teacher_context()
+  fallback.locator('#subject').select_option('論表')
+  mode=fallback.locator('#ronpyoAction')
+  mode.select_option('original')
+  fallback.locator('#lesson').fill('8')
+  fallback.locator('#source').fill('① 私は走る。')
+  action=fallback.locator('#generate')
+  expect(fallback.locator('#originalStatus')).to_contain_text('未対応')
+  expect(action).to_be_disabled()
+  assert '現在利用できます' not in fallback.locator('#generationQuota').inner_text()
+  fallback.locator('.settings').screenshot(path=f'/tmp/studio-original-unsupported-{width}.png')
+  n=len(calls)
+  action.evaluate("b=>b.dispatchEvent(new Event('click'))")
+  mode.select_option('generate')
+  expect(action).to_be_enabled()
+  mode.select_option('original')
+  fallback.locator('#subject').select_option('英C')
+  expect(action).to_be_enabled()
+  expect(fallback.locator('#originalStatus')).to_be_hidden()
+  fallback.locator('#subject').select_option('論表')
+  expect(action).to_be_disabled()
+  original_support='offline'
+  fallback.locator('#retryOriginal').click()
+  expect(fallback.locator('#originalStatus')).to_contain_text('確認できませんでした')
+  expect(action).to_be_disabled()
+  original_support=True
+  fallback.locator('#retryOriginal').click()
+  expect(action).to_be_enabled()
+  expect(fallback.locator('#originalStatus')).to_be_hidden()
+  expect(mode).to_have_value('original')
+  expect(fallback.locator('#source')).to_have_value('① 私は走る。')
+  expect(fallback.locator('#lesson')).to_have_value('8')
+  assert len(calls)==n
+  fallback_context.close()
   logic_context,logic_page=teacher_context()
   logic_page.locator('#subject').select_option('論表')
   logic_page.locator('#ronpyoSettings').wait_for(state='visible')
