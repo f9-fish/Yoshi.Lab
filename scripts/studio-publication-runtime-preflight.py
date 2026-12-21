@@ -165,7 +165,12 @@ WRITING_CONDITIONS = Release(267, MATERIAL_SEASONS.after, '4a5750018c170071347a7
                               'writing.js','writing-training.js','writing-conditions.css'),
                              common=(*MATERIAL_SEASONS.common,*MATERIAL_SEASONS.added),
                              model=MATERIAL_SEASONS.model, label='writing-conditions')
-SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163, ISSUE206, ISSUE211, ISSUE214, ISSUE227, ISSUE235, ISSUE244, ISSUE251, ORIGINAL_IMPORT, WORKSHEET_SECTIONS, MATERIAL_SEASONS, WRITING_CONDITIONS)
+WORKSHEET_BOUNDARIES = Release(268, WRITING_CONDITIONS.after, '44f6117d172c3ce1c187248735ad2a383c6089ea',
+                               frozenset({'index.js','ronpyo-format.js','original-import.cjs'}),
+                               ('teacher-studio.html','studio-functions/ronpyo-format.js'),
+                               common=WRITING_CONDITIONS.common,
+                               model=WRITING_CONDITIONS.model, label='worksheet-boundaries')
+SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163, ISSUE206, ISSUE211, ISSUE214, ISSUE227, ISSUE235, ISSUE244, ISSUE251, ORIGINAL_IMPORT, WORKSHEET_SECTIONS, MATERIAL_SEASONS, WRITING_CONDITIONS, WORKSHEET_BOUNDARIES)
 STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136, *SHEET_COMPATIBLE_RELEASES)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
@@ -184,21 +189,21 @@ def verify_addon_tree(main_commit, reviewed):
 
 def verify_staged_main(main_commit, release=ISSUE124):
     latest = runtime_tree(main_commit)
-    previous_release = {ISSUE163:SHEET_PUBLISH_OPTIONS,ISSUE206:ISSUE163,ISSUE211:ISSUE206,ISSUE214:ISSUE211,ISSUE227:ISSUE214,ISSUE235:ISSUE227,ISSUE244:ISSUE235,ISSUE251:ISSUE244,ORIGINAL_IMPORT:ISSUE251,WORKSHEET_SECTIONS:ORIGINAL_IMPORT,MATERIAL_SEASONS:WORKSHEET_SECTIONS,WRITING_CONDITIONS:MATERIAL_SEASONS}.get(release)
+    previous_release = {ISSUE163:SHEET_PUBLISH_OPTIONS,ISSUE206:ISSUE163,ISSUE211:ISSUE206,ISSUE214:ISSUE211,ISSUE227:ISSUE214,ISSUE235:ISSUE227,ISSUE244:ISSUE235,ISSUE251:ISSUE244,ORIGINAL_IMPORT:ISSUE251,WORKSHEET_SECTIONS:ORIGINAL_IMPORT,MATERIAL_SEASONS:WORKSHEET_SECTIONS,WRITING_CONDITIONS:MATERIAL_SEASONS,WORKSHEET_BOUNDARIES:WRITING_CONDITIONS}.get(release)
     if previous_release:
         verify_staged_main(release.before, previous_release)
         studio.command('git','merge-base','--is-ancestor',release.after,main_commit)
         reviewed = release
         if latest != runtime_tree(release.after):
             # Deploy pinned sources in order even if main already contains a reviewed successor.
-            sequence = (ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS)
+            sequence = (ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES)
             successors = sequence[sequence.index(release)+1:] if release in sequence else ()
             successor = next((item for item in successors if latest == runtime_tree(item.after)),None)
             if successor is None:
                 raise studio.Stop(f'最新mainの実行ファイルがIssue #{release.number}のレビュー対象と一致しません')
             studio.command('git','merge-base','--is-ancestor',successor.after,main_commit)
             reviewed = successor
-        verify_addon_tree(main_commit,reviewed.after if reviewed in (ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS) else SHEET_PUBLISH_OPTIONS.after)
+        verify_addon_tree(main_commit,reviewed.after if reviewed in (ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES) else SHEET_PUBLISH_OPTIONS.after)
         return
     includes_128 = latest == runtime_tree(ISSUE128_MERGE)
     merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release in (ISSUE128, ISSUE134, ISSUE136, *SHEET_ADDON_RELEASES) else STAGED_MERGES
@@ -351,6 +356,7 @@ def main():
     release_arg.add_argument('--issue-214',action='store_true')
     release_arg.add_argument('--issue-227',action='store_true')
     release_arg.add_argument('--issue-235',action='store_true')
+    release_arg.add_argument('--worksheet-boundaries',action='store_true')
     release_arg.add_argument('--writing-conditions',action='store_true')
     release_arg.add_argument('--material-seasons',action='store_true')
     release_arg.add_argument('--worksheet-sections',action='store_true')
@@ -378,6 +384,7 @@ def main():
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = next((candidate for selected,candidate in (
+        (args.worksheet_boundaries,WORKSHEET_BOUNDARIES),
         (args.writing_conditions,WRITING_CONDITIONS),
         (args.material_seasons,MATERIAL_SEASONS),
         (args.worksheet_sections,WORKSHEET_SECTIONS),
@@ -455,7 +462,7 @@ def main():
                 expected_environment = projected['function']['environmentVariables']
         elif (changes or args.phase=='rollback') and any(current):
             raise studio.Stop('ソース更新前に手動公開の認証設定を無効にしてください')
-    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163,ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS):
+    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163,ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES):
         current,_ = owner_settings(before,None,None,False)
         audience_enabled = bool(current[0])
     if args.phase == 'rollback':
@@ -465,7 +472,7 @@ def main():
         changes = sorted(release.files)
     published_sha = studio.command('git','rev-parse',main_commit+':studio-content.json').decode().strip()
     approval_inputs = [original,args.phase,release.number,published_sha]
-    if release in (MATERIAL_SEASONS,WRITING_CONDITIONS):
+    if release in (MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES):
         policy_sha = studio.command('git','rev-parse',main_commit+':material-seasons.json').decode().strip()
         approval_inputs.append(policy_sha)
     if audience_change:
@@ -494,7 +501,7 @@ def main():
     if staged:
         latest_commit = fetch_main()
         verify_staged_main(latest_commit,release)
-        if release in (MATERIAL_SEASONS,WRITING_CONDITIONS) and studio.command('git','rev-parse',latest_commit+':material-seasons.json').decode().strip() != policy_sha:
+        if release in (MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES) and studio.command('git','rev-parse',latest_commit+':material-seasons.json').decode().strip() != policy_sha:
             raise studio.Stop('教材シーズン設定が変化しました。事前確認をやり直してください')
         if studio.command('git','rev-parse',latest_commit+':studio-content.json').decode().strip() != published_sha:
             raise studio.Stop('公開教材JSONが変化しました。事前確認をやり直してください')

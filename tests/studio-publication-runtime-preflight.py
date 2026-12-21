@@ -418,6 +418,27 @@ class PublicationPreflight(unittest.TestCase):
             with self.assertRaises(p.studio.Stop):
                 p.plan_update(zip_bytes({**before,name:b'drift'}), before, after, release)
 
+    def test_worksheet_boundaries_requires_writing_conditions_and_preserves_seasons(self):
+        p = preflight
+        release = p.WORKSHEET_BOUNDARIES
+        p.verify_staged_main(release.after, release)
+        p.verify_staged_main(release.after, p.WRITING_CONDITIONS)
+        p.verify_staged_main(release.after, p.MATERIAL_SEASONS)
+        with self.assertRaises(p.studio.Stop):
+            p.verify_staged_main(p.WRITING_CONDITIONS.after, release)
+        files = (*p.question.FILES, *release.common)
+        before = p.runtime.source_at(release.before, files)
+        after = p.runtime.source_at(release.after, (*files, *release.added))
+        self.assertEqual(before['generation-quota.cjs'], after['generation-quota.cjs'])
+        baseline, changes, archive = p.plan_update(zip_bytes(before), before, after, release)
+        self.assertEqual(baseline, 'pre-worksheet-boundaries')
+        self.assertEqual(set(changes), release.files)
+        self.assertEqual(p.runtime.zip_contents(archive), after)
+        self.assertEqual(p.plan_update(archive, before, after, release)[1], [])
+        for name in ('material-lessons.js','index.js','original-import.cjs','ronpyo-format.js','generation-quota.cjs'):
+            with self.assertRaises(p.studio.Stop):
+                p.plan_update(zip_bytes({**before, name:b'drift'}), before, after, release)
+
     def test_writing_conditions_requires_material_seasons_and_preserves_quota(self):
         p = preflight
         release = p.WRITING_CONDITIONS
