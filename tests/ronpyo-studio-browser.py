@@ -221,7 +221,8 @@ with sync_playwright() as p:
     original={**group,'questions':{
         'cloze':[{**item('(2) My friend\nis ____ ____ me.','taller / than'),'sourceOrder':2}],
         'wordForm':[{**item('② He (go) to school.','goes'),'sourceOrder':4}],
-        'composition':[{**item('大問1　次の問いに答えなさい。\n(1) 私は昨日公園へ行った。','I went to the park yesterday.'),'sourceOrder':1},
+        'composition':[{**item('大問1　次の問いに答えなさい。\n(1) 私は昨日公園へ行った。','I went to the park yesterday.'),'sourceOrder':1,
+                        'conditions':{'wordCount':6,'requiredExpressions':['go'],'grammar':'過去形','acceptedAnswers':['Yesterday I went to the park.']}},
                        {**item('③ Put the English sentences into Japanese.\n1) We saw a kite*.\n*kite「たこ」','私たちはたこを見た。'),'sourceOrder':5},
                        {**item('④ Put the Japanese sentences into English.\n1) 彼女は歩きながら歌った。\n(　　　）, she sang.', 'Walking'),'sourceOrder':6}],
         'reorder':[{**item('【2】並べ替えなさい。\n① 私は犬が好きだ。\n[dogs / I / like].','I like dogs.'),'sourceOrder':3}],
@@ -242,9 +243,20 @@ with sync_playwright() as p:
             expect(page.locator('#ronpyoProgress')).to_contain_text(f'{index} / {len(deck)}')
             if index==5:
                 expect(page.locator('#ronpyoQuestionType')).to_have_text('和訳')
-                page.get_by_label('自分の和訳').fill(q['answer'])
+                expect(page.locator('#ronpyoInput .translation-options button')).to_have_count(3)
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                page.locator('#ronpyoQuestion').screenshot(path=f'/tmp/translation-choices-{width}.png')
+                page.get_by_role('button',name=q['answer'],exact=True).click()
             elif index==1:
-                page.get_by_label('自分の英文').fill(q['answer'])
+                page.get_by_label('自分の英文').fill('Yesterday')
+                page.once('dialog',lambda d:d.dismiss())
+                page.locator('#ronpyoSubmit button').click()
+                expect(page.locator('#ronpyoSubmit button')).to_be_enabled()
+                page.get_by_label('自分の英文').fill('yesterday I went to the park')
+                expect(page.locator('.writing-counter.matched')).to_have_text('✓ 6 / 6語')
+                expect(page.locator('.writing-conditions')).to_contain_text('過去形')
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                page.locator('#ronpyoQuestion').screenshot(path=f'/tmp/writing-conditions-{width}.png')
             elif kind=='reorder':
                 for chunk in ['I','like','dogs']:
                     page.locator('#ronpyoInput').get_by_role('button',name=chunk,exact=True).click()
