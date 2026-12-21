@@ -1040,35 +1040,35 @@
       "vocabulary": [],
       "cloze": [
         {
-          "question": "1)　I was lying on the sofa, (　　　　　　) a movie on my smartphone.",
+          "question": "次の日本語に合うように、空欄を埋めなさい。\n私はソファに横になって、スマートフォンで映画を見ていた。\n1)　I was lying on the sofa, (　　　　　　) a movie on my smartphone.",
           "answer": "watching",
           "translation": "私はソファに横になって、スマートフォンで映画を見ていた。",
           "sourceOrder": 5,
           "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:cloze:1:original:5"
         },
         {
-          "question": "2)　(　　　　　) a deep breath, he knocked on the door.",
+          "question": "次の日本語に合うように、空欄を埋めなさい。\n深呼吸をして、彼はドアをノックした。\n2)　(　　　　　) a deep breath, he knocked on the door.",
           "answer": "Taking",
           "translation": "深呼吸をして、彼はドアをノックした。",
           "sourceOrder": 6,
           "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:cloze:2:original:6"
         },
         {
-          "question": "3)　The typhoon hit the island, (　　　　　　) serious damage.",
+          "question": "次の日本語に合うように、空欄を埋めなさい。\n台風がその島を襲い、深刻な被害をもたらした。\n3)　The typhoon hit the island, (　　　　　　) serious damage.",
           "answer": "causing",
           "translation": "台風がその島を襲い、深刻な被害をもたらした。",
           "sourceOrder": 7,
           "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:cloze:3:original:7"
         },
         {
-          "question": "4)　(　　　　　　) sick, I left school early.",
+          "question": "次の日本語に合うように、空欄を埋めなさい。\n気分が悪かったので、私は早退した。\n4)　(　　　　　　) sick, I left school early.",
           "answer": "Feeling",
           "translation": "気分が悪かったので、私は早退した。",
           "sourceOrder": 8,
           "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:cloze:4:original:8"
         },
         {
-          "question": "5)　(　　　　　　) today’s paper, I found an interesting article.",
+          "question": "次の日本語に合うように、空欄を埋めなさい。\n今日の新聞を読んでいて、面白い記事を見つけた。\n5)　(　　　　　　) today’s paper, I found an interesting article.",
           "answer": "Reading",
           "translation": "今日の新聞を読んでいて、面白い記事を見つけた。",
           "sourceOrder": 9,
