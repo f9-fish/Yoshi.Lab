@@ -62,12 +62,12 @@
 }
 
 body.home-dashboard:not(.welcome-active):has(#subjects) #favoritesFeature .pair-start {
- background:linear-gradient(100deg,#8e302e,#4c181a)!important;
- border-color:#ffaaa1!important;
- box-shadow:0 0 12px #fb756a66,inset 0 0 12px #ffb0a333!important;
+ background:linear-gradient(100deg,#672236,#351322)!important;
+ border-color:#dfa2ae!important;
+ box-shadow:0 0 12px #c455763d,inset 0 0 12px #ffc5cf1f!important;
 }
 body.home-dashboard:not(.welcome-active):has(#subjects) #favoritesFeature .pair-start:hover {
- background:linear-gradient(100deg,#a23b36,#602124)!important;
+ background:linear-gradient(100deg,#7a2b41,#491b2c)!important;
 }
 body.home-dashboard:not(.welcome-active):has(#subjects) #pairFeature .pair-start {
  background:linear-gradient(100deg,#444548,#212224)!important;

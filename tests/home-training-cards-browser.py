@@ -20,7 +20,19 @@ with sync_playwright() as p:
   title=page.locator('.writing-home-link .growth-subject-name');assert title.inner_text()=='英作文対策'
   assert title.evaluate("el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length===1;}")
   assert title.evaluate('el=>el.scrollWidth<=el.closest(".choice").clientWidth')
-  eiken=page.locator('.eiken-subject-link');assert eiken.get_attribute('href')=='./eiken.html';assert eiken.locator('.growth-subject-name').inner_text()=='英検対策';assert '7 XP/問' in eiken.inner_text()
+  eiken=page.locator('.eiken-subject-link');assert eiken.get_attribute('href')=='./eiken.html';assert eiken.locator('.growth-subject-name').inner_text()=='英検対策';assert 'XP' not in eiken.inner_text()
+  assert eiken.locator('small').inner_text()=='EIKEN\nTRAINING'
+  # Compare positions within each card, including multi-row and phone layouts.
+  offsets=cards.evaluate_all("""cards => cards.map(card => {
+    const title=card.querySelector('.growth-subject-name'), english=card.querySelector('small');
+    const top=card.getBoundingClientRect().top;
+    return [title.getBoundingClientRect().bottom-top, english.getBoundingClientRect().top-top,
+            getComputedStyle(english,'::before').display];
+  })""")
+  for index in [0,1]:
+   values=[row[index] for row in offsets]
+   assert max(values)-min(values)<1, (width, offsets)
+  assert all(row[2]==('none' if width<=700 else 'block') for row in offsets), (width, offsets)
   assert 'home-training-triptych.png' in eiken.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
   assert eiken.evaluate("el=>getComputedStyle(el,'::before').backgroundPosition").endswith('100% 30%' if width<=700 else '100% 0%')
   first=cards.first;assert eiken.evaluate('el=>getComputedStyle(el).borderRadius')==first.evaluate('el=>getComputedStyle(el).borderRadius')
