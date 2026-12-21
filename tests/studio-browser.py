@@ -40,6 +40,9 @@ with sync_playwright() as p:
      if logic_fixture and payload.get('original'):
       assert payload['subject']=='論表' and payload['practiceFormat']==3
       assert not set(payload).intersection({'registrationType','autoCount','counts','count','grammarTopic'})
+      if payload['source'].startswith('\n① Complete'):
+       r.fulfill(status=422,json={'error':'問1（原文4行目・1.）の解答ID・順序・項目を原文と照合できませんでした。下書きは保存していません。'})
+       return
       complete={kind:[] for kind in ['vocabulary','idiom','cloze','qa','discussion','trueFalse','reorder','composition','wordForm']}
       complete['composition']=[dict(question='① 私は走る。',answer='I run.',translation='私は走る。',sourceOrder=1,conditions={'wordCount':2,'requiredExpressions':['run'],'grammar':'現在形'})]
       complete['composition'].append(dict(question='③ Put the English sentences into Japanese.\n1) He ran.',answer='彼は走った。',translation='過去形',sourceOrder=3,conditions={'distractors':['彼は走る。','彼は走らなかった。']}))
@@ -476,6 +479,12 @@ with sync_playwright() as p:
   expect(logic_page.locator('#ronpyoHelp')).to_have_text('貼り付けた問題を変更せずに、AIが出題形式を判別し、Yoshi.Labで練習できる形式に変換します。')
   for hidden in ['countSettings','grammarTopicField','registrationField','autoCountField','ronpyoAdvanced','masterTools']:
    expect(logic_page.locator('#'+hidden)).to_be_hidden()
+  pasted='\n① Complete the sentences. Put the verbs in the correct form.\n\n1. I am sorry to have kept you (       ). [wait]\n'
+  logic_page.locator('#source').fill(pasted)
+  logic_page.locator('#generate').click()
+  expect(logic_page.locator('#message')).to_contain_text('問1（原文4行目・1.）')
+  assert logic_page.locator('#source').input_value()==pasted
+  expect(logic_page.locator('#generate')).to_be_enabled()
   logic_page.locator('#source').fill('① 私は走る。\n② He\n____ fast.\n③ Put the English sentences into Japanese.\n1) He ran.')
   logic_page.locator('#generate').click()
   expect(logic_page.locator('#questions .question strong')).to_have_text(['問1','問2','問3'])

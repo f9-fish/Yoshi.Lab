@@ -1430,3 +1430,121 @@ test('both subjects generate constrained English and reject conflicts without us
   }
  }
 });
+
+const lesson18=[
+ '① Complete the sentences. Put the verbs in the correct form.',
+ '',
+ '1. I am sorry to have kept you (       ). [wait]',
+ '2. When I passed by her room, I heard her (       ). [sing]',
+ '3. My PC is not working properly. I need to have it (       ). [repair]',
+ '4. It is difficult to make myself (       ) in English. [understand]',
+ '',
+ '② Complete the sentences. Use one of the verbs in the box.',
+ '',
+ '1. I was lying on the sofa, (       ) a movie on my smartphone.',
+].join('\n');
+const lesson18Items=['waiting','singing','repaired','understood','watching']
+ .map((answer,i)=>({id:i+1,answer,translation:'解説'+(i+1)}));
+test('Lesson 18: Complete the sentences directions do not count as exercises, even with restarted 1.',async()=>{
+ const h=harness({geminiResponse:()=>generatedResponse(lesson18Items)});
+ const body={...originalInput,lesson:'18',source:lesson18};
+ const result=await h.send('generate',body);
+ assert.equal(result.code,200,JSON.stringify(result.data));
+ assert.equal(h.calls.length,1);
+ const prompt=JSON.parse(h.calls[0].opts.body).contents[0].parts[0].text;
+ const tasks=JSON.parse(prompt.split('\n').at(-1));
+ assert.deepEqual(tasks.map(t=>t.task),['wordForm','wordForm','wordForm','wordForm','cloze']);
+ assert.deepEqual(tasks.map(t=>t.section),[1,1,1,1,6]);
+ assert.equal(result.data.originalCount,5);
+ assert.match(result.data.warnings[0].message,/10行目.*語群/);
+ const {rows,sourceRow}=require('../question-master.cjs').prepareBatch({...body,questions:result.data.questions,
+  batchId:'751fc4af-84a0-48b0-9981-79e998adf540'},'teacher','now');
+ assert.equal(sourceRow[7],lesson18);
+ assert.equal(rows.map(row=>row[7]).join('\n'),lesson18.replace(/\n\n/g,'\n'));
+ assert.deepEqual(rows.map(row=>row[8]),lesson18Items.map(q=>q.answer));
+ assert.deepEqual(rows.map(row=>row[2].split(':').at(-1)),['1','2','3','4','5']);
+});
+test('Word whitespace, mixed full-width markers, repeated numbering, bank and supplied answers stay aligned',async()=>{
+ const source=['','①\tComplete the sentences.','Put the verbs in the correct form.',
+  '（１)\tMy PC is not working properly. I need','', 'to have it (　). [repair]','ヒント：過去分詞','解答：repaired','訳：修理が必要だ。',
+  '② Complete the sentences. Use one of the verbs in the box.', '語群：watch / play / see',
+  '(1） 私は映画を見ます。','','I ( ) a movie.', '２． They ( ) soccer and ( ) TV.',
+  '③ Put the words in the correct order.', '１. 私は行く。','(go, I).',
+  '④ Put the English sentences into Japanese.', '1. I went to Japan in 2020.','*Japan「日本」','和訳：2020年に日本に行った。',
+  '⑤ Put the Japanese sentences into English.', '（１）私は走る。','解答：I run.'].join('\r\n');
+ const items=['changed','watch','play / watch','I go.','無視','wrong'].map((answer,i)=>({id:i+1,answer,translation:'解説'}));
+ items[4].conditions={distractors:['2020年に日本を出た。','2020年に日本には行かなかった。']};
+ items[5].conditions={requiredExpressions:['run'],grammar:'現在形'};
+ const h=harness({geminiResponse:()=>generatedResponse(items)});
+ const response=await h.send('generate',{...originalInput,source});
+ assert.equal(response.code,200,JSON.stringify(response.data));
+ const tasks=JSON.parse(JSON.parse(h.calls[0].opts.body).contents[0].parts[0].text.split('\n').at(-1));
+ const sections=new Map(tasks.filter(t=>t.instructions).map(t=>[t.section,t.instructions]));
+ assert.deepEqual(tasks.map(t=>sections.get(t.section).includes('watch / play / see')),[false,true,true,false,false,false]);
+ const {questions:q,warnings}=response.data;
+ assert.equal(warnings.length,0);
+ assert.equal(q.wordForm[0].answer,'repaired');
+ assert.equal(q.wordForm[0].translation,'修理が必要だ。');
+ assert.match(q.wordForm[0].question,/ヒント：過去分詞/);
+ assert.equal(q.cloze[0].translation,'私は映画を見ます。');
+ assert.equal(q.cloze[1].answer,'play / watch');
+ assert.equal(q.reorder[0].answer,'I go.');
+ assert.equal(q.composition[0].answer,'2020年に日本に行った。');
+ assert.match(q.composition[0].question,/in 2020\.\n\*Japan/);
+ assert.deepEqual(JSON.parse(JSON.stringify(q.composition[0].conditions)),items[4].conditions);
+ assert.equal(q.composition[1].conditions.wordCount,2);
+ assert.equal(q.composition[1].answer,'I run.');
+});
+test('numbered worksheet reports physical row and id, rejects lost, merged, rewritten and invalid answers',async()=>{
+ const [one,two,...rest]=lesson18Items;
+ for(const [items,reason] of [
+  [[one,...rest],/4行目/],[[two,one,...rest],/問1.*3行目/],[[one,one,...rest],/問2.*4行目/],
+  [[...lesson18Items,one],/解答数/],[[{...one,question:'changed'},two,...rest],/3行目/],
+  [[{...one,lines:[1,2,3]},two,...rest],/3行目/],[[{...one,answer:''},two,...rest],/3行目/],
+  [[{...one,answer:'one / two'},two,...rest],/3行目.*空欄/],
+ ]){
+  const h=harness({geminiResponse:()=>generatedResponse(items)});
+  const result=await h.send('generate',{...originalInput,source:lesson18});
+  assert.equal(result.code,422,JSON.stringify(result.data));
+  assert.match(result.data.error,reason);
+  assert.equal(result.data.quota.successRemaining,10);
+  assert.equal(h.calls.length,1);
+ }
+});
+test('blank lines never permit two unrelated questions or an answer with no matching prompt',()=>{
+ const {sourceLines,structure}=require('../original-import.cjs');
+ const check=(s,n=1)=>structure(sourceLines('① Fill in the blanks.\n'+s),lesson18Items.slice(0,n));
+ assert.throws(()=>check('1. I ( ) here.\n\nShe ( ) there.'),/4行目.*別の設問/);
+ assert.throws(()=>check('1. I ( ) here.\n2. I ( ) here.',2),/問2.*重複/);
+ assert.throws(()=>check('1. I ( ) here.\n解答：am\n解答：are'),/4行目.*対応/);
+ assert.throws(()=>check('1. I ( ) here.\n② Fill in the blanks.'),/小問がありません/);
+ assert.throws(()=>check('1. I ( ) here.\n2.',2),/問2.*問題文/);
+});
+test('section markers on separate lines, wrapped instructions and inline subquestions preserve item boundaries',async()=>{
+ const source='①\nComplete the sentences. Put the verbs in the\ncorrect form.\n1. I kept him ( ). [wait]\t2． I heard her ( ). [sing]';
+ const h=harness({geminiResponse:()=>generatedResponse(lesson18Items.slice(0,2))});
+ const {code,data}=await h.send('generate',{...originalInput,source});
+ assert.equal(code,200,JSON.stringify(data));
+ assert.equal(data.questions.wordForm.length,2);
+ assert.equal(data.questions.wordForm.map(q=>q.question).join('\n'),source.replace('\t','\n'));
+ const {sourceLines,structure}=require('../original-import.cjs');
+ assert.throws(()=>structure(sourceLines('① Fill in the blanks.\n1. I ( ) here.\nHe ( ) there.'),
+  [{id:1,answer:'am / is',translation:'解説'}]),/3行目.*独立/);
+});
+test('condition errors identify the source row and leave the original import success budget untouched',async()=>{
+ const source='\n③ Put the English sentences into Japanese.\n\n（１） I saw her.';
+ const h=harness({geminiResponse:()=>generatedResponse([{id:1,answer:'彼女を見た。',translation:'過去形',conditions:{distractors:['彼女を見た。','彼女に会う。']}}])});
+ const {code,data}=await h.send('generate',{...originalInput,source});
+ assert.equal(code,422);
+ assert.match(data.error,/問1.*原文4行目.*誤訳/);
+ assert.equal(data.quota.successRemaining,10);
+});
+test('supplied translation, explanation and footnotes stay separate from exercise text',()=>{
+ const {sourceLines,structure}=require('../original-import.cjs');
+ const source='Lesson 18 分詞(2)\n③ Translate the sentences into Japanese.\n1. I read reviews.\n私はレビューを読む。\n*review「レビュー」\n解説：現在形\n2. I bought a dictionary.\n訳：辞書を買った。\n解説：過去形';
+ const {questions:{composition:rows}}=structure(sourceLines(source),[{id:1},{id:2}]);
+ assert.deepEqual(rows.map(row=>row.answer),['私はレビューを読む。','辞書を買った。']);
+ assert.deepEqual(rows.map(row=>row.translation),['現在形','過去形']);
+ assert.match(rows[0].question,/\*review/);
+ assert.ok(!rows[0].question.includes(rows[0].answer));
+});
