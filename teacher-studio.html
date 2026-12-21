@@ -1088,7 +1088,7 @@ const requested=original||auto?null:counts();
 const format=original?{practiceFormat:3,original:true}:isRonpyo()?{practiceFormat:3,grammarTopic:auto?'':$('grammarTopic').value,...($('ronpyoAction').value==='register'?{registrationType:$('registrationType').value}:{})}:{practiceFormat:2};
 if(isRonpyo()&&!original&&!auto&&!clean(format.grammarTopic))throw Error('文法項目を入力してください');
 const requestInput={...input};
-if(original)delete requestInput.count;
+if(original){delete requestInput.count;requestInput.source=sourceSnapshot;}
 msg(original?'原文の構成を確認しています…':'AI教材を生成しています…');const data=await api('generate',{...requestInput,...format,...(original?{}:auto?{autoCount}:{counts:requested})});if(serial!==authSerial)return;showQuota(data.quota);
 const expected=auto?data.plan:requested;
 if(auto&&(!expected||Object.keys(expected).length!==ronpyoTypes.length||

@@ -363,7 +363,7 @@ async function generate(input,requestStarted){
   if(!input.originalLines&&Object.values(raw||{}).some(rows=>rows.some(item=>item?.sourceOrder!==undefined)))
    throw fail(502,'通常生成に原文登録の順序が含まれています');
   try{
-   for(const item of raw?.composition||[])prepareComposition(item,!input.originalLines&&!input.registration);
+   if(!input.originalLines)for(const item of raw?.composition||[])prepareComposition(item,!input.registration);
   }catch(error){throw fail(422,'英作文・和訳の条件を確認できません。'+(error instanceof TypeError?'再生成してください。':error.message));}
   const questions=checkQuestions(raw,{generationTypes:required,subject:input.subject,...options});
   if(!validGeneratedClosedQa(questions.qa))
@@ -446,7 +446,7 @@ async function generate(input,requestStarted){
   checkDeadline();
   let questions,original;
   if(input.originalLines){
-   const {questions:raw,...details}=originalImport.structure(input.originalLines,await requestQuestions());
+   const {questions:raw,...details}=originalImport.structure(input.originalLines,await requestQuestions(),prepareComposition);
    questions=validate(raw,{allowEmpty:true,requireAllTypes:false});
    original=details;
   }else if(input.autoCount!==undefined){
@@ -664,7 +664,7 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
      if(req.body.original!==true||input.subject!=='論表'||input.practiceFormat!==3||counts||
         autoCount!==undefined||req.body.registrationType!==undefined||req.body.grammarTopic!==undefined)
       throw fail(400,'原文登録は論表専用です。形式や問題数の指定は不要です');
-     originalLines=originalImport.sourceLines(input.source);
+     originalLines=originalImport.sourceLines(req.body.source);
     }else if(input.practiceFormat===3){
      if(input.subject!=='論表'||(!counts&&autoCount===undefined))throw fail(400,'論表の問題形式と問題数を確認してください');
      grammarTopic=typeof req.body.grammarTopic==='string'?req.body.grammarTopic.trim():'';

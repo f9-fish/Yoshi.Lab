@@ -12,26 +12,42 @@
   return {before:value.slice(0,match.index),after:value.slice(match.index+match[0].length),chunks};
  };
  const normalize=value=>value.normalize('NFKC').trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ').toLowerCase();
- const number=/^(?:[（(]\s*[0-9０-９]+\s*[）)]|[①-⑳]|(?:問\s*)?[0-9０-９]+[.．、)）](?![0-9０-９])|問\s*[0-9０-９]+)/;
+ const number=/^(?:[（(]\s*[0-9０-９]+\s*[）)]|[①-⑳]|(?:問\s*)?[0-9０-９]+[ \t　]*[.．、)）](?![0-9０-９])|問\s*[0-9０-９]+)/;
  const heading=/^(?:大問|第\s*[0-9０-９一二三四五六七八九十]+\s*問|【[^】]+】|[Ⅰ-Ⅹ]|[IVX]+[.．]\s|次の|以下の|各文を|空欄に|日本語の意味に|.*(?:しなさい|せよ|なさい|してください)[。．]?$)/;
  const stripNumber=text=>text.replace(number,'').trim();
  // Match complete directions, not exercise sentences starting with "Put" or "Fill".
  function sectionTask(text){
-  const value=stripNumber(text).replace(/\s+/g,' ');
-  if(/^(?:put|arrange|rearrange) (?:the |these )?words (?:in|into) (?:the )?(?:correct|right) order[.:。]?$/i.test(value))return 'reorder';
-  if(/^fill in (?:the |these )?blanks[.:。]?$/i.test(value))return 'cloze';
+  // Normalize only a comparison copy. Never NFKC the source or its circled numbers.
+  const value=stripNumber(text).replace(/^(?:大問\s*\d+|第\s*\d+\s*問|【[^】]+】)\s*/,'').normalize('NFKC').replace(/\s+/g,' ').trim();
+  if(/^(?:put|arrange|rearrange) (?:the |these |the following )?(?:words|phrases|words and phrases)(?: in (?:parentheses|brackets))? (?:in|into) (?:the )?(?:correct|right) order[.:。]?$/i.test(value))return 'reorder';
   const translation=/^(?:put|translate) (?:the |these |the following )?(?:English |Japanese )?sentences? (?:into|in|to) (Japanese|English)(?:[.:。](?:\s+Use .+)?)?$/i.exec(value);
   if(translation)return translation[1].toLowerCase()==='japanese'?'toJapanese':'composition';
+  const complete=/^(?:complete (?:the |these |the following )?sentences?|fill (?:in )?(?:the |these )?(?:blanks?|gaps?))\b/i;
+  const direction=value.replace(complete,'').replace(/^[.:。]\s*/,'').trim()
+   .replace(/\.\s+(?:change|use) (?:the |their )?(?:verb )?forms? (?:if|where) necessary\.?$/i,'');
+  if(/^(?:put|write|use|choose|using|with|change)\b/i.test(direction)&&!/[（(]\s*[)）]|[_＿]{2,}/.test(direction)){
+   if(/\b(?:correct|appropriate|right|proper) forms?(?: of (?:the )?(?:verbs?|words?)(?: in (?:brackets|parentheses|the box))?)?[.:。]?$/i.test(direction))return 'wordForm';
+   if(/\b(?:words?|verbs?|phrases?|expressions?|options?|ones?)\b/i.test(direction)&&/\b(?:box|word bank|list|words? (?:below|provided))[.:。]?$/i.test(direction))return 'cloze';
+  }
+  if(complete.test(value)&&!direction)return 'cloze';
+  if(/(?:しなさい|せよ|なさい|してください)[。.]?$/.test(value)){
+   if(/並べ[替か]/.test(value))return 'reorder';
+   if(/和訳|日本語に/.test(value))return 'toJapanese';
+   if(/英訳|英語に|英文に/.test(value))return 'composition';
+   if(/語形|(?:正しい|適切な)形/.test(value))return 'wordForm';
+   if(/空欄|語群/.test(value))return 'cloze';
+  }
   return '';
  }
  const isInstruction=text=>{
   const value=stripNumber(text);
   return !!sectionTask(text)||heading.test(value)&&(!/[a-z]{2,}/i.test(value.replace(/^[IVX]+\./,''))||/なさい[。．]?$/.test(value));
  };
+ const isNote=text=>/^(?:[*＊※]|(?:ヒント|注釈?|語群|Hint|Note|Word bank|Box)\s*[:：]|【(?:語群|ヒント|注釈?)】)/i.test(text);
  // Derive an input template without rewriting the saved or displayed worksheet.
  function practiceText(type,q){
   if(!q.sourceOrder)return q.question;
-  const body=q.question.split(/\r?\n/).filter(line=>!isInstruction(line)).join('\n');
+  const body=q.question.split(/\r?\n/).filter(line=>!isInstruction(line)&&!isNote(line)).join('\n');
   if(type==='reorder'){
    const group=/[（(［\[]([^（(［\[\]］)）]*?[,，/／][^（(［\[\]］)）]*?)[）)］\]]/.exec(body);
    if(!group)return '';
@@ -181,6 +197,6 @@
   return {dispose:()=>{fields.forEach(field=>field.removeEventListener('input',update));line.remove();},
    confirm:()=>{const n=update();return !target||n===target||root.confirm('指定は'+target+'語、入力は'+n+'語です。このまま解答しますか？');}};
  }
- const api={distractors,wordCount,writingKey,containsExpression,writingConditions,conditionText,counter,isTranslation,sectionTask,isInstruction,stripNumber,practiceText,types,blanks,blankCount,answers,reorder,normalize,validate};
+ const api={distractors,wordCount,writingKey,containsExpression,writingConditions,conditionText,counter,isTranslation,sectionTask,isInstruction,isNote,stripNumber,practiceText,types,blanks,blankCount,answers,reorder,normalize,validate};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.YoshiRonpyoFormat=api;
 })(globalThis);
