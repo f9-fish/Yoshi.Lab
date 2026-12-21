@@ -53,6 +53,7 @@ function numberedSections(lines){
  return exercises;
 }
 
+const translationPrompt='For translation into Japanese also provide conditions:{distractors:[two plausible but clearly incorrect Japanese translations differing in tense, negation, subject or cause]}. Keep the correct answer separate. For writing into English preserve explicit constraints in conditions:{requiredExpressions:[],opening:"",grammar:"",acceptedAnswers:[]}. Count only words the student must supply. Never invent constraints for a copied question.';
 function originalPrompt(lines){
  const exercises=numberedSections(lines);
  if(exercises)return [
@@ -63,6 +64,7 @@ function originalPrompt(lines){
   'Use supplied answers and translations. For missing translation give a Japanese translation or explanation.',
   'reorder: give the full English sentence with all supplied chunks and fixed text, including punctuation.',
   'cloze: give just the missing words in order, separated by " / " (one entry per blank).',
+  translationPrompt,
   'toJapanese: answer in natural Japanese, with a brief Japanese grammar explanation for translation.',
   'composition: give only the English missing part, or the complete sentence if the whole line is blank. Use " / " between separate blanks.',
   'Full-width and ASCII parentheses may be mixed. Preserve the intended meaning. Flag uncertainties in warning in Japanese.',
@@ -74,6 +76,7 @@ function originalPrompt(lines){
   'Return JSON {"questions":[{"lines":[1,2,3],"type":"cloze","answer":"am","translation":"私は学生です。","warning":""}]}.',
   'Use every line ID exactly once in ascending order. One entry per subquestion. Attach headings to the first following item. A paragraph starts a new exercise or section. Preserve multiline statements and Japanese/English pairs together.',
   'type is wordForm (inflect), cloze (fill blanks), reorder (arrange supplied words), or composition (write English).',
+  translationPrompt,
   'For English-to-Japanese tasks use composition with a Japanese answer. Keep vocabulary notes attached to the exercise.',
   'Only fill missing answers and Japanese translations. Omit provided fields. Answer multiple blanks in order separated by " / ". For reorder give the complete English sentence including fixed parts.',
   'For suspected typos or ambiguities give a short Japanese warning; never fix the original. If impossible return an empty array.',
@@ -88,9 +91,9 @@ function structure(lines,items){
    stop('原文の'+exercises.length+'問に対するAIの解答が揃いませんでした');
   items=exercises.map(({id,task,lines:group},i)=>{
    const item=items[i];
-   if(item?.id!==id||Object.keys(item).some(k=>!['id','answer','translation','warning'].includes(k)))
+   if(item?.id!==id||Object.keys(item).some(k=>!['id','answer','translation','warning','conditions'].includes(k)))
     stop('問'+id+'の解答と原文を照合できませんでした');
-   return {answer:item.answer,translation:item.translation,warning:item.warning,lines:group.map(line=>line.id),type:task==='toJapanese'?'composition':task};
+   return {answer:item.answer,translation:item.translation,conditions:item.conditions,warning:item.warning,lines:group.map(line=>line.id),type:task==='toJapanese'?'composition':task};
   });
  }else if(!Array.isArray(items)||!items.length||items.length>100)stop('1〜100問の設問を識別できませんでした');
  const questions=Object.fromEntries(types.map(type=>[type,[]])),warnings=[],seen=new Set();
@@ -99,7 +102,7 @@ function structure(lines,items){
   const order=index+1;
   const toJapanese=exercises?.[index].task==='toJapanese';
   if(!item||!types.includes(item.type)||!Array.isArray(item.lines)||!item.lines.length||
-     Object.keys(item).some(key=>!['lines','type','answer','translation','warning'].includes(key)))
+     Object.keys(item).some(key=>!['lines','type','answer','translation','warning','conditions'].includes(key)))
    stop('問'+order+'の形式が不正です');
   const body=[],japanese=[],provided={};
   let numbered=false,hasText=false;
@@ -152,7 +155,7 @@ function structure(lines,items){
   if(exercises?.[index].task==='composition'&&(!/[a-z]/i.test(answer)||jp.test(answer)))stop('問'+order+'の英語の解答を確認してください');
   if(toJapanese&&!jp.test(answer))stop('問'+order+'の和訳がありません');
   if([answer,translation].some(s=>typeof s!=='string'||!s.trim()||s.trim()==='要確認'))stop('問'+order+'の解答または訳を確認できません');
-  questions[item.type].push({question,answer,translation,sourceOrder:order});
+  questions[item.type].push({question,answer,translation,sourceOrder:order,...(item.conditions?{conditions:item.conditions}:{})});
   if(typeof item.warning==='string'&&item.warning.trim())warnings.push({order,message:item.warning.trim().slice(0,300)});
  }
  if(cursor!==lines.length)stop('未処理の行があります');
