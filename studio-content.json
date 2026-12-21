@@ -1034,6 +1034,226 @@
   },
   {
     "subject": "論表",
+    "id": "18",
+    "name": "分詞(2)",
+    "questions": {
+      "vocabulary": [],
+      "cloze": [
+        {
+          "question": "1)　I was lying on the sofa, (　　　　　　) a movie on my smartphone.",
+          "answer": "watching",
+          "translation": "私はソファに横になって、スマートフォンで映画を見ていた。",
+          "sourceOrder": 5,
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:cloze:1:original:5"
+        },
+        {
+          "question": "2)　(　　　　　) a deep breath, he knocked on the door.",
+          "answer": "Taking",
+          "translation": "深呼吸をして、彼はドアをノックした。",
+          "sourceOrder": 6,
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:cloze:2:original:6"
+        },
+        {
+          "question": "3)　The typhoon hit the island, (　　　　　　) serious damage.",
+          "answer": "causing",
+          "translation": "台風がその島を襲い、深刻な被害をもたらした。",
+          "sourceOrder": 7,
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:cloze:3:original:7"
+        },
+        {
+          "question": "4)　(　　　　　　) sick, I left school early.",
+          "answer": "Feeling",
+          "translation": "気分が悪かったので、私は早退した。",
+          "sourceOrder": 8,
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:cloze:4:original:8"
+        },
+        {
+          "question": "5)　(　　　　　　) today’s paper, I found an interesting article.",
+          "answer": "Reading",
+          "translation": "今日の新聞を読んでいて、面白い記事を見つけた。",
+          "sourceOrder": 9,
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:cloze:5:original:9"
+        }
+      ],
+      "qa": [],
+      "trueFalse": [],
+      "discussion": [],
+      "idiom": [],
+      "wordForm": [
+        {
+          "question": "1)　I am sorry to have kept you (　　　　　).　　　\t［wait］",
+          "answer": "waiting",
+          "translation": "お待たせしてすみません。",
+          "sourceOrder": 1,
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:wordForm:1:original:1"
+        },
+        {
+          "question": "2)  When I passed by her room, I heard her (　　　　　).　\t［sing］",
+          "answer": "singing",
+          "translation": "彼女の部屋のそばを通りかかったとき、彼女が歌っているのが聞こえた。",
+          "sourceOrder": 2,
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:wordForm:2:original:2"
+        },
+        {
+          "question": "3)  My PC is not working properly. I need to have it (　　　　　).　\t［repair］",
+          "answer": "repaired",
+          "translation": "私のパソコンは正常に動いていません。修理してもらう必要があります。",
+          "sourceOrder": 3,
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:wordForm:3:original:3"
+        },
+        {
+          "question": "4)  It is difficult to make myself (　　　　　) in English. \t［understand］",
+          "answer": "understood",
+          "translation": "英語で自分の意思を伝えるのは難しい。",
+          "sourceOrder": 4,
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:wordForm:4:original:4"
+        }
+      ],
+      "composition": [
+        {
+          "question": "1)　Did you have your hair cut? It suits you!",
+          "answer": "髪を切ってもらったの？ とても似合っているよ！",
+          "translation": "Did you have your hair cut? It suits you!",
+          "sourceOrder": 10,
+          "conditions": {
+            "distractors": [
+              "自分で髪を切ったの？ とても似合っているよ！",
+              "髪を切ってもらったの？ あまり似合っていないね。"
+            ]
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:1:original:10"
+        },
+        {
+          "question": "2)　My brother took a shower, singing a song in English.",
+          "answer": "兄（弟）は英語で歌を歌いながら、シャワーを浴びた。",
+          "translation": "My brother took a shower, singing a song in English.",
+          "sourceOrder": 11,
+          "conditions": {
+            "distractors": [
+              "兄（弟）は英語で歌を歌った後で、シャワーを浴びた。",
+              "兄（弟）は日本語で歌を歌いながら、シャワーを浴びた。"
+            ]
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:2:original:11"
+        },
+        {
+          "question": "3)　Taking off their shoes, the tourists entered the temple.",
+          "answer": "観光客たちは靴を脱いで、寺院に入った。",
+          "translation": "Taking off their shoes, the tourists entered the temple.",
+          "sourceOrder": 12,
+          "conditions": {
+            "distractors": [
+              "観光客たちは靴を履いたまま、寺院に入った。",
+              "観光客たちは靴を脱いでから、寺院を出た。"
+            ]
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:3:original:12"
+        },
+        {
+          "question": "4)　Waiting for the train, I saw my teacher on the opposite* platform.\t*opposite「反対側の」",
+          "answer": "電車を待っていると、反対側のホームに先生が見えた。",
+          "translation": "Waiting for the train, I saw my teacher on the opposite platform.",
+          "sourceOrder": 13,
+          "conditions": {
+            "distractors": [
+              "電車を待っていたので、同じホームで先生に会った。",
+              "電車から降りたとき、反対側のホームに先生が見えた。"
+            ]
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:4:original:13"
+        },
+        {
+          "question": "5)　Having nothing to do, Mako cooked dinner for her family.",
+          "answer": "何もすることがなかったので、真子は家族のために夕食を作った。",
+          "translation": "Having nothing to do, Mako cooked dinner for her family.",
+          "sourceOrder": 14,
+          "conditions": {
+            "distractors": [
+              "することがたくさんあったので、真子は家族のために夕食を作った。",
+              "何もすることがなかったが、真子は自分のために夕食を作った。"
+            ]
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:5:original:14"
+        },
+        {
+          "question": "1)  水を出しっぱなしにしてはいけません。（「流れる」run）\n(　　　　　　　　　　　　　　　).",
+          "answer": "Don't leave the water running",
+          "translation": "水を出しっぱなしにしてはいけません。",
+          "sourceOrder": 15,
+          "conditions": {
+            "wordCount": 5,
+            "requiredExpressions": [],
+            "opening": "",
+            "grammar": "",
+            "acceptedAnswers": []
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:6:original:15"
+        },
+        {
+          "question": "2)　部屋の掃除をしているときに，私は古いぬいぐるみを見つけた。\n（　　）an old stuffed animal.",
+          "answer": "Cleaning my room, I found",
+          "translation": "部屋の掃除をしているときに，私は古いぬいぐるみを見つけた。",
+          "sourceOrder": 16,
+          "conditions": {
+            "wordCount": 5,
+            "requiredExpressions": [],
+            "opening": "",
+            "grammar": "",
+            "acceptedAnswers": []
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:7:original:16"
+        },
+        {
+          "question": "3)　彼の飛行機は，9時にロンドンを出発し，10時20分にパリに着いた。\nHis plane left London at 9:00, (　　　　　　) Paris at 10:20.",
+          "answer": "arriving at",
+          "translation": "彼の飛行機は，9時にロンドンを出発し，10時20分にパリに着いた。",
+          "sourceOrder": 17,
+          "conditions": {
+            "wordCount": 2,
+            "requiredExpressions": [],
+            "opening": "",
+            "grammar": "",
+            "acceptedAnswers": []
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:8:original:17"
+        },
+        {
+          "question": "4)　金髪の女性が，私に英語で話しかけてきて，駅への行き方を尋ねてきた。\nA blonde woman,（　　　　）, asked me how to get to the station.",
+          "answer": "speaking to me in English",
+          "translation": "金髪の女性が，私に英語で話しかけてきて，駅への行き方を尋ねてきた。",
+          "sourceOrder": 18,
+          "conditions": {
+            "wordCount": 5,
+            "requiredExpressions": [],
+            "opening": "",
+            "grammar": "",
+            "acceptedAnswers": []
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:9:original:18"
+        },
+        {
+          "question": "5)　音楽を聴きながら，私は公園でジョギングをした。\n（　　　　　　　　　　　　　　　　　　　）",
+          "answer": "Listening to music, I jogged in the park.",
+          "translation": "音楽を聴きながら，私は公園でジョギングをした。",
+          "sourceOrder": 19,
+          "conditions": {
+            "wordCount": 8,
+            "requiredExpressions": [],
+            "opening": "",
+            "grammar": "",
+            "acceptedAnswers": []
+          },
+          "studioQuestionId": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:composition:10:original:19"
+        }
+      ]
+    },
+    "publishedAt": "2026-12-21T13:38:46.848Z",
+    "studioPublication": "bdac9265-09a4-4e59-9488-1b5e8ab1c3ec:2",
+    "materialSeason": 2,
+    "unitTitle": "分詞(2)"
+  },
+  {
+    "subject": "論表",
     "id": "19",
     "name": "分詞(3)",
     "questions": {
