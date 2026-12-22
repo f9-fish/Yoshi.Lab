@@ -1,0 +1,26 @@
+/* The third tile shares the geometry and label sizing of the Home grid. */
+body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link {
+  --card-tone:#cf838c;
+  --tile-wash:#451f2a;
+  --card-depth:#220f19;
+  background-image:linear-gradient(0deg,#632b37dd,#46203430 70%),url('./quick-english/mic.webp')!important;
+  background-size:100% 100%,cover!important;
+  background-position:center,37% 25%!important;
+}
+@media(min-width:701px){
+  body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice {
+    min-width:0;
+    padding-left:16px!important;
+    padding-right:16px!important;
+  }
+}
+@media(max-width:700px){
+  body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link {
+    background-image:linear-gradient(var(--tile-wash),var(--tile-wash))!important;
+  }
+  body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link::before {
+    background-image:linear-gradient(90deg,var(--tile-wash),transparent 85%),url('./quick-english/mic.webp')!important;
+    background-size:100% 100%,cover!important;
+    background-position:center,center 27%!important;
+  }
+}
