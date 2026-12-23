@@ -1,11 +1,11 @@
 /* The third tile shares the geometry and label sizing of the Home grid. */
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link {
-  --card-tone:#cf838c;
-  --tile-wash:#451f2a;
-  --card-depth:#220f19;
-  background-image:linear-gradient(0deg,#632b37dd,#46203430 70%),url('./quick-english/mic.webp')!important;
+  --card-tone:#e09b9e;
+  --tile-wash:#57263b;
+  --card-depth:#27101e;
+  background-image:linear-gradient(0deg,#5e203cdd,#55234138 70%),url('./quick-english/mic.webp')!important;
   background-size:100% 100%,cover!important;
-  background-position:center,37% 25%!important;
+  background-position:center,43% 25%!important;
 }
 @media(min-width:701px){
   body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice {

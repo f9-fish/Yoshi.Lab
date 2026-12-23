@@ -62,7 +62,7 @@
 }
 
 body.home-dashboard:not(.welcome-active):has(#subjects) #favoritesFeature .pair-start {
- background:linear-gradient(100deg,#4c1b27,#30121c)!important;
+ background:linear-gradient(105deg,#572035,#391424 54%,#290e1c)!important;
  --card-tone:#b76a73;
  border-color:var(--card-tone)!important;
  box-shadow:0 0 9px #b54e6340,inset 0 0 12px #ffd6cd10!important;
@@ -71,7 +71,7 @@ body.home-dashboard:not(.welcome-active):has(#subjects) #favoritesFeature .pair-
  background:linear-gradient(100deg,#602434,#401825)!important;
 }
 body.home-dashboard:not(.welcome-active):has(#subjects) #pairFeature .pair-start {
- background:linear-gradient(100deg,#303134,#191c20)!important;
+ background:linear-gradient(105deg,#343942,#22262d 54%,#161a21)!important;
  --card-tone:#aaa9a6;
  border-color:var(--card-tone)!important;
  box-shadow:0 0 9px #c8c7c42e,inset 0 0 12px #ffffff10!important;

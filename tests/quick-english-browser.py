@@ -55,6 +55,10 @@ def exercise(browser, width, height):
     page.wait_for_selector('#start:enabled')
     fits()
     assert page.inner_text('#pool') == '300 件'
+    for group in ['seconds', 'liveSeconds']:
+        assert page.locator(f'#{group} button').all_text_contents() == ['5秒', '10秒', '無制限']
+        assert page.get_attribute(f'#{group} [aria-pressed=true]', 'value') == '10'
+        assert page.eval_on_selector_all('#seconds button', 'buttons=>buttons.every(b=>b.scrollWidth<=b.clientWidth)')
     assert page.locator('#shuffle').get_attribute('aria-pressed') == 'true'
     click('#category')
     assert page.locator('#categories button').count() == 9
@@ -65,7 +69,7 @@ def exercise(browser, width, height):
     fits()
     assert page.inner_text('#japanese') == '今向かってるよ。'
     assert page.is_hidden('#english')
-    tick(2999)
+    tick(9999)
     assert page.evaluate('readings.length') == 0
     tick(1)
     assert page.inner_text('#english') == "I'm on my way."
@@ -73,7 +77,7 @@ def exercise(browser, width, height):
     tick(2100)
     assert page.is_visible('#note')
     fits()
-    tick(3300 + 9*8400)
+    tick(3300 + 9*15400)
     assert page.inner_text('#finished') == '10'
     assert page.is_visible('#result')
     fits()
@@ -109,6 +113,21 @@ def exercise(browser, width, height):
     click('#starred')
     assert page.inner_text('#pool') == '1 件'
     click('#start')
+    click('#options')
+    click('#liveSeconds [value=unlimited]')
+    click('#apply')
+    page.wait_for_selector('#training:not(.paused)')
+    assert page.is_visible('#manualHint') and page.is_hidden('#timer')
+    tick(60000)
+    assert page.is_hidden('#english')
+    click('#exit')
+    click('#end')
+    page.reload()
+    page.wait_for_selector('#start:enabled')
+    assert page.get_attribute('#seconds [aria-pressed=true]', 'value') == 'unlimited'
+    click('#start')
+    tick(60000)
+    assert page.is_hidden('#english')
     click('#options')
     click('#liveSeconds [value="5"]')
     click('#liveThemes [value="city"]')
