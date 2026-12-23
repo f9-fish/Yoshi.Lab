@@ -51,9 +51,15 @@ with sync_playwright() as p:
   assert badge.evaluate("""el=>{
     const tile=el.closest('.choice');
     tile.scrollIntoView({block:'center',behavior:'instant'});
-    const r=el.getBoundingClientRect(), top=tile.getBoundingClientRect().top;
-    if(!(r.top>=top && r.bottom<=tile.getBoundingClientRect().bottom && r.left>=0 && r.right<=innerWidth)) return false;
-    if(r.left<=tile.querySelector('.growth-subject-name').getBoundingClientRect().right) return false;
+    const r=el.getBoundingClientRect(), card=tile.getBoundingClientRect();
+    const title=tile.querySelector('.growth-subject-name').getBoundingClientRect();
+    const arrow=tile.querySelector('.growth-subject-cta').getBoundingClientRect();
+    const previous=tile.previousElementSibling.getBoundingClientRect();
+    const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+    // A larger badge floats across the top-right edge, within the card grid's gap.
+    if(!(r.top<card.top && r.bottom>card.top && r.top>=previous.bottom-1 &&
+         r.right<=card.right && card.right-r.right<=16 && r.left>=card.left && r.right<=innerWidth)) return false;
+    if(parseFloat(getComputedStyle(el).fontSize)<13 || overlap(r,title) || overlap(r,arrow)) return false;
     for(const x of [r.left+1,r.right-1]) for(const y of [r.top+1,r.bottom-1]){
       if(document.elementsFromPoint(x,y).some(e=>e.matches('#subjects .choice') && e!==tile)) return false;
     }
