@@ -16,6 +16,31 @@ with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
  for width in [320,390,700,768,1024,1101,1280,1600]:
   ctx=browser.new_context(viewport={'width':width,'height':950});page=ctx.new_page();page.route('**/*',route);page.goto('https://local.test/index.html?view=subjects');page.evaluate("document.getElementById('welcomeCover')?.remove();document.body.classList.add('home-dashboard');")
+  # Use deterministic progress so all seven marks and the limit remain visible in the compact card.
+  page.evaluate("""() => {
+    const plate=document.querySelector('#dailySeasonPlate');plate.hidden=false;plate.textContent='SEASON 02 ONLY';
+    document.querySelector('#dailyHomeSummary').textContent='今週 3 / 7日達成';
+    document.querySelector('#dailyHomeDays').innerHTML=[...'月火水木金土日'].map((day,i)=>'<span class="daily-home-day'+(i<3?' is-done':'')+'"><span class="daily-home-weekday">'+day+'</span><span class="daily-home-mark">'+(i<3?'✓':'·')+'</span></span>').join('');
+  }""")
+  daily=page.locator('.daily-hero-link')
+  assert daily.get_attribute('href')=='./daily.html'
+  assert 'alpine.webp' in daily.evaluate("el=>getComputedStyle(el).backgroundImage")
+  assert daily.locator('.daily-home-mark').count()==7
+  for selector in ('.daily-hero-title','.daily-hero-detail','.daily-hero-limit','.library-action','#dailyHomeSummary','.daily-home-days'):
+   assert daily.locator(selector).is_visible(),(width,selector)
+  if width<=800:
+   assert daily.bounding_box()['height']<=175,(width,daily.bounding_box())
+   assert daily.evaluate("""el=>{
+    const box=el.getBoundingClientRect();
+    const parts=[...el.querySelectorAll('.daily-hero-title,.daily-hero-detail,.library-action,.daily-home-summary,.daily-home-day')].map(node=>node.getBoundingClientRect());
+    const inside=r=>r.left>=box.left&&r.right<=box.right&&r.top>=box.top&&r.bottom<=box.bottom;
+    const overlap=(a,b)=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1;
+    return parts.every(inside)&&parts.every((r,i)=>parts.slice(i+1).every(s=>!overlap(r,s)));
+   }"""),width
+   page.locator('#dailyHomeSummary').evaluate("el=>el.textContent='ログインで達成状況を表示'")
+   assert daily.bounding_box()['height']<=175,(width,daily.bounding_box())
+   page.locator('#dailyHomeSummary').evaluate("el=>el.textContent='今週 3 / 7日達成'")
+  if width in [390,1280]:daily.screenshot(path=f'/tmp/home-daily-card-{width}.png')
   cards=page.locator('#subjects .subject-grid>.choice');assert cards.count()==5
   assert cards.locator('.growth-subject-name').all_inner_texts()==['英C','論表','一言英会話','英検対策','単語帳練習']
   assert cards.nth(2).get_attribute('href')=='./quick-english.html'

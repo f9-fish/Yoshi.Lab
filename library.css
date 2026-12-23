@@ -28,7 +28,7 @@
     &>.wrap{display:grid!important;grid-template-columns:39% 1fr 1fr;grid-template-rows:auto auto auto auto;gap:14px 18px!important;width:min(90%,1210px)!important;max-width:none!important;padding:0!important;margin:0 auto!important;align-items:stretch}
     & header{grid-column:1/-1;margin-bottom:12px!important}
     & .daily-hero-link{grid-column:1;grid-row:2/5;display:flex!important;width:auto!important;height:auto!important;min-height:0!important;padding:clamp(20px,3vw,38px)!important;margin:0 18px 0 0!important;border:1px solid #efdbb757!important;border-radius:24px!important;overflow:hidden!important;align-items:flex-end!important;justify-content:flex-start!important;
-      background:linear-gradient(#09162808 10%,#0b1729bc 56%,#091724fa 95%),var(--yl-peak) 63% 50%/cover!important;box-shadow:0 12px 50px #03091655!important;animation:none!important;text-decoration:none!important}
+      background:linear-gradient(180deg,#09162524 0%,#09162538 27%,#091724c7 57%,#091724f7 96%),var(--yl-lake) 50% 18%/cover!important;box-shadow:0 12px 50px #03091655!important;animation:none!important;text-decoration:none!important}
     & .daily-hero-link::before,& .daily-hero-link::after,& .daily-hero-arrow,& .daily-hero-kicker,& .daily-jp{display:none!important}
     & .daily-hero-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:0!important;width:100%!important;min-width:0!important;text-align:left!important}
     & .daily-hero-top{display:flex!important;justify-content:flex-start!important;flex-wrap:wrap;gap:12px!important;align-items:center!important;width:100%!important}
@@ -103,18 +103,24 @@
     @media(max-width:800px){
       &>.wrap{grid-template-columns:repeat(2,minmax(0,1fr));width:min(92%,600px)!important;gap:11px!important}
       & header,& #questProgress,& #subjects,& .daily-hero-link{grid-column:1/-1!important;grid-row:auto!important;margin:0!important}
-      & .daily-hero-link{padding:20px 18px 14px!important;border-radius:18px!important;background:linear-gradient(100deg,#071425b8,transparent 87%),linear-gradient(transparent 36%,#0a192ad9),var(--yl-peak) 66% 20%/cover!important}
-      & .library-title{font-size:clamp(34px,9.5vw,51px)!important}
+      /* One compact, clickable Daily card above the practice menu. */
+      & .daily-hero-link{padding:12px 14px 10px!important;border-radius:16px!important;align-items:center!important;background:linear-gradient(100deg,#071725eb 0%,#101e30a6 46%,#09172450 100%),linear-gradient(0deg,#091724f7 0%,#09172482 29%,transparent 68%),var(--yl-lake) 50% 28%/cover!important}
+      & .daily-hero-copy{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"meta meta" "title title" "reward action" "week week";row-gap:5px!important;column-gap:8px!important;align-items:center!important;max-width:none!important}
+      & .daily-hero-top{grid-area:meta!important;gap:7px!important}
+      & :is(#dailySeasonPlate:not([hidden]),.daily-hero-limit){font-size:10px!important;letter-spacing:.06em!important;line-height:1.35!important}
+      & .daily-hero-limit{padding-left:7px!important}
+      & .daily-hero-title{grid-area:title!important;margin:0!important}
+      & .library-title{font-size:clamp(27px,7.5vw,42px)!important;line-height:1.08!important;white-space:normal!important}
       & .library-title em{display:inline}
-      & .daily-hero-title{margin:8px 0 10px!important}
-      & .daily-hero-detail{font-size:13px!important;gap:4px!important}
-      & .daily-hero-xp{font-size:23px!important}
-      & .library-action{min-height:44px;margin-top:14px;font-size:14px;padding:0 18px}
-      & .daily-hero-footer{margin-top:14px!important}
-      & .daily-home-week{display:flex!important;align-items:center;gap:10px;padding:0!important;border:0!important}
-      & .daily-home-summary{white-space:normal!important;max-width:31%;font-size:10px!important;line-height:1.45!important}
-      & .daily-home-days{margin:0!important;flex:1}
-      & .daily-home-mark{width:18px!important;height:18px!important}
+      & .daily-hero-detail{grid-area:reward!important;font-size:11px!important;gap:4px!important;line-height:1.3!important;margin:0!important}
+      & .daily-hero-xp{font-size:21px!important;white-space:nowrap!important}
+      & .library-action{grid-area:action!important;min-height:36px!important;margin:0!important;font-size:11px!important;padding:0 11px!important;white-space:nowrap!important;letter-spacing:0!important}
+      & .daily-hero-footer{grid-area:week!important;margin:3px 0 0!important}
+      & .daily-home-week{display:flex!important;align-items:center;gap:7px!important;padding:6px 0 0!important;border-top:1px solid var(--yl-line)!important}
+      & .daily-home-summary{white-space:normal!important;max-width:35%!important;font-size:10px!important;line-height:1.35!important}
+      & .daily-home-days{margin:0!important;flex:1;min-width:0!important;gap:2px!important}
+      & .daily-home-day{gap:3px!important}
+      & .daily-home-mark{width:17px!important;height:17px!important;font-size:10px!important}
       & #questProgress{flex-wrap:wrap!important;row-gap:7px!important}
       & .library-label{order:1;flex-basis:100%;font-size:17px!important}
       & .quest-progress-copy{flex:1!important}
