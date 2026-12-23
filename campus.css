@@ -1,0 +1,42 @@
+/* Secondary destinations use the same type, restrained gold and glass materials. */
+@layer summit {
+  :is(.training-header,.pair-header,.topbar,.favorites-heading,.top) {
+    border-color:var(--yl-line)!important;
+    & :is(.brand,.pair-brand) {font:650 clamp(22px,2.5vw,31px)/1.2 var(--yl-serif)!important;color:var(--yl-ivory)!important;letter-spacing:-.04em!important}
+    & :is(.brand,.pair-brand) span {color:var(--yl-gold)!important}
+    & a:not(.brand,.pair-brand) {border-radius:24px!important;border-color:var(--yl-line)!important;box-shadow:none!important}
+  }
+  :is(.panel,.favorite-panel,.intro,.season-card,.quest-intro,.daily-streak):not(.battle,.arena-panel,#feedback,#result,#done,#resultScreen *,#wbResult *) {
+    border-radius:19px!important;background:var(--yl-glass)!important;border:1px solid var(--yl-line)!important;
+    box-shadow:inset 0 1px #fff1,0 14px 40px #01071333!important;color:#f5f8fc!important
+  }
+  :is(.intro,.favorites-heading,#lobby,#briefing,#waiting,.panel-head,.daily-intro-content,#wbUnits,main>section:not(.battle)) :is(h1,h2) {
+    font-family:var(--yl-jp)!important;letter-spacing:.035em!important;color:var(--yl-ivory)!important;text-shadow:none!important
+  }
+  :is(.step-label,.eyebrow,.section-label,.daily-intro-kicker,.favorite-meta,.quest-section-head small) {
+    color:var(--yl-gold)!important;font-weight:650!important;letter-spacing:.13em!important
+  }
+  :is(.step-choice,.grade-grid>button,.favorite-item,.daily-mode,.daily-rule,.subject-btn,.quest-mode-summary,.step-summary) {
+    background:linear-gradient(117deg,#1a374e,#102035)!important;
+    border:1px solid var(--yl-line)!important;border-radius:16px!important;box-shadow:none!important;color:#f6f6f3!important;
+    transition:transform .2s,border-color .2s!important
+  }
+  .subject-btn#subjectRP {background:linear-gradient(120deg,#3e294b,#211c37)!important}
+  :is(.step-choice,.grade-grid>button,.subject-btn):enabled:hover {transform:translateY(-2px)!important;border-color:var(--yl-gold)!important}
+  :is(.favorite-filters,.favorite-toolbar,.actions,#lobby,#rotationSetup,.tabs,.mode-switch) :is(button,select,input:not([type=radio],[type=checkbox])) {
+    border-radius:12px!important;border-color:#cddff447!important;box-shadow:none!important
+  }
+  :is(.actions,#lobby,#rotationSetup,#briefing,#wbRangeDock,.favorite-panel:not(.battle)) button.primary,
+  .favorite-primary,.tabs button.active,.mode-switch button.active {
+    border:1px solid #f8d296!important;color:#231c15!important;background:var(--yl-action)!important;
+    text-shadow:none!important;border-radius:26px!important;box-shadow:0 6px 24px #0002!important
+  }
+  .daily-intro-art {box-shadow:inset 0 -40px 54px #0c192b9c!important}
+  .daily-intro-reward {color:var(--yl-gold)!important;text-shadow:0 3px 12px #081425!important}
+  .winner {border-radius:16px!important;box-shadow:none!important;background:linear-gradient(#24384d,#0d1b2c)!important}
+  .winner.first {background:linear-gradient(155deg,#523e2c,#182233 84%)!important;border-color:#eac789!important}
+  .winner.third {background:linear-gradient(155deg,#412e37,#142337 84%)!important}
+  .entry {background:#13263ad4!important;border-radius:12px!important;border:1px solid #a4bdd326!important}
+  .entry.me,.mebox,.own-standing {background:#293038!important;border:1px solid #eac789!important;box-shadow:inset 3px 0 var(--yl-gold)!important;border-radius:14px!important}
+  :is(.winner,.entry,.mebox,.own-standing) .score {color:var(--yl-gold)!important;font-variant-numeric:tabular-nums}
+}
