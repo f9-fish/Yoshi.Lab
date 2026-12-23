@@ -52,6 +52,17 @@ def exercise(browser, width, height):
         if height >= 650:
             assert page.evaluate('document.documentElement.scrollHeight <= innerHeight + 1')
 
+    def reveal_above_play():
+        reveal = page.locator('#reveal')
+        assert reveal.is_visible()
+        button = reveal.bounding_box()
+        play = page.locator('#pause').bounding_box()
+        assert button['height'] >= 44 and button['width'] >= 140
+        assert reveal.evaluate('el => parseFloat(getComputedStyle(el).fontSize) >= 17')
+        assert abs(button['x'] + button['width']/2 - play['x'] - play['width']/2) < 1
+        assert 0 < play['y'] - button['y'] - button['height'] <= 24
+        assert button['y'] >= 0 and button['y'] + button['height'] <= height
+
     page.wait_for_selector('#start:enabled')
     fits()
     assert page.inner_text('#pool') == '300 件'
@@ -67,15 +78,18 @@ def exercise(browser, width, height):
     click('#shuffle')
     click('#start')
     fits()
+    reveal_above_play()
     assert page.inner_text('#japanese') == '今向かってるよ。'
     assert page.is_hidden('#english')
     tick(9999)
     assert page.evaluate('readings.length') == 0
     tick(1)
+    assert page.is_hidden('#reveal')
     assert page.inner_text('#english') == "I'm on my way."
     fits()
     tick(2100)
     assert page.is_visible('#note')
+    assert page.is_hidden('#reveal')
     fits()
     tick(3300 + 9*15400)
     assert page.inner_text('#finished') == '10'
@@ -118,6 +132,7 @@ def exercise(browser, width, height):
     click('#apply')
     page.wait_for_selector('#training:not(.paused)')
     assert page.is_visible('#manualHint') and page.is_hidden('#timer')
+    reveal_above_play()
     tick(60000)
     assert page.is_hidden('#english')
     click('#exit')
@@ -134,6 +149,7 @@ def exercise(browser, width, height):
     click('#apply')
     page.wait_for_selector('#training:not(.paused)')
     assert page.get_attribute('#scenery', 'data-theme') == 'city'
+    reveal_above_play()
     tick(4999)
     assert page.is_hidden('#english')
     tick(1)
