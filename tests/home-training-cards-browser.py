@@ -20,7 +20,23 @@ with sync_playwright() as p:
   assert cards.locator('.growth-subject-name').all_inner_texts()==['英C','論表','一言英会話','英検対策','単語帳練習']
   assert cards.nth(2).get_attribute('href')=='./quick-english.html'
   assert cards.nth(2).locator('small').inner_text()=='QUICK\nENGLISH'
-  assert 'mic.webp' in cards.nth(2).evaluate("el=>getComputedStyle(el,innerWidth<=700?'::before':null).backgroundImage")
+  assert 'conversation.webp' in cards.nth(2).evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
+  badge=cards.locator('.quick-new-badge')
+  assert badge.count()==1 and badge.inner_text()=='NEW!' and badge.is_visible()
+  assert badge.evaluate("""el=>{
+    const tile=el.closest('.choice');
+    tile.scrollIntoView({block:'center',behavior:'instant'});
+    const r=el.getBoundingClientRect(), top=tile.getBoundingClientRect().top;
+    if(!(r.top<top && r.bottom>top && r.left>=0 && r.right<=innerWidth)) return false;
+    if(r.bottom>=tile.querySelector('.growth-subject-name').getBoundingClientRect().top) return false;
+    for(const x of [r.left+1,r.right-1]) for(const y of [r.top+1,r.bottom-1]){
+      if(document.elementsFromPoint(x,y).some(e=>e.matches('#subjects .choice') && e!==tile)) return false;
+    }
+    return true;
+  }"""), width
+  badge.evaluate("el=>el.hidden=true")
+  assert badge.is_hidden()
+  badge.evaluate("el=>el.hidden=false")
   title=cards.nth(2).locator('.growth-subject-name')
   assert title.evaluate("el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length===1;}")
   assert title.evaluate('el=>el.scrollWidth<=el.closest(".choice").clientWidth')
@@ -43,5 +59,5 @@ with sync_playwright() as p:
   assert abs(eiken.bounding_box()['height']-first.bounding_box()['height'])<2
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   if width in [390,1280]:page.locator('#subjects .subject-grid').screenshot(path=f'/tmp/home-training-cards-{width}.png')
-  ctx.close();print('PASS',width,'single-line Quick English title, shared EIKEN card and original artwork',flush=True)
+  ctx.close();print('PASS',width,'Quick English bubbles, badge and single-line title, shared EIKEN card and original artwork',flush=True)
  browser.close()

@@ -109,13 +109,16 @@ with sync_playwright() as p:
         before, after = snapshots.values()
         assert before['daily'] == after['daily'] and before['ranking'] == after['ranking'], name
         assert before['mountain'] == after['mountain'], name
-        # The new palette and type intentionally change. Keep the image sources and geometry.
+        # Only Quick English artwork and its announcement may change.
         assert [card['tone'] for card in after['cards']] == [
             '#80c8cc', '#c09ecf', '#e09b9e', '#e4b568', '#83be9c'], name
-        for old, new in zip(before['cards'], after['cards'], strict=True):
+        for index, (old, new) in enumerate(zip(before['cards'], after['cards'], strict=True)):
             assert all(old[key] == new[key] for key in ('width','height','left','top','padding','transform')), name
-            for key in ('background', 'artwork'):
-                assert re.findall(r'url\([^)]+\)', old[key]) == re.findall(r'url\([^)]+\)', new[key]), name
+            if index == 2:
+                assert 'conversation.webp' in new['artwork'], name
+                assert old['title'] == new['title'], name
+            else:
+                assert old == new, (name, index)
             assert new['captionLines'] == 2, (name, new)
         if width >= 701 and name != 'desktop-1366':
             assert all(176 <= float(card['height'][:-2]) <= 252 for card in after['cards']), name

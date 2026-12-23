@@ -3,9 +3,35 @@ body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-li
   --card-tone:#e09b9e;
   --tile-wash:#57263b;
   --card-depth:#27101e;
-  background-image:linear-gradient(0deg,#5e203cdd,#55234138 70%),url('./quick-english/mic.webp')!important;
-  background-size:100% 100%,cover!important;
-  background-position:center,43% 25%!important;
+  /* The art stays inside the frame. Only the badge crosses the top edge. */
+  overflow:visible;
+  background-image:linear-gradient(var(--tile-wash),var(--tile-wash))!important;
+}
+body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice.quick-home-link::before {
+  inset:0;
+  margin:auto;
+  width:min(100%,calc(var(--home-card-height) * .53));
+  background:linear-gradient(0deg,#5e203cdd,#55234138 70%),url('./quick-english/conversation.webp') center top / 100% auto no-repeat;
+  mix-blend-mode:normal;
+  filter:saturate(.85);
+  mask-image:linear-gradient(to right,transparent,#000 13% 87%,transparent);
+}
+/* Add hidden to .quick-new-badge in index.html to retire the announcement. */
+body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link .quick-new-badge {
+  position:absolute;
+  z-index:2;
+  top:-13px;
+  right:9px;
+  transform:skewX(6deg)!important;
+  padding:5px 12px;
+  border:1px solid #e8c38a;
+  border-radius:5px;
+  background:linear-gradient(145deg,#45232c,#1c111c 80%);
+  box-shadow:0 2px 5px #12071166,inset 0 1px #fff2;
+  color:#ffe2ac;
+  font:italic 700 13px/1.1 Georgia,'Times New Roman',serif;
+  letter-spacing:.09em;
+  pointer-events:none;
 }
 @media(min-width:701px){
   body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice {
@@ -15,12 +41,25 @@ body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-li
   }
 }
 @media(max-width:700px){
-  body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link {
-    background-image:linear-gradient(var(--tile-wash),var(--tile-wash))!important;
+  body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice.quick-home-link::before {
+    inset:0 43px 0 auto;
+    width:clamp(66px,calc(100% - 218px),132px);
+    transform:none!important;
+    background-image:url('./quick-english/conversation.webp');
+    background-size:100% auto;
+    background-position:center calc(31% + 20px);
   }
-  body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link::before {
-    background-image:linear-gradient(90deg,var(--tile-wash),transparent 85%),url('./quick-english/mic.webp')!important;
-    background-size:100% 100%,cover!important;
-    background-position:center,center 27%!important;
+  body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link .quick-new-badge {
+    top:-9px;
+    right:12px;
+    transform:none!important;
+    font-size:12px;
+    padding:4px 10px;
+  }
+}
+@media(max-width:359px){
+  body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .choice.quick-home-link::before {
+    background-position:center calc(31% + 45px);
+    mask-image:radial-gradient(ellipse 54% 36% at 50% 72%,#000 76%,transparent);
   }
 }
