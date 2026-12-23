@@ -1,0 +1,24 @@
+/* Shared visual language. Keep the page's native hidden / pending states. */
+:root {
+  --yl-serif:Georgia,"Liberation Serif","Times New Roman",serif;
+  --yl-jp:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP",serif;
+  --yl-gold:#f3d397;
+  --yl-ivory:#fffaf0;
+  --yl-faint:#c0cfe1;
+  --yl-line:#d2e3ff38;
+  --yl-glass:linear-gradient(120deg,#142a40ef,#0c1a2ef5);
+  --yl-action:linear-gradient(110deg,#e5ba75,#ffe4ac 50%,#e4b979);
+  --yl-peak:url("./mountain-desktop-v7.jpg");
+  --yl-lake:url("./quick-english/alpine.webp");
+  --yl-trio:url("./home-training-triptych.png");
+}
+@keyframes yl-arrive { from {opacity:0;transform:translateY(6px)} }
+@keyframes yl-award { from {opacity:.4;transform:scale(.94)} }
+@layer summit {
+  :is(button,a,input,textarea,select,summary):focus-visible {
+    outline:3px solid #ffdc91!important;outline-offset:3px!important;
+  }
+  @media(prefers-reduced-motion:reduce) {
+    *,*::before,*::after{transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+  }
+}

@@ -19,7 +19,7 @@ with sync_playwright() as p:
   cards=page.locator('#subjects .subject-grid>.choice');assert cards.count()==5
   assert cards.locator('.growth-subject-name').all_inner_texts()==['英C','論表','一言英会話','英検対策','単語帳練習']
   assert cards.nth(2).get_attribute('href')=='./quick-english.html'
-  assert cards.nth(2).locator('small').inner_text()=='QUICK\nENGLISH'
+  assert cards.nth(2).locator('small').inner_text()=='QUICK ENGLISH'
   assert 'conversation.webp' in cards.nth(2).evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
   badge=cards.locator('.quick-new-badge')
   assert badge.count()==1 and badge.inner_text()=='NEW!' and badge.is_visible()
@@ -27,8 +27,8 @@ with sync_playwright() as p:
     const tile=el.closest('.choice');
     tile.scrollIntoView({block:'center',behavior:'instant'});
     const r=el.getBoundingClientRect(), top=tile.getBoundingClientRect().top;
-    if(!(r.top<top && r.bottom>top && r.left>=0 && r.right<=innerWidth)) return false;
-    if(r.bottom>=tile.querySelector('.growth-subject-name').getBoundingClientRect().top) return false;
+    if(!(r.top>=top && r.bottom<=tile.getBoundingClientRect().bottom && r.left>=0 && r.right<=innerWidth)) return false;
+    if(r.left<=tile.querySelector('.growth-subject-name').getBoundingClientRect().right) return false;
     for(const x of [r.left+1,r.right-1]) for(const y of [r.top+1,r.bottom-1]){
       if(document.elementsFromPoint(x,y).some(e=>e.matches('#subjects .choice') && e!==tile)) return false;
     }
@@ -41,7 +41,7 @@ with sync_playwright() as p:
   assert title.evaluate("el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length===1;}")
   assert title.evaluate('el=>el.scrollWidth<=el.closest(".choice").clientWidth')
   eiken=page.locator('.eiken-subject-link');assert eiken.get_attribute('href')=='./eiken.html';assert eiken.locator('.growth-subject-name').inner_text()=='英検対策';assert 'XP' not in eiken.inner_text()
-  assert eiken.locator('small').inner_text()=='EIKEN\nTRAINING'
+  assert eiken.locator('small').inner_text()=='EIKEN TRAINING'
   # Compare positions within each card, including multi-row and phone layouts.
   offsets=cards.evaluate_all("""cards => cards.map(card => {
     const title=card.querySelector('.growth-subject-name'), english=card.querySelector('small');
@@ -52,9 +52,9 @@ with sync_playwright() as p:
   for index in [0,1]:
    values=[row[index] for row in offsets]
    assert max(values)-min(values)<1, (width, offsets)
-  assert all(row[2]==('none' if width<=700 else 'block') for row in offsets), (width, offsets)
+  assert all(row[2]=='none' for row in offsets), (width, offsets)
   assert 'home-training-triptych.png' in eiken.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
-  assert eiken.evaluate("el=>getComputedStyle(el,'::before').backgroundPosition").endswith('100% 30%' if width<=700 else '100% 0%')
+  assert eiken.evaluate("el=>getComputedStyle(el,'::before').backgroundPosition").endswith('100% 30%')
   first=cards.first;assert eiken.evaluate('el=>getComputedStyle(el).borderRadius')==first.evaluate('el=>getComputedStyle(el).borderRadius')
   assert abs(eiken.bounding_box()['height']-first.bounding_box()['height'])<2
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

@@ -33,7 +33,7 @@ with sync_playwright() as p:
     for width in (390,1366):
         page=browser.new_page(viewport={'width':width,'height':900});page.route('**/*',route)
         page.goto('https://local.test/index.html?view=subjects')
-        page.evaluate("document.getElementById('welcomeCover')?.remove()")
+        page.evaluate("yoshiDataReady.then(()=>document.getElementById('welcomeCover')?.remove())")
         page.locator('#subjects [data-subject="論表"]').click()
         expect(page.locator('#pickVocab')).to_be_enabled()
         expect(page.locator('#modePicker .mode-choice:visible')).to_have_count(5)
@@ -42,7 +42,9 @@ with sync_playwright() as p:
         assert page.locator('#pickTyping .mode-card-xp').evaluate("el=>getComputedStyle(el).boxShadow")=='none'
         for target in [review,review.locator('.mode-card-xp')]:
             shadow=target.evaluate("el=>getComputedStyle(el).boxShadow")
-            assert '236, 71, 125' in shadow, shadow
+            # Rounded, low-glare selection surfaces replace the old pink neon.
+            assert '236, 71, 125' not in shadow, shadow
+            assert target.evaluate("el=>parseFloat(getComputedStyle(el).borderRadius)>=10")
         card=review.bounding_box()
         title=review.locator('.mode-card-name').bounding_box()
         assert abs((title['x']+title['width']/2)-(card['x']+card['width']/2))<18
@@ -51,7 +53,7 @@ with sync_playwright() as p:
         assert cards[-1]['top']>=max(card['bottom'] for card in cards[:-1])
         assert cards[-1]['width']>2*cards[-1]['height']
         assert cards[-1]['width']>max(card['width'] for card in cards[:-1])
-        assert review.evaluate("el => getComputedStyle(el).transform.split(',')[2].trim() !== '0'")
+        assert review.evaluate("el => getComputedStyle(el).transform === 'none'")
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         review.click()
         page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
@@ -157,7 +159,7 @@ with sync_playwright() as p:
                 request.fulfill(json=[dict(subject='論表',id='99',name='1',cards=[['Tom (denied) (having) (broken) the window.\nTom (denied) (breaking) the window.','トムは窓を割ったことを否定した。']])])
             else:route(request)
         page.route('**/*',feed);page.goto('https://local.test/index.html?view=subjects')
-        page.evaluate("document.getElementById('welcomeCover')?.remove()")
+        page.evaluate("yoshiDataReady.then(()=>document.getElementById('welcomeCover')?.remove())")
         page.locator('#subjects [data-subject="論表"]').click()
         if state=='multiple':
             page.locator('#pickTextReview').click()
@@ -202,7 +204,7 @@ with sync_playwright() as p:
             if state=='error':expect(page.locator('#modeNotice')).to_contain_text('公開教材を読み込めませんでした')
             expect(page.locator('#pickVocab')).to_be_enabled()
             page.locator('#pickTextReview').click()
-            page.locator('#unitList button').get_by_text('Lesson 12 不定詞(1)',exact=True).click()
+            page.locator('#unitList button').get_by_text('Lesson 12',exact=True).click()
             page.locator('#ronpyoOrdered').click()
             expect(page.locator('#ronpyoInput input')).to_have_count(4)
             assert page.locator('#ronpyoPrompt').inner_text().count('（　　　）')==4
@@ -232,7 +234,7 @@ with sync_playwright() as p:
         page.route('**/*',route)
         page.route('**/studio-content.json*',lambda r:r.fulfill(json=[original]))
         page.goto('https://local.test/index.html?view=subjects')
-        page.evaluate("document.getElementById('welcomeCover')?.remove()")
+        page.evaluate("yoshiDataReady.then(()=>document.getElementById('welcomeCover')?.remove())")
         page.locator('#subjects [data-subject="論表"]').click()
         page.locator('#pickTextReview').click()
         page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()

@@ -46,10 +46,10 @@ def assert_layout(page, selector, width, minimum=None):
     for group in root.locator('.lesson-season-group').all():
         heading = group.locator('h3').bounding_box()
         buttons = group.locator('button').all()
-        assert heading['x'] + heading['width'] / 2 < buttons[0].bounding_box()['x']
+        assert heading['y'] + heading['height'] <= buttons[0].bounding_box()['y'] + 1
         assert all(button.bounding_box()['height'] >= (minimum or (44 if width == 390 else 40))
                    for button in buttons)
-        assert buttons[0].evaluate("el=>getComputedStyle(el).transform!=='none'")
+        assert buttons[0].evaluate("el=>getComputedStyle(el).transform==='none'")
     return root
 
 
@@ -72,7 +72,7 @@ with sync_playwright() as p:
             season_two.get_by_text('Lesson 8', exact=True).click()
             parts = page.locator('#partList button')
             expect(parts.first).to_be_visible()
-            assert parts.first.evaluate("el=>getComputedStyle(el).transform!=='none' && el.getBoundingClientRect().height>=44")
+            assert parts.first.evaluate("el=>getComputedStyle(el).transform==='none' && el.getBoundingClientRect().height>=44")
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
             if mode == 'pickTextReorder':
                 page.locator('#partList').screenshot(path=f'/tmp/yoshilab-part-buttons-{width}.png')
@@ -105,8 +105,10 @@ with sync_playwright() as p:
         expect(first.locator('.lesson-season-card-number')).to_have_text('Lesson 12')
         expect(first.locator('.lesson-season-card-detail')).to_have_text('不定詞(1)')
         assert first.locator('.lesson-season-card-detail').evaluate(
-            "el=>Math.abs(parseFloat(getComputedStyle(el).fontSize)/parseFloat(getComputedStyle(el.closest('button')).fontSize)-.74)<.01")
-        expect(logic.locator('[data-season="2"] .lesson-season-card-detail')).to_have_text(['分詞(1)','分詞(3)'])
+            "el=>parseFloat(getComputedStyle(el).fontSize)>=13 && parseFloat(getComputedStyle(el).fontSize)<parseFloat(getComputedStyle(el.closest('button').querySelector('strong')).fontSize)")
+        # Publication can add lessons between runs. Keep the original checks and compare the complete list across modes.
+        season_two = logic.locator('[data-season="2"] button').all_text_contents()
+        assert 'Lesson 17 分詞(1)' in season_two and 'Lesson 19 分詞(3)' in season_two, season_two
         assert first.bounding_box()['width'] < (width if width==390 else 800)
         logic.screenshot(path=f'/tmp/yoshilab-lesson-reference-detail-{width}.png')
         page.evaluate('window.scrollTo(0, 0)')
@@ -116,11 +118,11 @@ with sync_playwright() as p:
         order = page.locator('#ronpyoOrder')
         expect(order).to_be_visible()
         metrics = order.locator('button').evaluate_all(
-            'buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height,r.top,getComputedStyle(b).transform,getComputedStyle(b).backgroundImage]})')
+            'buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return [r.width,r.height,r.top,getComputedStyle(b).transform,getComputedStyle(b).backgroundColor]})')
         first, second = metrics
         assert abs(first[0] - second[0]) < .5 and first[1:4] == second[1:4], metrics
-        assert first[1] >= 56 and first[3] != 'none'
-        assert '60, 222, 240' in first[4] and '207, 155, 255' in second[4], metrics
+        assert first[1] >= 56 and first[3] == 'none'
+        assert '22, 59, 80' in first[4] and '53, 47, 81' in second[4], metrics
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         for name in ('順番通り', 'ランダム'):
             button = order.get_by_role('button', name=name, exact=True)
@@ -150,7 +152,7 @@ with sync_playwright() as p:
         page.locator('#stepChoices button').filter(has_text='論表').click()
         page.locator('#stepChoices button[data-kind="cloze"]').click()
         pair=assert_layout(page, '#stepChoices', width, 52)
-        expect(pair.locator('[data-season="2"] .pair-menu-title')).to_have_text(['Lesson 17 分詞(1)','Lesson 19 分詞(3)'])
+        expect(pair.locator('[data-season="2"] .pair-menu-title')).to_have_text(season_two)
         pair.screenshot(path=f'/tmp/material-pair-{width}.png')
         pair.get_by_text('Lesson 19 分詞(3)',exact=True).click()
         expect(page.locator('#stepTitle')).to_have_text('Partを選ぼう')

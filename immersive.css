@@ -1,0 +1,278 @@
+/* In-session and review surfaces. Retain the native controls and hidden states. */
+@layer summit {
+  body:has(.battle:not(.hidden,[hidden],.hidden *,[hidden] *)) {
+    background:#071629!important;isolation:isolate;
+    &::before {display:block!important;content:""!important;position:fixed!important;inset:0!important;pointer-events:none!important;z-index:-1!important;
+      opacity:1!important;filter:none!important;transform:none!important;
+      background:linear-gradient(#071326eb,#0c1d3452 23%,#08192caa 46%,#061120d9),var(--yl-lake) center/cover!important}
+    &>.wrap>header {padding:0 0 7px!important;margin:0 0 8px!important;min-height:0!important;border:0!important}
+    &>.wrap>header :is(.brand,.brand-accent) {font:600 21px/1 var(--yl-serif)!important;color:var(--yl-ivory)!important}
+    &>.wrap>header .sub,&>.wrap>.footer,& #lessonNav:not(:has(button:not(.hidden,[hidden]))),& .daily-hero-link {display:none!important}
+    & :is(#practice,#vocabPractice,#ronpyoPractice,#textReorderPractice,.battle) {
+      border:0!important;background:none!important;box-shadow:none!important;padding:0!important
+    }
+    & #vocabPractice>.controls {margin:0 0 10px!important}
+    & :is(#vocabStart,#finishSession,#ronpyoBack,#textReorderBack) {
+      background:#0c2036b3!important;border:1px solid var(--yl-line)!important;color:#eef5fc!important;
+      border-radius:24px!important;font:600 14px/1.35 system-ui!important;min-height:40px!important;padding:8px 17px!important
+    }
+  }
+  .battle {
+    --ice:#c5e3f6;--gold:var(--yl-gold);--dim:#d3dfeb;--win:#92edc3;--loss:#ffb1ae;
+    --plate:var(--yl-glass);--rule:#aabdd54d;
+    & .battle-head {
+      display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+      color:#fcfaf6!important;gap:14px!important;box-shadow:none!important;border:none!important;
+      padding:10px 0!important;background:none!important;margin:0 0 16px!important;text-shadow:0 2px 6px #031023
+    }
+    & :is(.battle-strip,.battle-heading) {display:contents!important}
+    & .battle-heading>div:first-child {grid-area:1/1;text-align:left}
+    & .battle-context {color:#c7d9e9!important;font:500 13px/1.5 system-ui!important}
+    & .battle-mode {font:650 17px/1.6 system-ui!important;color:var(--yl-ivory)!important}
+    & .battle-brand,& .battle-count span {display:none!important}
+    & .battle-combo {grid-area:1/3;clip-path:none!important;background:none!important;padding:0!important;color:var(--yl-gold)!important;border:none!important;font:600 12px/1 system-ui!important;gap:5px!important}
+    & .battle-combo b {font:600 18px/1 system-ui!important}
+    & .battle-count {grid-area:2/1/3/-1;text-align:left!important;line-height:24px!important;font-size:14px!important;color:#d5e1ef!important}
+    & .battle-count b {font:italic bold 25px/1 var(--yl-serif)!important;color:var(--yl-ivory)!important}
+    & .battle-count em {font:italic 16px/1 var(--yl-serif)!important;color:inherit!important}
+    & .battle-track {grid-area:2/1/3/-1;height:5px!important;margin:0 0 0 97px!important;transform:none!important;background:#b5c9dc4a!important}
+    & .battle-track>div {background:var(--yl-action)!important;box-shadow:none!important;transition:width .25s}
+    & .battle-stats:not([hidden]) {grid-area:1/2;display:flex!important;gap:15px!important;margin:0!important;padding:0!important;border:none!important;background:none!important}
+    & .battle-stats>div {padding:0!important;gap:6px!important;border:0!important}
+    & .battle-stats>div>div {display:flex!important;align-items:center;gap:6px}
+    & .battle-stats svg {width:17px!important;height:17px!important}
+    & .battle-stats small {font:500 12px/1.4 system-ui!important}
+    & .battle-stats b {font:650 16px/1.4 system-ui!important;margin:0!important}
+    & .battle-stats>div:last-child b {color:var(--yl-gold)!important}
+    & .card,& #ronpyoQuestion,& .arena-card {
+      background:linear-gradient(115deg,#12263cdd,#0b1a2fea)!important;border:1px solid var(--yl-line)!important;
+      border-radius:20px!important;box-shadow:0 14px 36px #040d1c33!important;padding:clamp(16px,2.6vw,32px)!important
+    }
+    & :is(.cloze-english,#ronpyoPrompt,#english,.arena-question,#question:not(.cloze),#reviewPrompt,#wbQuestion,#prompt) {
+      color:#fffaf2!important;font:550 clamp(22px,2.35vw,33px)/1.65 var(--yl-serif),var(--yl-jp)!important;overflow-wrap:anywhere!important
+    }
+    & :is(.cloze-japanese,#ronpyoDirections,.hint,#cardHint,#textReorderTranslation) {color:#dbe6f1!important;line-height:1.7!important}
+    & .cloze-japanese {font:500 clamp(16px,1.4vw,20px)/1.8 var(--yl-jp)!important;border-color:var(--yl-line)!important}
+    & :is(input:not([type=checkbox],[type=radio]),textarea):enabled {
+      background:#081627df!important;border:1px solid #aec9e282!important;border-radius:10px!important;color:white!important;
+      min-height:44px;caret-color:var(--yl-gold)
+    }
+    & .cloze-inline-input {font:600 clamp(17px,1.6vw,21px)/1.35 system-ui!important}
+    & :is(input,textarea):focus {border-color:var(--yl-gold)!important;box-shadow:0 0 0 4px #edc99124!important;outline-offset:1px!important}
+    & :is(.favorite-toggle,.question-hint-button,.vocab-reading-toggle,.outline,.arena-utility) {
+      background:#09192acc!important;color:#fcfaf3!important;border:1px solid #d8e3f34d!important;border-radius:24px!important;
+      font:550 14px/1.45 system-ui!important;padding:9px 14px!important;min-height:40px!important;box-shadow:none!important
+    }
+    & .favorite-toggle[aria-pressed=true] {background:#195945!important;border-color:var(--yl-gold)!important;color:var(--yl-gold)!important}
+    & :is(#vocabOptions,#options,#choices,#wbChoices,#reviewChoices:not(:has([data-token])),#pairChoices,#inputArea .battle-binary,#tf)>button:not(.hidden,[hidden]) {
+      border:1px solid #cfdfef52!important;border-radius:16px!important;background:var(--yl-glass)!important;
+      color:#fffaf5!important;text-align:left!important;font:600 clamp(17px,1.45vw,21px)/1.5 system-ui!important;
+      padding:13px 36px 13px 63px!important;min-height:75px!important;box-shadow:inset 0 1px #ffffff0b,0 6px 15px #0002!important;
+      &::before {background:#ecf3ff0d!important;border-radius:50%!important;transform:none!important;border-color:#cddff652!important;color:#f0e8d6!important;font:500 18px/34px var(--yl-serif)!important}
+      &::after {color:transparent!important}
+      &:hover:enabled {border-color:#e7ca98!important;background:#1c344d!important}
+      &:active:enabled {transform:scale(.985)!important}
+      &.selected {box-shadow:inset 0 0 0 2px var(--yl-gold)!important}
+      &:is(.correct,.good) {border-color:var(--win)!important;background:#123d38f5!important}
+      &:is(.wrong,.bad) {border-color:var(--loss)!important;background:#492334f5!important}
+      &:is(.correct,.good)::after {color:var(--win)!important}
+      &:is(.wrong,.bad)::after {color:var(--loss)!important}
+    }
+    & :is(#textReorderAnswer,#wbSelected,.ronpyo-ordered-answer) {width:100%!important;border-radius:14px!important;border:1px dashed #dac09b9e!important;background:#091728bc!important}
+    & :is(.reorder-words,#wbPool,.ronpyo-word-pool,#reviewChoices:has([data-token])) button {
+      border-radius:12px!important;min-height:44px!important;background:#19344c!important;border:1px solid #bdd6eb66!important;color:#fdfaf6!important
+    }
+    & #textReorderTranslation {font:600 clamp(20px,2vw,26px)/1.65 var(--yl-jp)!important;margin:12px auto!important}
+    & #ronpyoQuestion {margin:clamp(20px,7vh,78px) auto 0!important}
+    & #ronpyoPrompt {margin-block:18px!important}
+    & .ronpyo-actions {margin-top:25px!important}
+    & :is(.primary,#typingSubmit,#wbSubmit,#submitAnswer,#checkFavorite,#nextFavorite,#soloTypingSubmit,#textReorderSubmit,#vocabSubmit):not(.wrong,.good,.bad,.correct) {
+      background:var(--yl-action)!important;color:#221b15!important;border:1px solid #ffe5ac!important;
+      box-shadow:0 6px 20px #080e192e!important;border-radius:28px!important;font-weight:700!important;min-height:46px!important
+    }
+    & .arena-panel {background:#09172980!important;border:0!important;box-shadow:none!important}
+    & .arena-player {border-radius:14px!important;background:#0f2136ec!important;border-color:var(--yl-line)!important}
+    & .arena-card {border-color:var(--outcome,var(--turn))!important}
+    & .arena-metrics>div {background:#0f2135c9!important;border-radius:12px!important}
+    & :is(#feedback,#wbFeedback,#ronpyoModel,#textReorderModel,#reviewAnswer,#vocabFeedback,#soloTypingFeedback):not(:empty,:has(.practice-next)) {
+      color:var(--outcome,#fff)!important;background:#07192fea!important;border-radius:12px!important;
+      padding:13px!important;line-height:1.6!important;animation:yl-arrive .22s ease-out
+    }
+  }
+  #vocabGame.battle:not(.battle-finished) {
+    &>.card {display:flex!important;flex-direction:column;justify-content:center;min-height:clamp(275px,42svh,470px);background:none!important;border:none!important;padding:15px 0!important;box-shadow:none!important}
+    & #vocabPrompt {text-align:center;font-size:14px!important;text-shadow:0 1px 6px #010818}
+    & #vocabPrompt::before {content:"VOCABULARY";display:block;color:var(--yl-gold);letter-spacing:.24em;font:600 12px/1.6 system-ui;letter-spacing:.24em;margin:0 auto 8px;background:linear-gradient(#e7c57c88,#e7c57c88) left center/42px 1px no-repeat,linear-gradient(#e7c57c88,#e7c57c88) right center/42px 1px no-repeat;max-width:240px}
+    & #vocabWord {font:500 clamp(47px,7vw,102px)/1.16 var(--yl-serif)!important;color:var(--yl-ivory)!important;text-shadow:0 3px 18px #0009!important;letter-spacing:-.04em!important;margin:12px auto 24px!important;text-wrap:balance}
+    & .statrow {margin:0!important;padding:0!important}
+  }
+  :is(#practiceNext,#vocabNext,#nextQuestion,#ronpyoNext,#textReorderNext,#wbNext,#pairNext,#next):not(.hidden,[hidden]) {
+    background:var(--yl-action)!important;color:#241b10!important;border:none!important;box-shadow:0 6px 26px #03091455!important;border-radius:28px!important
+  }
+  @media(max-width:760px) {
+    .battle {
+      & .battle-head {grid-template-columns:minmax(0,1fr) auto;gap:9px!important;margin-bottom:6px!important}
+      & .battle-combo {grid-column:2}
+      & .battle-mode {font-size:15px!important}
+      & .battle-context {font-size:12px!important}
+      & .battle-stats:not([hidden]) {grid-area:3/1/4/-1!important;justify-content:space-between!important;gap:5px!important}
+      & .battle-stats small {font-size:10px!important}
+      & .battle-stats b {font-size:13px!important}
+      & .battle-stats svg {display:none!important}
+      & :is(#vocabOptions,#options,#choices,#wbChoices,#reviewChoices:not(:has([data-token])),#pairChoices):not(.hidden,[hidden],:empty) {grid-template-columns:1fr!important;gap:9px!important}
+      & :is(#vocabOptions,#options,#choices,#wbChoices,#reviewChoices:not(:has([data-token])),#pairChoices,#inputArea .battle-binary,#tf)>button:not(.hidden,[hidden]) {min-height:56px!important;padding:9px 30px 9px 54px!important;border-radius:13px!important}
+      & :is(#tf,#inputArea .battle-binary)>button:not(.hidden,[hidden]) {padding-left:12px!important}
+      & :is(.favorite-toggle,.question-hint-button,.vocab-reading-toggle) {font-size:12px!important;padding:8px!important}
+    }
+    #vocabGame.battle:not(.battle-finished)>.card {min-height:clamp(196px,29svh,288px)}
+  }
+}
+
+@layer summit {
+  #xpCelebrationOverlay {
+    background:linear-gradient(#061328b8,#0c1829a8 42%,#071525ef),var(--yl-peak) center/cover!important;
+    padding:12px!important;overflow:auto!important
+  }
+  #xpCelebrationCard {
+    width:min(100%,640px)!important;max-height:100%!important;overflow:auto!important;
+    background:none!important;box-shadow:none!important;border:none!important;border-radius:0!important;
+    padding:16px 0!important;color:var(--yl-ivory)!important;animation:yl-arrive .26s ease-out!important
+  }
+  .session-kicker {font:600 12px/1.4 system-ui;color:var(--yl-gold);letter-spacing:.21em}
+  #sessionSummary h2 {font:600 clamp(25px,3.3vw,42px)/1.5 var(--yl-jp);margin:10px auto}
+  #sessionLesson {font-size:14px;color:#f2e7d9}
+  .session-medal {
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    width:clamp(170px,32svh,280px);aspect-ratio:250/220;margin:12px auto 24px;
+    background:url("./summit-laurel.svg") center/contain no-repeat,radial-gradient(ellipse closest-side,#0b172bdf 20%,#112139a6 87%,transparent);
+    font:600 13px/1.6 system-ui;letter-spacing:.1em;animation:yl-award .42s ease-out;
+    & svg {width:32px;color:var(--yl-gold)}
+    & div {font:normal 32px/1.1 var(--yl-serif)}
+    & span {font:normal clamp(47px,10svh,86px)/1.12 var(--yl-serif);letter-spacing:-.055em}
+  }
+  .session-numbers {
+    display:grid;grid-template-columns:repeat(2,1fr);background:#071629cc;
+    border:1px solid #e2c08657;border-radius:18px 18px 0 0;padding:14px 0;
+    font:600 13px/1.7 system-ui;color:#e1eaf4;
+    & div+div {border-left:1px solid var(--yl-line)}
+    & strong {display:block;color:var(--yl-ivory);font:500 28px/1.2 var(--yl-serif)}
+  }
+  #xpCelebrationEarned {
+    color:var(--yl-gold)!important;font:500 36px/1.6 var(--yl-serif)!important;text-shadow:none!important;
+    background:#071629cc!important;border-radius:0 0 18px 18px;border:1px solid #e2c08657;border-top:0;
+    animation:yl-award .4s ease-out
+  }
+  #xpCelebrationLevel {font:600 14px/1.5 system-ui!important;letter-spacing:.09em}
+  #xpCelebrationMessage {color:white!important;line-height:1.6}
+  #xpCelebrationClose {width:min(85%,325px);min-height:48px;border-radius:30px!important;background:var(--yl-action)!important;font-size:16px}
+  :is(#resultScreen,#wbResult)>.panel,#dailyResultOverlay>div,:is(#result,#done).panel,dialog.practice-exit {
+    color:var(--yl-ivory)!important;background:var(--yl-glass)!important;border:1px solid #ecca895e!important;
+    border-radius:22px!important;box-shadow:0 16px 64px #02091066!important;text-align:center;animation:yl-arrive .28s ease-out
+  }
+  :is(#resultScreen,#wbResult,#done,#result) {
+    & h2 {font:600 clamp(23px,3vw,34px)/1.5 var(--yl-jp)!important}
+    & :is(#resultSummary,#wbSummary,#resultScore,#resultXP,#wbEarnedXP,#score,.eyebrow) {color:var(--yl-gold)!important}
+    & :is(#resultSummary,#wbSummary,#resultScore) {font:600 clamp(21px,3vw,38px)/1.55 var(--yl-serif),var(--yl-jp)!important}
+    & .review-item {border:1px solid var(--yl-line)!important;border-radius:16px!important;background:var(--yl-glass)!important}
+  }
+}
+@layer summit {
+  #game.battle #english {font-size:clamp(21px,2.25vw,27px)!important}
+  #game.battle .arena-player[data-role=asker] {border-color:var(--yl-gold)!important}
+  #game.battle .arena-player[data-role=answerer] {border-color:#90c6ed!important}
+  .battle :is(#correct,#wrong) {border-radius:14px!important;color:#fff!important;box-shadow:none!important}
+  .battle #correct {background:#15604e!important;border:1px solid #90e2be!important}
+  .battle #wrong {background:#713549!important;border:1px solid #f6adb0!important}
+  #xpCelebrationClose {color:#221e18!important;text-shadow:none!important}
+  body.yoshi-game-started:has(#soloBattle.battle) #lessonNav {display:none!important}
+  body:has(.battle:not(.hidden,[hidden],.hidden *,[hidden] *)) {
+    & #textReorderHeading {font:600 18px/1.5 var(--yl-jp)!important;margin:12px 0!important}
+    & #vocabPractice>.controls {display:flex!important;flex-wrap:wrap!important;gap:6px!important;justify-content:flex-end!important}
+    & #vocabSourceField {flex:auto!important;width:auto!important;font-size:12px!important}
+    & #vocabSource {font-size:12px!important;width:114px!important}
+    & #vocabStart {font-size:12px!important;padding:6px 10px!important}
+    & #soloBattle>.space {height:5px!important}
+    & .solo-streak-banner {min-height:0!important;padding:0!important}
+    & #soloTypingArea p {font-size:14px!important}
+    & #soloTypingFeedback:empty {margin:0!important}
+    & #vocabGame:not(.battle-finished)>.card {min-height:clamp(240px,39svh,420px)}
+    @media(max-width:760px) {
+      &>.wrap {padding-top:10px!important}
+      &>.wrap>header {gap:6px!important}
+      &>.wrap>header .header-account {gap:5px!important}
+      &>.wrap>header .header-account :is(a,button) {font-size:11px!important;min-height:34px!important;padding:5px 9px!important}
+      & #vocabGame:not(.battle-finished)>.card {min-height:clamp(174px,25svh,255px)}
+      & #vocabGame #vocabWord {margin:8px auto 12px!important}
+      & #vocabGame .question-hint-row {gap:5px!important}
+    }
+  }
+}
+@layer summit {
+  .battle :is(#sentence,#wbPrompt,#word,#reviewPrompt,#question.question,#textReorderTranslation) {
+    background:linear-gradient(105deg,#0a1d33bc,#0c1b30a6)!important;
+    border:1px solid var(--outcome,var(--yl-line))!important;border-radius:18px!important;box-shadow:none!important;
+    padding:clamp(18px,3.5vw,42px)!important;text-align:center!important;
+    font:550 clamp(22px,2.5vw,36px)/1.65 var(--yl-serif),var(--yl-jp)!important;
+    text-wrap:pretty;text-shadow:0 1px 5px #02091099;overflow-wrap:anywhere!important
+  }
+  .battle #ronpyoPrompt {background:none!important;box-shadow:none!important;border:none!important}
+  .battle #wbTokens button {min-height:44px!important;background:#182e44!important;color:var(--yl-ivory)!important;border:1px solid var(--yl-line)!important;border-radius:12px!important}
+  .battle:is([data-verdict=correct],[data-verdict=incorrect]) :is(.card,#ronpyoQuestion) {border-color:var(--outcome)!important}
+  #vocabGame.battle #vocabPronunciation {background:#0b1f33ed!important;border:1px solid var(--yl-line)!important;border-radius:16px!important}
+}
+@layer summit {
+  .battle :is(#next,#vocabNext,#ronpyoNext,.practice-next).practice-next:not(.hidden,[hidden],:disabled) {min-height:56px!important}
+  #vocabGame.battle:not(.battle-finished) #vocabWord[data-length=long] {font-size:clamp(30px,4.1vw,56px)!important}
+  #vocabGame.battle:not(.battle-finished) #vocabWord[data-length=sentence] {font:600 clamp(21px,2.25vw,32px)/1.55 var(--yl-jp)!important;letter-spacing:.02em!important}
+}
+@layer summit {
+  #game[data-timed=false] .arena-metrics {
+    grid-template-columns:1fr!important;
+    &>div:has(#timer) {display:none!important}
+  }
+  .battle #feedbackTitle.judgment {
+    border-radius:16px!important;
+    color:var(--outcome,var(--yl-ivory))!important;
+    background:#0b1c2b!important;
+    border:1px solid currentColor!important;
+  }
+  #game[data-outcome=correct] #feedbackTitle {color:#a9f0d2!important;background:#123d38!important}
+  #game[data-outcome=incorrect] #feedbackTitle {color:#ffd2cf!important;background:#492334!important}
+  @media(prefers-reduced-motion:no-preference) {
+    .battle[data-verdict=""] :is(#vocabWord,#ronpyoPrompt,.cloze-english,#wbPrompt,#sentence,#textReorderTranslation,#reviewPrompt,#word) {
+      animation:yl-arrive .23s ease-out
+    }
+    .battle[data-verdict=correct] .battle-stats>div:last-child b {animation:yl-award .35s ease-out}
+  }
+}
+@layer summit {
+  .battle #ronpyoQuestion:has(.ronpyo-blank-fields) {
+    padding:16px!important;gap:10px!important;
+    & #ronpyoPrompt {margin:4px 0!important;font-size:clamp(19px,1.85vw,26px)!important;line-height:1.45!important}
+    & .ronpyo-actions {margin-top:6px!important}
+    & #ronpyoDirections {line-height:1.5!important}
+    & button {padding-inline:12px!important;font-size:14px!important}
+  }
+}
+@layer summit {
+  /* Keep tiles reachable when the word pool wraps onto several lines. */
+  #textReorderCard.battle {
+    & #textReorderActions {position:static!important;background:none!important;margin:16px auto!important}
+    & #textReorderAnswer button {background:#183f42!important;border-color:#76bdb5!important}
+    & :is(#textReorderFeedback,#textReorderModel):empty {margin:0!important;padding:0!important}
+  }
+  .battle .battle-head {text-shadow:0 1px 4px #030e20,0 1px 10px #020f21}
+  .battle #word.sentence {text-align:left!important;font-size:clamp(19px,2vw,26px)!important}
+  .battle #word.sentence small {font:500 clamp(15px,1.5vw,19px)/1.75 system-ui!important}
+  #xpCelebrationCard:not(:has(#sessionSummary)) #xpCelebrationEarned {border-radius:18px;border-top:1px solid #e2c08657;margin-top:12px}
+  :is(#xpCelebrationCard:not(:has(#sessionSummary)),#dailyResultOverlay .daily-result-card,#done.panel,#resultScreen>.panel,#wbResult>.panel)::before {
+    content:"";display:block;width:82px;height:70px;margin:0 auto 10px;
+    background:url('./summit-laurel.svg') center/contain no-repeat,radial-gradient(circle,#f7cd88 0 6%,transparent 7%);
+  }
+  #dailyResultOverlay .daily-result-card {max-height:calc(100dvh - 36px);overflow:auto}
+  #dailyResultXP,#dailyResultHeading {color:var(--yl-gold)!important;text-shadow:none!important}
+  @media(max-height:600px) {
+    :is(#xpCelebrationCard,#dailyResultOverlay .daily-result-card,#done.panel,#resultScreen>.panel,#wbResult>.panel)::before {display:none!important}
+    .session-medal {width:142px;margin:4px auto}
+  }
+}
