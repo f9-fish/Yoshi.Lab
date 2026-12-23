@@ -1407,6 +1407,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <section class="panel"><h2>🏆 スコアボード</h2><div class="grid2"><div class="stat"><strong id="scoreA">0 / 0</strong><span>生徒A（正解 / 回答）</span></div><div class="stat"><strong id="scoreB">0 / 0</strong><span>生徒B（正解 / 回答）</span></div></div><div class="space"></div><button class="outline" id="export">結果をCSV保存</button></section>
 <section class="panel hidden"><details id="editor"><summary>✏️ 先生用：熟語リストを編集する</summary><div><p class="muted">1行に「英語 | 日本語」を入力。タブ区切りもOK。保存した内容はこの端末のブラウザに記憶されます。生徒の端末へ共有する場合は、下の「共有用HTMLを保存」を使ってください。</p><textarea id="terms" spellcheck="false"></textarea><div class="space"></div><div class="controls"><button class="primary" id="save">この端末に保存</button><button id="restore">初期リストに戻す</button><button id="share">共有用HTMLを保存</button></div><p id="editMessage" class="notice"></p></div></details></section></div><div class="footer">Yoshi<span class="brand-accent">.Lab</span></div></div>
 <div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire" id="streakFire">🔥</div><div class="streak-count"><b id="streakNumber">5</b> <span>STREAK!</span></div><div class="streak-praise" id="streakPraise">AWESOME!</div></div></div>
+<script src="./vocab-choices.js"></script>
 <script src="./studio-practice.js?v=materials"></script><script src="./studio-functions/ronpyo-format.js?v=writing-conditions"></script><script src="./ronpyo-practice.js?v=writing-conditions"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./text-reorder.js"></script><script src="./studio-functions/material-lessons.js"></script><script src="./lesson-seasons.js?v=materials"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=all-parts-255" id="homeAccountModule"></script>
 <script>
 const $=id=>document.getElementById(id);
@@ -1879,7 +1880,7 @@ $('vocabInitialHint').onclick=()=>{
  const w=vocabDeck[vocabIndex];if(!w)return;
  if($('vocabType').value==='choice'){
   const options=[...$('vocabOptions').querySelectorAll('button')];
-  const wrong=options.filter(b=>b.textContent!==w.meaning&&!b.classList.contains('hidden'));
+  const wrong=options.filter(b=>b!==correctVocabButton&&!b.classList.contains('hidden'));
   // Keep the correct answer and one incorrect alternative visible.
   wrong.sort(()=>Math.random()-.5).slice(0,Math.max(0,wrong.length-1)).forEach(b=>b.classList.add('hidden'));
   $('vocabInitialText').textContent='💡 2つの選択肢を消したよ！';
@@ -2461,7 +2462,9 @@ async function hudXP(identity,eligible=true){
  YoshiLearningXP.forEachEarned([...history,...entries],(row,xp)=>{if(candidates.has(row))total+=xp;});
  return total;
 }
+let correctVocabButton=null;
 function vocabQuestion(){
+ correctVocabButton=null;
  stopVocabSpeech();show('vocabPronunciation',false);
  vocabAnswered=false;
  if(vocabIndex>=vocabDeck.length){
@@ -2489,27 +2492,13 @@ function vocabQuestion(){
  $('vocabFeedback').textContent='';$('vocabHint').textContent='';$('vocabInitialText').textContent='';show('vocabNext',false);$('vocabInitialHint').disabled=false;
  show('vocabInputArea',typing);$('vocabOptions').replaceChildren();
  if(typing){$('vocabInput').value='';$('vocabInput').disabled=false;$('vocabSubmit').disabled=false;return}
- // Choose plausible distractors from registered vocabulary, rather than random meanings.
- const pool=selectedVocabulary.words.filter(x=>x.meaning&&x.meaning!==w.meaning);
- const target=String(w.meaning).trim();
- const chars=t=>[...String(t).replace(/[\s、。，・（）()]/g,'')];
- const shared=(a,b)=>{const aa=new Set(chars(a)),bb=new Set(chars(b));return [...aa].filter(c=>bb.has(c)).length};
- const ending=(a,b)=>{let n=0;while(n<a.length&&n<b.length&&a[a.length-1-n]===b[b.length-1-n])n++;return n};
- const score=x=>{
-   const m=String(x.meaning).trim();
-   const a=chars(target),b=chars(m);
-   const lengthGap=Math.abs(a.length-b.length);
-   const common=shared(target,m);
-   const suffix=ending(target,m);
-   const verbPattern=/(する|になる|させる|できる|である|れる|られる)$/;
-   const sameVerbStyle=verbPattern.test(target)&&verbPattern.test(m);
-   const phraseStyle=true;
-   return common*2.5+Math.min(suffix,3)*1.8+(sameVerbStyle?2:0)+(phraseStyle?0.5:0)-lengthGap*0.7+Math.random()*1.5;
- };
- const candidates=[...new Map(pool.map(x=>[x.meaning,x])).values()].map(x=>({x,rank:score(x)})).sort((a,b)=>b.rank-a.rank).map(v=>v.x);
- const chosen=candidates.slice(0,3).map(x=>x.meaning);
- const answers=[w.meaning,...chosen].sort(()=>Math.random()-.5);
- answers.forEach(a=>{const b=document.createElement('button');b.textContent=a;b.onclick=()=>vocabAnswer(a===w.meaning,b);$('vocabOptions').append(b)});
+ for(const choice of YoshiVocabChoices.build(w,selectedVocabulary.words)){
+  const b=document.createElement('button');
+  b.textContent=choice.text;
+  if(choice.correct)correctVocabButton=b;
+  b.onclick=()=>vocabAnswer(b===correctVocabButton,b);
+  $('vocabOptions').append(b);
+ }
 }
 function vocabAnswer(ok,clicked){
  if(vocabAnswered)return;vocabAnswered=true;
@@ -2517,13 +2506,13 @@ function vocabAnswer(ok,clicked){
  vocabIdentity?.tracker?.answer(vocabIndex,ok);
  if(ok){vocabCorrect++;vocabStreak++;vocabBestStreak=Math.max(vocabBestStreak,vocabStreak);vocabPoints+=10+Math.min(vocabStreak-1,5)*2;showStreakCelebration(vocabStreak)}else vocabStreak=0;
  window.YoshiBattle?.judge('vocabGame',ok,hudXP(vocabIdentity,!studioVocabularySelected()));
- $('vocabFeedback').textContent=ok?'○ 正解！':'× 不正解　正解：'+($('vocabType').value==='typing'?YoshiAnswers.lines(w.word).join(' / '):w.meaning);
+ $('vocabFeedback').textContent=ok?'○ 正解！':'× 不正解　正解：'+($('vocabType').value==='typing'?YoshiAnswers.lines(w.word).join(' / '):correctVocabButton.textContent);
  $('vocabFeedback').style.color=ok?'#61dbb3':'#ff9fa5';
  $('vocabHint').textContent=w.hint?'💡 '+w.hint:'';
  $('vocabPronunciationWord').textContent=YoshiAnswers.lines(w.word).join(' / ');
  show('vocabPronunciation',true);
  playSoloJudgment(ok,()=>{if(vocabAnswered)speakVocabWord()});
- [...$('vocabOptions').children].forEach(b=>{b.disabled=true;if(b.textContent===w.meaning)b.classList.add('good');else if(b===clicked&&!ok)b.classList.add('bad')});
+ [...$('vocabOptions').children].forEach(b=>{b.disabled=true;if(b===correctVocabButton)b.classList.add('good');else if(b===clicked&&!ok)b.classList.add('bad')});
  $('vocabInput').disabled=true;$('vocabSubmit').disabled=true;
  $('vocabScore').textContent=vocabCorrect;$('vocabStreak').textContent=vocabStreak;$('vocabPoints').textContent=vocabPoints;$('vocabStreakChip').textContent='🔥 '+vocabStreak+' STREAK';
  $('vocabNext').textContent=vocabIndex===vocabDeck.length-1?'結果を見る →':'次の問題へ →';show('vocabNext',true);

@@ -7,7 +7,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 WORDS = [{'word': w, 'meaning': m} for w, m in zip(
-    ['book', 'pen', 'desk', 'window'], ['本', 'ペン', '机', '窓'])]
+    ['book', 'pen', 'desk', 'window'], ['本[１語]', 'ペン', '机', '窓'])]
 ACCOUNT = """
 import './learning-xp.js';
 window.writes = 0;
@@ -74,7 +74,15 @@ def exercise(browser, previous, perfect):
         expect(hud.get_by_role('progressbar')).to_have_attribute('aria-valuenow', str(i+1))
         answer = page.evaluate('vocabDeck[vocabIndex].meaning')
         options = choices.all_text_contents()
-        button = choices.nth(next(j for j, option in enumerate(options) if (option == answer) == ok))
+        assert len(set(options)) == 4 and all('語]' not in option for option in options)
+        if answer == '本[１語]':
+            answer = '本'
+            page.locator('#vocabInitialHint').click()
+            visible = page.locator('#vocabOptions button:visible')
+            expect(visible).to_have_count(2)
+            assert answer in visible.all_text_contents()
+            options = [text if choices.nth(j).is_visible() else None for j,text in enumerate(options)]
+        button = choices.nth(next(j for j, option in enumerate(options) if option is not None and (option == answer) == ok))
         button.focus()
         page.keyboard.press('Enter')
         correct += int(ok)
