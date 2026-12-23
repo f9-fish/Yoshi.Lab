@@ -33,7 +33,8 @@
     --yl-control:#081528ad;
     --yl-selected:linear-gradient(140deg,#484338,#2c3039);
   }
-  body:not(.welcome-active) {
+  /* Unit markers depend on the illustrated Word Quest map. */
+  body:not(.welcome-active,.wordbook-page) {
     background:#081425!important;isolation:isolate;font-family:var(--yl-ui)!important;
     &::before {
       content:""!important;display:block!important;position:fixed!important;inset:0!important;
