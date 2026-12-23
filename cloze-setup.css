@@ -1,0 +1,126 @@
+/* One-line English's scenery, shared only by the text-typing session. */
+@layer summit {
+  body:has(#practice[data-cloze-stage]:not(.hidden)) {
+    --cloze-scene:url("./quick-english/forest.webp");
+    --cloze-position:62% 50%;
+    --cloze-mask:linear-gradient(#031020a6,rgba(7,15,29,.22) 30%,#0712237a 58%,#050f20d9),radial-gradient(ellipse,#04132444 10%,transparent 78%);
+    background:#081425!important;
+    isolation:isolate;
+  }
+  body:has(#practice[data-cloze-stage][data-cloze-theme=alpine]:not(.hidden)) {
+    --cloze-scene:url("./quick-english/alpine.webp");--cloze-position:center;
+  }
+  body:has(#practice[data-cloze-stage][data-cloze-theme=city]:not(.hidden)) {
+    --cloze-scene:url("./quick-english/city.webp");--cloze-position:65% 50%;
+  }
+  body:has(#practice[data-cloze-stage][data-cloze-theme=sunset]:not(.hidden)) {
+    --cloze-scene:url("./quick-english/sunset.webp");--cloze-position:65% 50%;
+  }
+  body:has(#practice[data-cloze-stage=session]:not(.hidden)) {
+    --cloze-mask:linear-gradient(#041226b8,transparent 25%,#030d1b36 70%,#020917de),radial-gradient(ellipse at center,#020914ad 5%,#020b1b50 90%);
+  }
+  body:has(#practice[data-cloze-stage]:not(.hidden))::before {
+    display:block!important;content:""!important;position:fixed!important;inset:0!important;
+    pointer-events:none!important;z-index:-1!important;opacity:1!important;filter:none!important;transform:none!important;
+    background:var(--cloze-mask),var(--cloze-scene) var(--cloze-position)/cover no-repeat!important;
+  }
+  body:has(#practice[data-cloze-stage=setup]:not(.hidden))>.wrap {
+    display:block!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+  }
+  body:has(#practice[data-cloze-stage=setup]:not(.hidden))>.wrap>:not(#practice),
+  body:has(#practice[data-cloze-stage=setup]:not(.hidden))>.home-bottom-nav,
+  #practice[data-cloze-stage=setup]>:not(#clozeSetup) {display:none!important}
+  #practice[data-cloze-stage=setup] {
+    margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;
+  }
+  #clozeSetup[hidden] {display:none!important}
+  #clozeSetup {
+    color:#fffaf0;
+    min-height:100vh;min-height:100dvh;
+    display:flex;flex-direction:column;
+    padding:max(16px,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));
+    font-family:system-ui,'Hiragino Sans','Yu Gothic',sans-serif;
+  }
+  #clozeSetup .cloze-setup-header {
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    width:min(100%,1500px);margin:0 auto;flex:none;
+  }
+  #clozeSetup .cloze-setup-brand {
+    display:flex;align-items:center;font-size:23px;font-weight:770;letter-spacing:-.055em;
+    color:#fffaf0;text-shadow:0 2px 9px #041326;white-space:nowrap;
+  }
+  #clozeSetup .cloze-setup-brand span {color:#b6d6ed}
+  #clozeSetup .cloze-setup-brand svg {width:34px;height:auto;color:#f6d599;margin-right:10px;flex:none}
+  #clozeSetup button {
+    font-family:inherit!important;text-transform:none!important;letter-spacing:normal;transform:none!important;
+    box-shadow:none!important;text-shadow:none!important;display:inline-flex;align-items:center;justify-content:center;
+    appearance:none;cursor:pointer;transition:background-color .2s,filter .2s;
+  }
+  #clozeSetupBack {
+    min-height:44px;padding:8px 14px!important;border-radius:24px!important;
+    background:#08152872!important;border:1px solid #dee8ff35!important;color:#fffaf0!important;
+    font-size:13px!important;font-weight:550!important;
+  }
+  #clozeSetup .cloze-setup-main {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(24px,5vh,60px) 0}
+  #clozeSetup .cloze-setup-intro {text-align:center;text-shadow:0 2px 22px #031124,0 1px 6px #01081499}
+  #clozeSetup .cloze-setup-eyebrow {
+    display:flex;align-items:center;justify-content:center;gap:16px;color:#f6d599;
+    font-size:14px;font-weight:650;letter-spacing:.28em;
+  }
+  #clozeSetup .cloze-setup-eyebrow::before,#clozeSetup .cloze-setup-eyebrow::after {
+    content:"";width:42px;height:1px;background:linear-gradient(to right,transparent,#f6d599);
+  }
+  #clozeSetup .cloze-setup-eyebrow::after {transform:rotate(180deg)}
+  #clozeSetup h1 {font:500 clamp(36px,7.7vw,64px)/1.1 Georgia,'Times New Roman',serif!important;letter-spacing:-.035em!important;margin:14px 0!important;color:#fffaf0!important}
+  #clozeSetup h1 em {color:#ffe1aa}
+  #clozeSetupLesson {font-size:clamp(14px,1.6vw,19px);line-height:1.5;margin:0;color:#f4f0e7}
+  #clozeSetup .cloze-setup-console {
+    width:min(100%,620px);margin:clamp(24px,4.8vh,54px) auto 0;padding:clamp(16px,3.4vw,30px);
+    background:linear-gradient(145deg,#13243ada,#081323ed);border:1px solid #d5e5f337;border-radius:22px;
+    box-shadow:0 22px 70px #0004,inset 0 1px #fff1;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  }
+  #clozeSetup h2 {display:flex;align-items:center;gap:8px;font:550 14px/1.5 system-ui,sans-serif!important;color:#fffaf0!important;margin:0 0 10px!important}
+  #clozeSetup h2 svg {width:18px;height:18px;stroke:#f6d599;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  #clozeSetup .cloze-setup-order {display:flex;gap:6px;padding:4px;background:#030c1c99;border-radius:12px;border:1px solid #bbd6ff30;margin-bottom:24px}
+  #clozeSetup .cloze-setup-order button {flex:1;min-width:0;min-height:44px;padding:8px 6px!important;font-size:15px!important;font-weight:650!important;color:#e2ebf6!important;border:0!important;border-radius:8px!important;background:none!important}
+  #clozeSetup .cloze-setup-order button[aria-pressed=true] {background:linear-gradient(140deg,#484338,#2c3039)!important;box-shadow:inset 0 0 0 1px #f3c370ab!important;color:#ffe6af!important}
+  #clozeSetup .cloze-setup-themes {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+  #clozeSetup .cloze-setup-themes button {
+    position:relative;min-width:0;min-height:62px;overflow:hidden;padding:0!important;border-radius:8px!important;
+    border:1px solid #cfdef633!important;background:var(--theme-photo,linear-gradient(145deg,#25354a,#0b1625)) center/cover!important;color:#fffaf0!important;
+  }
+  #clozeSetup .cloze-setup-themes button::before {content:"";position:absolute;inset:0;background:linear-gradient(transparent,#030a1799 60%,#030a17dc);pointer-events:none}
+  #clozeSetup .cloze-setup-themes button span {position:absolute;bottom:7px;font:650 10px/1.3 system-ui,sans-serif;letter-spacing:.05em;text-shadow:0 1px 4px black;white-space:nowrap}
+  #clozeSetup .cloze-setup-themes button svg {z-index:1;width:22px;height:22px;margin-bottom:14px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #clozeSetup [data-cloze-theme-choice=alpine] {--theme-photo:url("./quick-english/alpine.webp")}
+  #clozeSetup [data-cloze-theme-choice=forest] {--theme-photo:url("./quick-english/forest.webp")}
+  #clozeSetup [data-cloze-theme-choice=city] {--theme-photo:url("./quick-english/city.webp")}
+  #clozeSetup [data-cloze-theme-choice=sunset] {--theme-photo:url("./quick-english/sunset.webp")}
+  #clozeSetup .cloze-setup-themes button[aria-pressed=true] {outline:2px solid #f6d599;outline-offset:1px;color:#ffe5b2!important}
+  #clozeSetup #clozeSetupStart {
+    display:flex;gap:10px;width:100%;min-height:56px;margin:24px auto 0;padding:12px!important;
+    font-size:17px!important;font-weight:700!important;letter-spacing:.035em;
+    color:#2e2214!important;background:linear-gradient(108deg,#e9be74,#ffe8b8 48%,#eabe76)!important;
+    border:1px solid #ffe4b0!important;border-radius:12px!important;
+    box-shadow:inset 0 1px #fffc,0 3px 0 #ab7d42,0 6px 20px #ecc78f1a!important;
+  }
+  #clozeSetup #clozeSetupStart:disabled {opacity:.45;cursor:default}
+  #clozeSetup #clozeSetupEmpty {margin:12px 0 0;color:#ffe1ad;text-align:center;font-size:13px}
+  #clozeSetup #clozeSetupEmpty[hidden] {display:none!important}
+  #clozeSetup button:focus-visible {outline:3px solid #ffdc91!important;outline-offset:3px!important}
+  @media(hover:hover) {
+    #clozeSetup button:enabled:hover {filter:brightness(1.12)}
+  }
+  @media(max-width:600px) {
+    #clozeSetup {padding-top:max(10px,env(safe-area-inset-top));padding-bottom:max(8px,env(safe-area-inset-bottom))}
+    #clozeSetup .cloze-setup-brand {font-size:19px}
+    #clozeSetup .cloze-setup-brand svg {width:26px;margin-right:6px}
+    #clozeSetup .cloze-setup-eyebrow {font-size:12px;gap:9px}
+    #clozeSetup h1 {font-size:clamp(30px,9vw,52px)!important}
+    #clozeSetup .cloze-setup-console {margin-top:24px;padding:16px 14px}
+    #clozeSetup .cloze-setup-themes {gap:5px}
+    #clozeSetup .cloze-setup-themes button {min-height:57px}
+    #clozeSetup .cloze-setup-themes button span {font-size:clamp(7px,2.15vw,10px);letter-spacing:0}
+  }
+}

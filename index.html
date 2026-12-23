@@ -1262,6 +1262,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <link rel="stylesheet" href="./library.css?v=1">
 <link rel="stylesheet" href="./study-selection.css?v=1">
 <link rel="stylesheet" href="./immersive.css?v=1">
+<link rel="stylesheet" href="./cloze-setup.css?v=1">
 </head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
   <div class="welcome-hero"><a class="welcome-hero-link welcome-hero-link-mypage" href="mypage.html" aria-label="MY PAGE"></a><a class="welcome-hero-link welcome-hero-link-home" href="./" aria-label="HOME"></a><div class="welcome-crown" aria-hidden="true">♕</div><div class="welcome-logo">Yoshi<span>.Lab</span></div><div class="welcome-tagline">YOUR ENGLISH<br>PRACTICE SPACE</div><div class="welcome-motto">LEARN × LEVEL UP</div><div class="welcome-line"></div></div>
   <section aria-label="使い方"><h2 class="welcome-how">🎮 HOW TO USE <span>学び方を選ぼう！</span></h2><div class="welcome-steps">
@@ -1401,6 +1402,36 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
  <p id="ronpyoStatus" role="status"></p>
 </section>
 <div id="practice" class="hidden">
+<section id="clozeSetup" hidden aria-labelledby="clozeSetupTitle">
+  <div class="cloze-setup-header">
+    <div class="cloze-setup-brand"><svg viewBox="0 0 40 26" aria-hidden="true"><path fill="currentColor" d="M0 24 12 6l4 6L24 1l16 23H11l3-5-2-3-6 8Z"/></svg>Yoshi<span>.Lab</span></div>
+    <button id="clozeSetupBack" type="button">← Part選択に戻る</button>
+  </div>
+  <div class="cloze-setup-main">
+    <div class="cloze-setup-intro">
+      <div class="cloze-setup-eyebrow">本文穴埋め</div>
+      <h1 id="clozeSetupTitle" lang="en">TEXT <em>PRACTICE</em></h1>
+      <p id="clozeSetupLesson"></p>
+    </div>
+    <div class="cloze-setup-console">
+      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg>出題順</h2>
+      <div class="cloze-setup-order" role="group" aria-label="出題順">
+        <button type="button" data-cloze-order="ordered" aria-pressed="true">順番通り</button>
+        <button type="button" data-cloze-order="random" aria-pressed="false">ランダム</button>
+      </div>
+      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m3 17 5-5 4 4 4-5 5 5"/></svg>背景テーマ</h2>
+      <div class="cloze-setup-themes" role="group" aria-label="背景テーマ">
+        <button type="button" data-cloze-theme-choice="alpine" aria-pressed="false"><span>ALPINE</span></button>
+        <button type="button" data-cloze-theme-choice="forest" aria-pressed="true"><span>FOREST</span></button>
+        <button type="button" data-cloze-theme-choice="city" aria-pressed="false"><span>NIGHT CITY</span></button>
+        <button type="button" data-cloze-theme-choice="sunset" aria-pressed="false"><span>SUNSET</span></button>
+        <button type="button" data-cloze-theme-choice="random" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 4-4 6-7s4-5 6-5h3m-4-4 4 4-4 4"/></svg><span>ランダム</span></button>
+      </div>
+      <p id="clozeSetupEmpty" role="status" hidden>この単元には穴埋め問題がありません。</p>
+      <button id="clozeSetupStart" type="button"><span aria-hidden="true">▶</span>トレーニング開始</button>
+    </div>
+  </div>
+</section>
 <section class="panel" id="soloSessionSettings"><h2>⚙️ セッション設定</h2><div class="settings"><div class="field"><label for="mode">学習モード</label><select id="mode"><option value="cloze">穴埋めモード</option><option value="normal">英→日モード</option></select></div><div class="field" id="directionField"><label for="direction">出題方向</label><select id="direction"><option value="en">英語 → 日本語</option><option value="ja">日本語 → 英語</option><option value="mix">毎問ランダム</option></select></div><div class="field"><label for="order">出題順序</label><select id="order"><option value="ordered" selected>順番通り</option><option value="random">ランダム</option></select></div></div><div class="space"></div><div class="controls"><button class="primary" id="start">▶ スタート</button><button id="pause" disabled>一時停止</button><button class="outline" id="reset">リセット</button><button id="finishSession" class="green" disabled>終了して記録</button></div></section>
 <section class="panel" id="soloBattle"><div class="statrow"><div class="stat"><strong id="role">A</strong><span>回答者</span></div><div class="stat"><strong id="score">0 / 0</strong><span>正解 / 回答</span></div><div class="stat"><strong id="progress">0 / 8</strong><span>出題済み / 全問</span></div></div><div class="solo-streak-banner"><span class="streak-chip" id="soloStreakChip">🔥 0 STREAK</span><div class="hint-button-stack solo-hint-top"><button type="button" class="question-hint-button" id="soloInitialHint" disabled>💡 ヒント</button><small class="hint-button-caption">各語の頭文字を見る</small></div></div><div class="space"></div><div class="card" aria-live="polite"><div class="hint" id="cardLabel">STARTを押して開始</div><div class="question-hint-row solo-question-row"><div class="prompt" id="question">Ready?</div></div><div id="soloInitialText" class="question-hint-output" aria-live="polite"></div><div class="answer hidden" id="answer"></div><div class="hint" id="cardHint">回答者は画面を見ずに、出題者が読み上げてもOK！</div><div id="clozeSpeechControls" class="controls hidden" style="width:100%;margin-top:8px"><button type="button" id="clozeSpeak" class="primary">🔊 もう一度聞く</button><button type="button" id="clozeSpeechSpeed">通常速度</button></div></div><div class="space"></div><div id="soloTypingArea" class="hidden" style="margin:12px 0"><p style="margin:0 0 7px;color:#d2e8ff">英文中の空欄をそれぞれ入力してね（Enterで次の欄へ）</p><input id="soloTypingInput" class="hidden" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" id="soloTypingSubmit" class="primary" style="width:100%;margin-top:8px">回答する</button><p id="soloTypingFeedback" aria-live="polite"></p><button type="button" id="soloTypingNext" class="practice-next primary hidden" style="width:100%;margin-top:10px">次の問題へ →</button></div><button class="primary" id="reveal" style="width:100%" disabled>答えを見る</button><div class="space"></div><div class="grid2"><button class="green" id="correct" disabled>✓ 正解</button><button class="red" id="wrong" disabled>✕ 不正解</button></div><div class="space"></div><div class="controls"><button id="skip" disabled>スキップ</button><button id="switch" disabled>⇄ A / B 交代</button></div><p class="muted" id="message">全問出題したら、選択した出題順序で次の周回に入ります。</p></section>
 <div id="soloActionsOrder" class="all-parts-order"></div><div id="typingSessionControls" class="controls hidden" style="margin:12px 0"></div>
@@ -1840,6 +1871,7 @@ const soloAnsweredIndices=new Set();
 function start(){
  show('reveal',selectedStudyMode!=='textTyping');
  if(running||!availableIndices.length)return;
+ if($('practice').dataset.clozeStage==='setup'){$('practice').dataset.clozeStage='session';$('clozeSetup').hidden=true;window.scrollTo(0,0);}
  running=true;paused=false;activeTimer.start();document.body.classList.add('yoshi-game-started');
  active='A';stats={A:{right:0,total:0},B:{right:0,total:0}};
  soloHistory=[];deck=[];round=0;last=-1;soloStreak={A:0,B:0};soloBestStreak=0;soloSaved=false;soloIdentity=newPracticeIdentity();if(unit?.parts)soloIdentity.tracker=YoshiPracticeParts.tracker(unit.parts,undefined,unit.sourceCards.filter(row=>$('mode').value!=='cloze'||hasBlank(row.card[0])).map(row=>row.part));soloAnsweredIndices.clear();clearStreakCelebration();lockSettings(true);
@@ -2545,6 +2577,23 @@ function offerAllPartsOrder(id,visible,begin){
   root.append(button);
  }
 }
+// Only the visual setup changes; the existing order select and start() own the session.
+const clozeThemes=['alpine','forest','city','sunset'];
+let clozeThemeChoice='forest';
+function selectClozeOrder(order){
+ $('order').value=order;
+ $('clozeSetup').querySelectorAll('[data-cloze-order]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.clozeOrder===order)));
+}
+function selectClozeTheme(choice){
+ if(choice!=='random'&&!clozeThemes.includes(choice))return;
+ clozeThemeChoice=choice;
+ $('practice').dataset.clozeTheme=choice==='random'?clozeThemes[Math.floor(Math.random()*clozeThemes.length)]:choice;
+ $('clozeSetup').querySelectorAll('[data-cloze-theme-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.clozeThemeChoice===choice)));
+}
+$('clozeSetup').querySelectorAll('[data-cloze-order]').forEach(b=>b.onclick=()=>selectClozeOrder(b.dataset.clozeOrder));
+$('clozeSetup').querySelectorAll('[data-cloze-theme-choice]').forEach(b=>b.onclick=()=>selectClozeTheme(b.dataset.clozeThemeChoice));
+$('clozeSetupBack').onclick=()=>$('toUnits').click();
+$('clozeSetupStart').onclick=start;
 function chooseUnit(g){
  unit=g;
  terms=g.cards.map(x=>[String(x[0]??''),String(x[1]??'')]);
@@ -2558,8 +2607,19 @@ function chooseUnit(g){
  offerAllPartsOrder('soloActionsOrder',false);
  show('soloSessionSettings',!typingOnly);show('typingSessionControls',typingOnly);
  const finishButton=$('finishSession');
- if(typingOnly){$('order').value='ordered';$('mode').value='cloze';$('typingSessionControls').appendChild(finishButton);if(g.parts){offerAllPartsOrder('soloActionsOrder',true,random=>{$('order').value=random?'random':'ordered';start()});}else start();}
- else {document.querySelector('#soloSessionSettings .controls').appendChild(finishButton);}
+ if(typingOnly){
+  $('mode').value='cloze';$('typingSessionControls').appendChild(finishButton);
+  selectClozeOrder('ordered');selectClozeTheme(clozeThemeChoice);
+  $('clozeSetupLesson').textContent=$('selectedLesson').textContent+' · '+availableIndices.length+'問';
+  $('clozeSetupBack').textContent=lessonHasPartPicker?'← Part選択に戻る':'← Lesson選択に戻る';
+  $('clozeSetupStart').disabled=!availableIndices.length;
+  $('clozeSetupEmpty').hidden=!!availableIndices.length;
+  $('practice').dataset.clozeStage='setup';$('clozeSetup').hidden=false;
+  window.scrollTo(0,0);
+ }else {
+  delete $('practice').dataset.clozeStage;delete $('practice').dataset.clozeTheme;$('clozeSetup').hidden=true;
+  document.querySelector('#soloSessionSettings .controls').appendChild(finishButton);
+ }
 
 }
 function leaveUnit(){
@@ -2767,7 +2827,7 @@ function awaitSoloExitWrite(work){
  })]).finally(()=>clearTimeout(timer));
 }
 const soloExit=window.YoshiPracticeExit?.register({
- controls:'#goHomeLink,#start,#vocabStart:not(.green),#ronpyoOrdered,#ronpyoRandom,#reset,#toUnits,#toLessons,#toSubjects,#modeBack,#vocabBack,#textReorderBack,#ronpyoBack,#selectionHome,#selectionSubjectBack,#backToLessons',
+ controls:'#goHomeLink,#clozeSetupStart,#start,#vocabStart:not(.green),#ronpyoOrdered,#ronpyoRandom,#reset,#toUnits,#toLessons,#toSubjects,#modeBack,#vocabBack,#textReorderBack,#ronpyoBack,#selectionHome,#selectionSubjectBack,#backToLessons',
  snapshot:exitSoloSnapshot,
  save:async({identity,entry,partRecords})=>{
   if(partRecords){await savePartRecords(identity,partRecords);clearExitSolo();return;}
