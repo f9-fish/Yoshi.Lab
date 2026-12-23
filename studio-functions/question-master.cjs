@@ -795,6 +795,32 @@ function directManualInputs({rows,storedRows,raw,legacy,batchId}){
  return items;
 }
 
+// The phrase list is not a managed lesson batch and must never be staged as one.
+async function readQuickEnglishRows({spreadsheetId,sheetId},options){
+ const {SHEET_ID,TITLE}=require('./quick-english-publish.cjs');
+ const settings=storageConfig(options.config);
+ if(!settings||spreadsheetId!==settings.sheet||sheetId!==SHEET_ID)
+  throw fail(400,'問題マスター内の一言英会話タブを開いてください');
+ const request=await authenticatedSheets(options,true);
+ const sheet=(await sheetProperties(request)).find(item=>item.sheetId===sheetId);
+ if(!sheet||sheet.title!==TITLE||sheet.sheetType!=='GRID')throw fail(409,'一言英会話タブのID・名称を確認してください');
+ if(typeof options.editorEmail!=='string'||options.editorEmail.toLowerCase()!==await request.lookupOwner())
+  throw fail(403,'一言英会話の直接公開はシートの所有者だけ利用できます');
+ const count=sheet.gridProperties?.rowCount;
+ if(!Number.isSafeInteger(count)||count<2||count>10000||sheet.gridProperties?.columnCount<7)
+  throw fail(400,'一言英会話タブの行・列数を確認してください（最大10000行）');
+ const response=await request('/values:batchGetByDataFilter',{
+  dataFilters:[{gridRange:{sheetId,endRowIndex:count,endColumnIndex:7}}],
+  majorDimension:'ROWS',valueRenderOption:'FORMULA',
+ });
+ if(!response.ok)throw await sheetValuesError(response,'values.batchGetByDataFilter',1);
+ const {valueRanges}=await response.json();
+ const result=valueRanges?.[0],filters=result?.dataFilters;
+ if(valueRanges?.length!==1||filters?.length!==1||filters[0]?.gridRange?.sheetId!==sheetId||!Array.isArray(result?.valueRange?.values))
+  throw fail(502,'一言英会話タブの応答を確認できません');
+ return result.valueRange.values;
+}
+
 async function stageDirectManual({spreadsheetId,sheetId},uid,options,beforeSave){
  const settings=storageConfig(options.config);
  if(!settings||spreadsheetId!==settings.sheet||!Number.isSafeInteger(sheetId)||sheetId<1)
@@ -1113,4 +1139,4 @@ async function republishTabs(batchIds,options){
  });
 }
 
-module.exports={stageDirectManual,directManualInputs,republishBatch,republishTabs,HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected};
+module.exports={readQuickEnglishRows,stageDirectManual,directManualInputs,republishBatch,republishTabs,HEADER,numericId,batchTitle,availableTitle,managedBatch,sheetProperties,valuesById,checkQuestionMaster,prepareBatch,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,stageChanges,withdrawal,manualSheetQuestion,inlineManualQuestions,reviewBatch,approveSelected};

@@ -37,14 +37,14 @@ function harness({uid='teacher-test',teacher=true,provider='google.com',verified
  };
  const ctx={exports:{},Buffer,AbortController,performance:{now:clock?.now||(()=>0)},setTimeout:clock?.setTimeout||setTimeout,clearTimeout:clock?.clearTimeout||clearTimeout,console:{error(){},warn(){},info(line){logs.push(JSON.parse(line))}},process:{env:{STUDIO_ALLOWED_ORIGINS:'https://f9-fish.github.io',STUDIO_GEMINI_MODEL:model,...masterConfig}},fetch:async(url,opts)=>{calls.push({url,opts});
  if(url.endsWith('/contents/material-seasons.json?ref=main'))return new Response(JSON.stringify({type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(materialSettings)).toString('base64')}));
- if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='node:crypto')return require(name);if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='google-auth-library')return {OAuth2Client:class{
+ if(url.startsWith('https://iamcredentials.googleapis.com')||url.startsWith('https://sheets.googleapis.com')||url.startsWith('https://www.googleapis.com/drive/v3/files/'))return masterResponse(url,opts);if(url.includes('generativelanguage'))return geminiResponse?geminiResponse(opts):{ok:!geminiFail,status:geminiFail?503:200,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify({questions:questions()})}]}}]})};if(githubResponse)return githubResponse(url,opts);if(opts.method==='PUT')return {ok:true,json:async()=>({commit:{sha:'mock-commit'}})};return {ok:true,json:async()=>({sha,type:'file',encoding:'base64',content:Buffer.from('[]').toString('base64')})};},require(name){if(name==='node:crypto')return require(name);if(name==='firebase-functions/v2/https')return {onRequest:(config,fn)=>(handler=fn)};if(name==='firebase-functions/params')return {defineSecret:()=>({value:()=> 'mock-secret'})};if(name==='firebase-admin/app')return {getApps:()=>[{}],applicationDefault:()=>({getAccessToken:async()=>({access_token:'mock-runtime'})})};if(name==='google-auth-library')return {OAuth2Client:class{
   async verifyIdToken(options){return {getPayload:()=>sheetIdentity?.(options)};}
  }};
  if(name==='./material-lessons.js')return require('../material-lessons.js');
  if(name==='./original-import.cjs')return require('../original-import.cjs');
  if(name==='firebase-admin/auth')return {getAuth:()=>({getUserByProviderUid:async(provider,sub)=>{
   assert.equal(provider,'google.com');assert.equal(sub,'google-sub');return {uid};
- },verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./sheet-republish.cjs')return require('../sheet-republish.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');throw Error(name);}};
+ },verifyIdToken:async()=>({uid,email_verified:verified,firebase:{sign_in_provider:provider}})})};if(name==='firebase-admin/database')return {getDatabase:()=>({ref:dbRef})};if(name==='./studio-core.cjs')return core;if(name==='./textbook-master.cjs')return master;if(name==='./generation-quota.cjs')return require('../generation-quota.cjs');if(name==='./sheet-republish.cjs')return require('../sheet-republish.cjs');if(name==='./question-master.cjs')return require('../question-master.cjs');if(name==='./quick-english-publish.cjs')return require('../quick-english-publish.cjs');throw Error(name);}};
  if(model===null)delete ctx.process.env.STUDIO_GEMINI_MODEL;
  vm.runInNewContext(fs.readFileSync(require.resolve('../index.js'),'utf8'),ctx);
  return {calls,reads,logs,quotaState,async send(action,body=input,{auth=true,origin='https://f9-fish.github.io',method='POST'}={}){const req={headers:{origin,...(auth?{authorization:'Bearer mock-token'}:{})},method,path:'/'+action,body,is:()=>true};let code=200,data;const res={set(){return this},status(c){code=c;return this},json(d){data=d;return this},end(){return this}};await handler(req,res);return {code,data};}};
@@ -1547,4 +1547,39 @@ test('supplied translation, explanation and footnotes stay separate from exercis
  assert.deepEqual(rows.map(row=>row.translation),['現在形','過去形']);
  assert.match(rows[0].question,/\*review/);
  assert.ok(!rows[0].question.includes(rows[0].answer));
+});
+
+test('Quick English direct publish uses the existing owner-only route, reads the exact tab, and writes only its phrase file',async()=>{
+ const {SHEET_ID,TITLE,HEADER}=require('../quick-english-publish.cjs');
+ const phrases=require('../../quick-english/phrases.json');
+ const spreadsheetId='independent-sheet-id-123456789';
+ const owner='owner@example.com';
+ const masterConfig={STUDIO_SHEETS_SCRIPT_AUDIENCE:'fixture.apps.googleusercontent.com',STUDIO_SHEETS_SCRIPT_OWNER_UID:'teacher-test',
+  STUDIO_SHEETS_SCRIPT_WRITE_ENABLED:'true',STUDIO_QUESTION_MASTER_SPREADSHEET_ID:spreadsheetId,
+  STUDIO_QUESTION_MASTER_WRITER_SERVICE_ACCOUNT:'writer@sample-project.iam.gserviceaccount.com'};
+ const rows=[HEADER,...phrases.map(p=>[p.id,p.category,p.en,p.ja,p.note,p.similar||'',p.audio.lang])];
+ rows[1][3]='変更した日本語';
+ const response=data=>new Response(JSON.stringify(data));
+ for(const [mode,code] of [['ok',200],['wrong-book',400],['wrong-owner',403],['wrong-title',409],['disabled',503]]){
+  const h=harness({masterConfig:{...masterConfig,...(mode==='disabled'?{STUDIO_SHEETS_SCRIPT_WRITE_ENABLED:'false'}:{})},
+   sheetIdentity:()=>({sub:'google-sub',email_verified:true,email:mode==='wrong-owner'?'other@example.com':owner}),
+   masterResponse:(url,opts)=>{
+    if(url.startsWith('https://iamcredentials.googleapis.com'))return response({accessToken:'mock'});
+    if(url.startsWith('https://www.googleapis.com/drive/'))return response({id:spreadsheetId,mimeType:'application/vnd.google-apps.spreadsheet',owners:[{emailAddress:owner}]});
+    if(url.includes('?fields=sheets'))return response({sheets:[{properties:{sheetId:SHEET_ID,title:mode==='wrong-title'?'other':TITLE,sheetType:'GRID',gridProperties:{rowCount:1000,columnCount:7}}}]});
+    assert.ok(url.endsWith('/values:batchGetByDataFilter'));const payload=JSON.parse(opts.body);
+    assert.equal(payload.dataFilters[0].gridRange.sheetId,SHEET_ID);assert.equal(payload.valueRenderOption,'FORMULA');
+    return response({valueRanges:[{dataFilters:payload.dataFilters,valueRange:{values:rows}}]});
+   },
+   githubResponse:(url,opts)=>{
+    if(opts.method==='GET'){assert.ok(url.endsWith('/contents/quick-english/phrases.json?ref=main'));
+     return response({sha:'a'.repeat(40),type:'file',encoding:'base64',content:Buffer.from(JSON.stringify(phrases)).toString('base64')});}
+    assert.ok(url.endsWith('/contents/quick-english/phrases.json'));return response({commit:{sha:'mock'}});
+   }});
+  const result=await h.send('question-master/manual/direct-publish',{spreadsheetId:mode==='wrong-book'?'wrong':spreadsheetId,sheetId:SHEET_ID});
+  assert.equal(result.code,code,JSON.stringify(result.data));
+  const puts=h.calls.filter(c=>c.opts.method==='PUT');
+  assert.equal(puts.length,mode==='ok'?1:0);
+  if(mode==='ok')assert.equal(JSON.parse(Buffer.from(JSON.parse(puts[0].opts.body).content,'base64'))[0].ja,'変更した日本語');
+ }
 });
