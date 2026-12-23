@@ -142,3 +142,73 @@
     }
   }
 }
+
+/* A single glass menu with artwork as chapter thumbnails. */
+@layer quick {
+  body.home-dashboard:not(.welcome-active) {
+    &::before {background:linear-gradient(#031020aa, #070e2033 27%,#050f20bc 83%),var(--yl-lake) center/cover!important}
+    & .wrap>header {border-bottom:0!important}
+    & .daily-hero-link {background:linear-gradient(#05112625,#07122522 22%,#081627e8 78%),var(--yl-peak) 60% center/cover!important}
+    & .library-title em {color:#ffe1aa}
+    & .library-action {width:100%;box-sizing:border-box}
+    & #subjects {
+      background:var(--yl-glass)!important;
+      border:1px solid var(--yl-line)!important;border-radius:22px!important;
+      padding:0 clamp(12px,1.5vw,22px)!important;
+      box-shadow:inset 0 1px #fff1,0 22px 70px #0004!important;
+    }
+    & .subject-grid {gap:0!important}
+    & .subject-grid>.choice {
+      --thumb:clamp(64px,6.6vw,86px);
+      padding:0 6px 0 calc(var(--thumb) + 19px)!important;
+      border:0!important;border-radius:0!important;background:transparent!important;
+      height:clamp(89px,11svh,115px)!important;
+      &:not(:last-child){border-bottom:1px solid var(--yl-line)!important}
+      &::before {
+        inset:50% auto auto 0!important;transform:translateY(-50%)!important;
+        width:var(--thumb)!important;height:calc(var(--thumb) * .84)!important;
+        border-radius:13px!important;box-shadow:inset 0 0 0 1px #fff4!important;
+        filter:none!important;mask-image:none!important
+      }
+      &::after {display:none!important}
+      & .growth-subject-name {grid-area:2/1!important;align-self:start!important;font:650 clamp(19px,1.6vw,24px)/1.2 system-ui!important}
+      & small {grid-area:1/1!important;align-self:end!important;color:var(--yl-gold)!important;letter-spacing:.16em!important}
+      & .growth-subject-cta {border:0!important;background:none!important;color:var(--yl-gold)!important}
+      & .growth-subject-cta::after {content:""!important;width:9px;height:9px;border-top:2px solid;border-right:2px solid;transform:rotate(45deg)}
+      & .quick-new-badge:not([hidden]) {inset:50% 54px auto auto!important;transform:translateY(-50%)!important}
+      @media(hover:hover) {&:hover {background:#f6d5990a!important;transform:none!important}}
+    }
+    & #loadStatus:not(:empty) {margin:0!important;padding-bottom:8px!important}
+    & .library-label {font:650 17px system-ui!important}
+    & .pair-feature .pair-start {background:var(--yl-glass)!important;border-color:var(--yl-line)!important}
+    & #favoritesFeature .pair-start {background:linear-gradient(145deg,#3a2638ef,#1c1625ed)!important}
+    & .pair-start>span {font-family:system-ui!important}
+    & .pair-start svg {color:var(--yl-gold)!important}
+    & .home-bottom-nav {background:#061222e8!important;backdrop-filter:blur(12px)}
+    @media(max-width:800px) {
+      & .wrap>header {min-height:58px!important}
+      &::before {background:linear-gradient(#031020c7,#07182d91 36%,#050f20cc),var(--yl-lake) center bottom/cover!important}
+      & .daily-hero-link {
+        padding:13px 15px 10px!important;
+        background:linear-gradient(90deg,#051326ad,transparent),linear-gradient(transparent 30%,#071529ed 85%),var(--yl-peak) 58% 37%/cover!important
+      }
+      & .daily-hero-copy {display:grid!important;grid-template-columns:minmax(0,1fr) 44px!important;grid-template-rows:auto auto auto auto!important;align-items:center!important}
+      & .daily-hero-top {grid-area:1/1/2/-1!important}
+      & .daily-hero-footer {grid-area:4/1/5/-1!important}
+      & .daily-hero-title {grid-area:2/1/3/2!important;margin:5px 0!important}
+      & .daily-hero-detail {grid-area:3/1/4/2!important;font-size:12px!important}
+      & .daily-hero-xp {font-size:20px!important}
+      & .library-title {font-size:clamp(25px,8.1vw,37px)!important}
+      & .library-action {grid-area:2/2/4/3!important;min-height:42px!important;margin:0!important;font-size:0!important;padding:0!important;border-radius:50%!important;width:42px!important}
+      & .library-action::after {content:"";border:7px solid transparent;border-left:11px solid #2e2214;border-right:0;margin-left:3px}
+      & .daily-hero-footer {margin-top:9px!important}
+      & .subject-grid>.choice {
+        --thumb:56px;height:76px!important;padding-left:69px!important;
+        & small {font-size:9px!important;letter-spacing:.09em!important}
+        & .growth-subject-name {font-size:18px!important}
+        & .quick-new-badge:not([hidden]) {right:33px!important;font-size:9px!important}
+      }
+      & .pair-feature .pair-start {min-height:48px!important}
+    }
+  }
+}

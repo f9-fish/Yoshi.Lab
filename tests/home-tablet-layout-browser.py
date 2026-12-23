@@ -17,7 +17,7 @@ args.output.mkdir(parents=True, exist_ok=True)
 baseline = {
     file: subprocess.check_output(['git', 'show', f'{args.baseline}:{file}'], cwd=root)
     for file in ('index.html', 'home-neon.css', 'quick-home.css', 'wordbook-home.css',
-                 'home-card-consistency.css', 'favorites.css')
+                 'home-card-consistency.css', 'favorites.css', 'library.css', 'summit.css')
 }
 
 def route(request, before, static=True):
@@ -68,6 +68,7 @@ measure = """() => {
 
 android = 'Mozilla/5.0 (Linux; Android 14; Pixel Tablet) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 cases = [
+    ('phone-320', 320, 740, True),
     ('phone-390', 390, 844, True),
     ('tablet-600', 600, 960, True),
     ('tablet-768', 768, 1024, True),
@@ -99,6 +100,13 @@ with sync_playwright() as p:
             page.screenshot(path=args.output / f'{name}-{label}.png', full_page=True, scale='css')
             if not before:
                 assert not result['overflow'], name
+                if width <= 600:
+                    assert page.locator('.daily-hero-copy').evaluate("""el => {
+                        const [title, action, footer] = ['.daily-hero-title','.library-action','.daily-hero-footer']
+                            .map(selector => el.querySelector(selector).getBoundingClientRect());
+                        return title.right <= action.left + 1 && action.bottom <= footer.top + 1 &&
+                            action.width >= 40 && action.height >= 40;
+                    }"""), name
                 assert all(card['fits'] for card in result['cards']), (name, result['cards'])
                 page.add_style_tag(content='html { zoom: 1.15 }')
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'), name
@@ -108,6 +116,8 @@ with sync_playwright() as p:
         context.close()
         before, after = snapshots.values()
         assert 'mountain-desktop-v7.jpg' in after['daily']['background'], name
+        if width <= 600:
+            assert float(after['daily']['height'][:-2]) <= 165, (name, after['daily'])
         assert float(after['ranking']['height'][:-2]) >= 28, name
         assert len(after['cards']) == 5
         artwork = ['home-training-triptych.png'] * 2 + ['conversation.webp', 'home-training-triptych.png', 'wordbook-card-photo.webp']

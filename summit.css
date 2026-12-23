@@ -1,13 +1,15 @@
+/* Legacy page rules use !important. Earlier layers take priority for important declarations. */
+@layer quick, summit;
 /* Shared visual language. Keep the page's native hidden / pending states. */
 :root {
   --yl-serif:Georgia,"Liberation Serif","Times New Roman",serif;
   --yl-jp:"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP","Noto Serif JP",serif;
-  --yl-gold:#f3d397;
+  --yl-gold:#f6d599;
   --yl-ivory:#fffaf0;
   --yl-faint:#c0cfe1;
-  --yl-line:#d2e3ff38;
-  --yl-glass:linear-gradient(120deg,#142a40ef,#0c1a2ef5);
-  --yl-action:linear-gradient(110deg,#e5ba75,#ffe4ac 50%,#e4b979);
+  --yl-line:#dee8ff35;
+  --yl-glass:linear-gradient(145deg,#13243aeb,#081323ed);
+  --yl-action:linear-gradient(108deg,#e9be74,#ffe8b8 48%,#eabe76);
   --yl-peak:url("./mountain-desktop-v7.jpg");
   --yl-lake:url("./quick-english/alpine.webp");
   --yl-trio:url("./home-training-triptych.png");
@@ -20,5 +22,121 @@
   }
   @media(prefers-reduced-motion:reduce) {
     *,*::before,*::after{transition-duration:0s!important;animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+  }
+}
+
+/* Quick English controls, shared by student pages. Keep verdicts and disabled states distinct. */
+@layer quick {
+  :root {
+    color-scheme:dark;
+    --yl-ui:system-ui,"Hiragino Sans","Yu Gothic",sans-serif;
+    --yl-control:#081528ad;
+    --yl-selected:linear-gradient(140deg,#484338,#2c3039);
+  }
+  body:not(.welcome-active) {
+    background:#081425!important;isolation:isolate;font-family:var(--yl-ui)!important;
+    &::before {
+      content:""!important;display:block!important;position:fixed!important;inset:0!important;
+      width:100%!important;height:100%!important;opacity:1!important;filter:none!important;
+      transform:none!important;pointer-events:none!important;z-index:-1!important;
+      background:linear-gradient(#031020ac,#070f1d49 27%,#07122385 58%,#050f20df),var(--yl-lake) center/cover!important
+    }
+  }
+  :is(header,.top,.training-header,.pair-header,.wrap>header) :is(.brand,.pair-brand,.yoshi-brand) {
+    font:770 clamp(21px,2vw,26px)/1 var(--yl-ui)!important;
+    letter-spacing:-.055em!important;color:var(--yl-ivory)!important;text-shadow:0 2px 9px #041326!important;
+    & :is(.brand-accent,span) {color:#b6d6ed!important;-webkit-text-fill-color:currentColor!important}
+  }
+  :is(button,a,select,summary) {touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  :where(button:enabled,a[href],label.practice-order-button) {
+    transition:background-color .2s,border-color .2s,box-shadow .2s,scale .18s;
+    &:active {scale:.975}
+  }
+  :is(.practice-exit,dialog,.panel:not(.battle,#practice,#ronpyoPractice,#vocabPractice,#textReorderPractice,#feedback,#result,#done,.battle *,#resultScreen *,#wbResult *),.favorite-panel:not(.battle),.daily-streak,.quest-intro,.season-card,.intro,.lesson-season-group) {
+    background:var(--yl-glass)!important;border:1px solid var(--yl-line)!important;
+    box-shadow:0 22px 70px #0004,inset 0 1px #fff1!important;border-radius:22px!important;color:var(--yl-ivory)!important
+  }
+  dialog::backdrop {background:#030c1ecc;backdrop-filter:blur(7px)}
+  :is(.header-account a,.header-account button,.training-header a:not(.brand),.top a:not(.brand),.step-back,
+      .selection-breadcrumb button,.outline,#ronpyoBack,#textReorderBack,#finishSession,#stepBack,#soundToggle,
+      .practice-exit button:not([data-save]),#skip,#switch,#pause,#share,#restore,#reload,#download,#favoriteSpeak,#reviewHint,#wbViewSelection,#wbCloseSelection,#wbRestorePending,#wbRetrySave,#wbListView,#wbMapView,.question-hint-button,.vocab-reading-toggle,.favorite-toggle:not([aria-pressed=true]),
+      #qaHintRequest,#pairHintButton,[data-model-audio],#qaExit,#wbChangeUnits,#wbChangeStage,#wbUndo,#wbSelectAll,#wbClearUnits,
+      #backSubjects,#backLessons,#backGrades,#resultGrades,#backToFavorites,#hintToggle,#moreHint,#clearFavoritesFilters,#rankHelp,#login,#logout,#headerLogin,#wbLogin,#favoriteLogin) {
+    background:var(--yl-control)!important;border:1px solid var(--yl-line)!important;
+    color:var(--yl-ivory)!important;box-shadow:none!important;text-shadow:none!important;border-radius:24px!important;font-family:var(--yl-ui)!important;
+    &:is(:hover,[aria-pressed=true]) {border-color:var(--yl-gold)!important;color:var(--yl-gold)!important}
+  }
+  :is(.primary,#welcomeStart,#season2Start,.library-action,.favorite-primary,.practice-next,.daily-action,.practice-exit [data-save],
+      #pairCreateRoom,#join,#startPair,#practiceNext,#vocabNext,#nextQuestion,#next,#ronpyoNext,#textReorderNext,#wbNext,
+      #typingSubmit,#wbSubmit,#submitAnswer,#checkFavorite,#nextFavorite,#soloTypingSubmit,#textReorderSubmit,#vocabSubmit,
+      #dailyShowReview,#dailyOverlayHome,#xpCelebrationClose,#wbChoose,#retry,#restart,#showAnswer,#done #back,
+      .wb-finish,form button[type=submit],a[href="./ranking.html"][style]):not(.choice,.mode-choice,.bad,.wrong,.good,.correct,.practice-order-button,.red,.green) {
+    background:var(--yl-action)!important;color:#2e2214!important;border:0!important;border-radius:12px!important;
+    font-family:var(--yl-ui)!important;font-weight:700!important;letter-spacing:.045em!important;text-shadow:none!important;
+    box-shadow:inset 0 1px #fffc,0 3px 0 #ab7d42,0 6px 20px #ecc78f1a!important;
+    &:disabled {opacity:.48!important;box-shadow:none!important}
+    &:enabled:active {box-shadow:inset 0 2px 5px #643e2144!important}
+  }
+  :is(.tabs,.mode-switch,.modes,.all-parts-order) {
+    border:1px solid #bbd6ff30!important;background:#030c1c99!important;border-radius:14px!important;padding:4px!important;
+    & button {border-radius:10px!important;color:#e2ebf6!important;background:transparent!important;box-shadow:none!important;border:0!important}
+  }
+  :is(.tabs,.mode-switch,.modes,.all-parts-order) button:is(.active,[aria-pressed=true]),label.practice-order-button:has(:checked) {
+    background:var(--yl-selected)!important;box-shadow:inset 0 0 0 1px #f3c370ab!important;color:#ffe6af!important
+  }
+  :is(select,textarea,input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=button],[type=submit])):not(:disabled,[readonly],.correct,.incorrect,.wrong,.good,.bad,.input-correct,.input-wrong,.cloze-typed-correct,.cloze-typed-wrong,[aria-invalid=true]) {
+    background:#040e1ed6!important;border:1px solid #bbd6ff55!important;color:var(--yl-ivory)!important;
+    caret-color:var(--yl-gold);border-radius:10px!important;
+    &:focus {border-color:var(--yl-gold)!important;box-shadow:0 0 0 3px #f6d59921!important}
+  }
+  :is(.lesson-followup-order,#ronpyoOrder,#textReorderOrder,.settings,.stat,.step-summary,.daily-rule,.favorite-item) {
+    background:#061427a8!important;border-color:var(--yl-line)!important;box-shadow:none!important;border-radius:16px!important
+  }
+  .practice-order-button,.step-choice:not(.lesson-season-card),.mode-choice,.grade-card,.subject-btn {
+    background:var(--yl-glass)!important;color:var(--yl-ivory)!important;border:1px solid var(--yl-line)!important;
+    box-shadow:inset 0 1px #fff1!important;border-radius:15px!important;
+    &:is(:hover,.active,[aria-pressed=true]) {background:var(--yl-selected)!important;border-color:var(--yl-gold)!important}
+    & :is(.practice-order-icon,.practice-order-arrow,.mode-card-icon) {color:var(--yl-gold)!important;filter:none!important}
+  }
+  /* Keep the existing blue and violet order cues under the glass. */
+  .practice-order-button:not(:hover,:has(:checked)) {
+    background:linear-gradient(145deg,#13243a66,#081323c9),#163b50!important;
+    &[data-order-style=random] {background-color:#352f51!important}
+  }
+  .learning-selection {
+    & .selection-subject-badge {
+      background:transparent!important;box-shadow:none!important;border:0!important;
+      align-items:center!important;text-align:center!important;padding:16px 0!important;
+      &::before,&::after {display:none!important}
+    }
+    & #selectionBadgeTitle {font:600 clamp(26px,4vw,46px)/1.35 var(--yl-jp)!important;text-shadow:0 2px 14px #020713!important}
+    & #selectionBadgeEnglish {font:italic 18px/1.5 var(--yl-serif)!important;color:#ffe1aa!important}
+    & .selection-summary-copy {margin:14px auto!important;text-align:center!important}
+    & .mode-card-name {font-family:var(--yl-ui)!important}
+    & .mode-card-xp {background:#f5ca7314!important;border-radius:11px!important}
+    @media(max-width:600px) {
+      & #modePicker {padding-inline:8px!important}
+      & .mode-grid {gap:8px!important}
+      & .mode-grid .mode-choice {padding-inline:4px!important}
+      & .mode-card-name {font-size:clamp(12px,3.5vw,16px)!important;line-height:1.5!important;letter-spacing:0!important;text-wrap:balance}
+      & .mode-typing-line {font-size:12px!important}
+      & .mode-card-desc {font-size:13px!important}
+      & .mode-card-xp {padding:6px!important;font-size:clamp(10px,3vw,12px)!important}
+    }
+  }
+  .battle {
+    & .battle-head {
+      padding:12px 15px!important;background:linear-gradient(115deg,#071427df,#08152999)!important;
+      border:1px solid var(--yl-line)!important;border-radius:16px!important;
+    }
+    & :is(.arena-card,.arena-player,.card:not(#vocabGame>.card),#ronpyoQuestion) {
+      background:var(--yl-glass)!important;box-shadow:inset 0 1px #fff1,0 15px 45px #0003!important;border-radius:20px!important
+    }
+    & :is(#vocabOptions,#options,#choices,#wbChoices,#reviewChoices:not(:has([data-token])),#pairChoices)>button:enabled:not(.good,.correct,.bad,.wrong) {
+      background:linear-gradient(145deg,#142943ed,#081323e6)!important;border:1px solid #d5e5f345!important;
+      box-shadow:inset 0 1px #fff1!important;border-radius:15px!important;
+      &::before {color:var(--yl-gold)!important;border-color:#f4d49366!important;background:#f5ca7317!important}
+      @media (hover:hover) {&:hover {border-color:var(--yl-gold)!important;background:var(--yl-selected)!important}}
+    }
   }
 }
