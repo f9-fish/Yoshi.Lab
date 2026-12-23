@@ -40,12 +40,22 @@ with sync_playwright() as p:
    page.locator('#dailyHomeSummary').evaluate("el=>el.textContent='ログインで達成状況を表示'")
    assert daily.bounding_box()['height']<=175,(width,daily.bounding_box())
    page.locator('#dailyHomeSummary').evaluate("el=>el.textContent='今週 3 / 7日達成'")
+  if width>800:
+   assert daily.bounding_box()['width'] <= page.locator('body>.wrap').bounding_box()['width']*.34
+   assert daily.bounding_box()['height'] <= 590, (width,daily.bounding_box())
   if width in [390,1280]:daily.screenshot(path=f'/tmp/home-daily-card-{width}.png')
   cards=page.locator('#subjects .subject-grid>.choice');assert cards.count()==5
   assert cards.locator('.growth-subject-name').all_inner_texts()==['英C','論表','一言英会話','英検対策','単語帳練習']
   assert cards.nth(2).get_attribute('href')=='./quick-english.html'
   assert cards.nth(2).locator('small').inner_text()=='QUICK ENGLISH'
-  assert 'conversation.webp' in cards.nth(2).evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
+  artwork=['communication','grammar','conversation','eiken','vocabulary']
+  for i,photo in enumerate(artwork):
+   style=cards.nth(i).evaluate("""el=>{const s=getComputedStyle(el,'::before');return {image:s.backgroundImage,size:s.backgroundSize,width:s.width,height:s.height};}""")
+   assert f'/home-cards/{photo}.webp' in style['image'], (width,style)
+   assert style['size']=='contain', (width,style)
+   assert float(style['width'][:-2])<=cards.nth(i).bounding_box()['width']*.57
+   assert float(style['height'][:-2])<=cards.nth(i).bounding_box()['height']+1
+   assert page.evaluate("""async photo=>{const img=new Image();img.src='./home-cards/'+photo+'.webp';await img.decode();return img.naturalWidth===760&&img.naturalHeight===304;}""",photo)
   badge=cards.locator('.quick-new-badge')
   assert badge.count()==1 and badge.inner_text()=='NEW!' and badge.is_visible()
   assert badge.evaluate("""el=>{
@@ -84,11 +94,9 @@ with sync_playwright() as p:
    values=[row[index] for row in offsets]
    assert max(values)-min(values)<1, (width, offsets)
   assert all(row[2]=='none' for row in offsets), (width, offsets)
-  assert 'home-training-triptych.png' in eiken.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
-  assert eiken.evaluate("el=>getComputedStyle(el,'::before').backgroundPosition").endswith('100% 30%')
   first=cards.first;assert eiken.evaluate('el=>getComputedStyle(el).borderRadius')==first.evaluate('el=>getComputedStyle(el).borderRadius')
   assert abs(eiken.bounding_box()['height']-first.bounding_box()['height'])<2
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   if width in [390,1280]:page.locator('#subjects .subject-grid').screenshot(path=f'/tmp/home-training-cards-{width}.png')
-  ctx.close();print('PASS',width,'Quick English bubbles, badge and single-line title, shared EIKEN card and original artwork',flush=True)
+  ctx.close();print('PASS',width,'Five complete card photos, compact Daily, original layout and NEW badge',flush=True)
  browser.close()
