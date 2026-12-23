@@ -1,7 +1,7 @@
 /* Shared HOME card structure; title sizing is local to the long training labels. */
-body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .writing-home-link,
+body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link,
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-subject-link{container-type:inline-size;}
-body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .writing-home-link .growth-subject-name,
+body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .quick-home-link .growth-subject-name,
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-subject-link .growth-subject-name{font-size:clamp(18px,18cqi,30px)!important;line-height:1.25!important;letter-spacing:.02em!important;white-space:nowrap!important;overflow-wrap:normal;word-break:keep-all;}
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-subject-link{--card-tone:#dfa84e;--tile-wash:#513111;--card-depth:#29190c;--tile-photo:right 30%;background-image:none!important;}
 body.home-dashboard:not(.welcome-active):has(#subjects) #subjects .eiken-subject-link::before{content:''!important;position:absolute;inset:0 -52px;width:auto;height:auto;border-radius:0;z-index:-1;pointer-events:none;background-image:linear-gradient(0deg,#462605b0,#30190908 70%),url('./home-training-triptych.png');background-size:100% 100%,300% auto;background-position:center,right top;background-repeat:no-repeat;transform:skewX(15deg);filter:saturate(.82);}

@@ -17,7 +17,11 @@ with sync_playwright() as p:
  for width in [320,390,700,768,1024,1101,1280,1600]:
   ctx=browser.new_context(viewport={'width':width,'height':950});page=ctx.new_page();page.route('**/*',route);page.goto('https://local.test/index.html?view=subjects');page.evaluate("document.getElementById('welcomeCover')?.remove();document.body.classList.add('home-dashboard');")
   cards=page.locator('#subjects .subject-grid>.choice');assert cards.count()==5
-  title=page.locator('.writing-home-link .growth-subject-name');assert title.inner_text()=='英作文対策'
+  assert cards.locator('.growth-subject-name').all_inner_texts()==['英C','論表','一言英会話','英検対策','単語帳練習']
+  assert cards.nth(2).get_attribute('href')=='./quick-english.html'
+  assert cards.nth(2).locator('small').inner_text()=='QUICK\nENGLISH'
+  assert 'mic.webp' in cards.nth(2).evaluate("el=>getComputedStyle(el,innerWidth<=700?'::before':null).backgroundImage")
+  title=cards.nth(2).locator('.growth-subject-name')
   assert title.evaluate("el=>{const r=document.createRange();r.selectNodeContents(el);return r.getClientRects().length===1;}")
   assert title.evaluate('el=>el.scrollWidth<=el.closest(".choice").clientWidth')
   eiken=page.locator('.eiken-subject-link');assert eiken.get_attribute('href')=='./eiken.html';assert eiken.locator('.growth-subject-name').inner_text()=='英検対策';assert 'XP' not in eiken.inner_text()
@@ -39,5 +43,5 @@ with sync_playwright() as p:
   assert abs(eiken.bounding_box()['height']-first.bounding_box()['height'])<2
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   if width in [390,1280]:page.locator('#subjects .subject-grid').screenshot(path=f'/tmp/home-training-cards-{width}.png')
-  ctx.close();print('PASS',width,'single-line writing title, shared EIKEN card and original artwork',flush=True)
+  ctx.close();print('PASS',width,'single-line Quick English title, shared EIKEN card and original artwork',flush=True)
  browser.close()
