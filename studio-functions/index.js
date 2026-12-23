@@ -13,9 +13,10 @@ const materials=require('./material-lessons.js');
 const originalImport=require('./original-import.cjs');
 const {checkTextbookMasterHeader,readTextbookMaster}=require('./textbook-master.cjs');
 
+const quickEnglish=require('./quick-english-publish.cjs');
 const {execute:republishSheet}=require('./sheet-republish.cjs');
 const {createGenerationQuota}=require('./generation-quota.cjs');
-const {checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions,stageDirectManual,reviewBatch,approveSelected,republishBatch,republishTabs}=require('./question-master.cjs');
+const {readQuickEnglishRows,checkQuestionMaster,saveBatch,searchBatches,sharedDraftsEnabled,updateQuestion,managedPublication,sheetEditing,withdrawal,manualSheetQuestion,inlineManualQuestions,stageDirectManual,reviewBatch,approveSelected,republishBatch,republishTabs}=require('./question-master.cjs');
 
 if(!getApps().length)initializeApp({databaseURL:'https://yoshi-lab-db3eb-default-rtdb.firebaseio.com'});
 const geminiKey=defineSecret('STUDIO_GEMINI_API_KEY');
@@ -562,6 +563,11 @@ exports.studioApi=onRequest({region:'asia-northeast1',secrets:[geminiKey,githubT
     getRuntimeToken:async()=> (await applicationDefault().getAccessToken()).access_token};
    if(manual[1]==='direct-publish'){
     options.editorEmail=user.spreadsheetIdentityEmail;
+    if(req.body.sheetId===quickEnglish.SHEET_ID){
+     return json(res,200,await quickEnglish.publish({
+      readRows:()=>readQuickEnglishRows(req.body,options),gh,quota:()=>enforceQuota(user.uid,'publish'),branch:BRANCH,
+     }));
+    }
     const target=await stageDirectManual(req.body,user.uid,options,async(slot,items)=>{
      const existing=await currentContent();
      const prior=existing.content.find(entry=>normalizedKey(entry)===normalizedKey(slot));
