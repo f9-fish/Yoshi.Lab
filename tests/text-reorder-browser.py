@@ -51,6 +51,18 @@ with sync_playwright() as playwright:
         card.click()
         page.locator('#unitList button').get_by_text('Lesson 8', exact=True).click()
         page.locator('#partList button').get_by_text('Part 2', exact=True).click()
+        expect(page.locator('#practiceSetup')).to_be_visible()
+        expect(page.locator('#textReorderCard')).to_be_hidden()
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        page.locator('#practiceSetupBack').click()
+        expect(page.locator('#parts')).to_be_visible()
+        assert page.evaluate('window.saved.length===0')
+        page.locator('#partList button').get_by_text('Part 2', exact=True).click()
+        page.locator('#practiceSetup [data-cloze-theme-choice="city"]').click()
+        page.locator('#practiceSetup [data-cloze-order="ordered"]').click()
+        page.locator('#practiceSetupStart').click()
+        assert page.locator('#textReorderPractice').get_attribute('data-practice-stage')=='session'
+        assert page.locator('#textReorderPractice').get_attribute('data-practice-theme')=='city'
         expect(page.locator('#textReorderTranslation')).to_have_text(TRANSLATION)
         pool = page.locator('#textReorderPool')
         answer = page.locator('#textReorderAnswer')

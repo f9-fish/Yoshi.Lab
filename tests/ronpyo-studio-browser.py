@@ -57,14 +57,20 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         review.click()
         page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
-        expect(page.locator('#ronpyoOrder')).to_be_visible()
-        order_buttons=page.locator('#ronpyoOrder button').evaluate_all("buttons=>buttons.map(b=>[getComputedStyle(b).background,b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
+        expect(page.locator('#practiceSetup')).to_be_visible()
+        expect(page.locator('#ronpyoOrder')).to_be_hidden()
+        page.locator('#practiceSetup [data-cloze-theme-choice="sunset"]').click()
+        assert page.locator('#ronpyoPractice').get_attribute('data-practice-theme')=='sunset'
+        order_buttons=page.locator('#practiceSetup [data-cloze-order]').evaluate_all("buttons=>buttons.map(b=>[getComputedStyle(b).background,b.getBoundingClientRect().width,b.getBoundingClientRect().height])")
         first, second = order_buttons
-        assert first[0] != second[0] and abs(first[1] - second[1]) < .5 and first[2] == second[2] >= 56
+        assert first[0] != second[0] and abs(first[1] - second[1]) < .5 and first[2] == second[2] >= 44
         expect(page.locator('#ronpyoQuestion')).to_be_hidden()
         assert page.evaluate('window.saved.length===0')
-        page.locator('#ronpyoOrdered').click()
+        page.locator('#practiceSetup [data-cloze-order="ordered"]').click()
+        page.locator('#practiceSetupStart').click()
         expect(page.locator('#parts')).to_be_hidden()
+        assert page.locator('#ronpyoPractice').get_attribute('data-practice-stage')=='session'
+        assert page.locator('#ronpyoPractice').get_attribute('data-practice-theme')=='sunset'
         expect(page.locator('#ronpyoQuestionType')).to_have_text('語形変化')
         expect(page.locator('#ronpyoDirections')).to_contain_text('適切な形')
         short_width=page.get_by_label('空欄 1').bounding_box()['width']
@@ -139,7 +145,8 @@ with sync_playwright() as p:
         expect(page.locator('#ronpyoPractice')).to_be_hidden()
         page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
         page.evaluate('Math.random=()=>0')
-        page.locator('#ronpyoRandom').click()
+        page.locator('#practiceSetup [data-cloze-order="random"]').click()
+        page.locator('#practiceSetupStart').click()
         expect(page.locator('#ronpyoQuestionType')).to_have_text('穴埋め')
         expect(page.locator('#ronpyoProgress')).to_have_text('1 / 5 問')
         print(f'PASS {width} Logic word form, cloze, reorder, partial and full composition',flush=True)
@@ -164,7 +171,8 @@ with sync_playwright() as p:
         if state=='multiple':
             page.locator('#pickTextReview').click()
             page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
-            page.locator('#ronpyoOrdered').click()
+            page.locator('#practiceSetup [data-cloze-order="ordered"]').click()
+            page.locator('#practiceSetupStart').click()
             expect(page.locator('#parts')).to_be_hidden()
             expect(page.locator('#ronpyoProgress')).to_have_text('Part 1 · 1 / 2 問')
             for name in ['First','Second']:
@@ -179,7 +187,8 @@ with sync_playwright() as p:
         elif state=='live':
             page.locator('#pickTextReview').click()
             page.locator('#unitList button').get_by_text('Lesson 17',exact=True).click()
-            page.locator('#ronpyoOrdered').click()
+            page.locator('#practiceSetup [data-cloze-order="ordered"]').click()
+            page.locator('#practiceSetupStart').click()
             expect(page.locator('#ronpyoProgress')).to_have_text('1 / 18 問')
             page.locator('#ronpyoReveal').click()
             page.locator('#ronpyoBack').click()
@@ -188,7 +197,8 @@ with sync_playwright() as p:
         elif state=='alternate':
             page.locator('#pickTextReview').click()
             page.locator('#unitList button').get_by_text('Lesson 99',exact=True).click()
-            page.locator('#ronpyoOrdered').click()
+            page.locator('#practiceSetup [data-cloze-order="ordered"]').click()
+            page.locator('#practiceSetupStart').click()
             expect(page.locator('#ronpyoInput input')).to_have_count(3)
             page.get_by_label('空欄の形式').select_option('1')
             expect(page.locator('#ronpyoInput input')).to_have_count(2)
@@ -205,7 +215,8 @@ with sync_playwright() as p:
             expect(page.locator('#pickVocab')).to_be_enabled()
             page.locator('#pickTextReview').click()
             page.locator('#unitList button').get_by_text('Lesson 12',exact=True).click()
-            page.locator('#ronpyoOrdered').click()
+            page.locator('#practiceSetup [data-cloze-order="ordered"]').click()
+            page.locator('#practiceSetupStart').click()
             expect(page.locator('#ronpyoInput input')).to_have_count(4)
             assert page.locator('#ronpyoPrompt').inner_text().count('（　　　）')==4
             for i,answer in enumerate(['hope','to','study','abroad'],1):
@@ -238,7 +249,8 @@ with sync_playwright() as p:
         page.locator('#subjects [data-subject="論表"]').click()
         page.locator('#pickTextReview').click()
         page.locator('#unitList button').get_by_text('Lesson 8',exact=True).click()
-        page.locator('#ronpyoOrdered').click()
+        page.locator('#practiceSetup [data-cloze-order="ordered"]').click()
+        page.locator('#practiceSetupStart').click()
         deck=sorted(((kind,q) for kind,items in original['questions'].items() for q in items),key=lambda pair:pair[1]['sourceOrder'])
         for index,(kind,q) in enumerate(deck,1):
             assert page.locator('#ronpyoPrompt').text_content()==q['question']

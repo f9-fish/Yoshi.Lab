@@ -2,7 +2,11 @@
  const $=id=>document.getElementById(id),core=YoshiEiken;
  let grade='',pool=[],session=null,index=0,loading=0,saving=false,attached=false;
  const pendingKey=uid=>'yoshiEikenPendingV1:'+uid;
- const show=id=>{for(const name of ['gradeScreen','readyScreen','quizScreen','resultScreen'])$(name).hidden=name!==id;};
+ const show=id=>{
+  for(const name of ['gradeScreen','readyScreen','quizScreen','resultScreen'])$(name).hidden=name!==id;
+  if(id==='quizScreen')window.YoshiPracticeSetup?.begin($('quizScreen'));
+  else if(id!=='readyScreen')window.YoshiPracticeSetup?.clear();
+ };
  const complete=()=>session&&session.answers.length===session.questions.length;
  const active=()=>session&&!session.finished;
  function withTimeout(work,ms){
@@ -40,6 +44,16 @@
   grade=selected;session=null;pool=[];const request=++loading;
   show('readyScreen');$('gradeLabel').textContent=core.grades[grade].label+' · EIKEN TRAINING';
   $('start').disabled=true;$('dataStatus').textContent='公開中の問題を読み込み中…';
+  if(window.YoshiPracticeSetup){
+   window.YoshiPracticeSetup.clear();
+   window.YoshiPracticeSetup.open($('readyScreen'),{
+    eyebrow:'英検対策',title:'EIKEN',accent:'TRAINING',
+    subtitle:core.grades[grade].label+' · 英文空所補充・4択',
+    backLabel:'← 級を選び直す',onBack:()=>$('backGrades').click(),
+    order:false,startElement:$('start'),statusElement:$('dataStatus'),
+    extraElements:[$('reloadData'),document.querySelector('.intro .account')]
+   });
+  }
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{
    const response=await fetch('./'+core.grades[selected].file,{cache:'no-store',signal:controller.signal});

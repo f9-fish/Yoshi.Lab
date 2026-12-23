@@ -1262,7 +1262,8 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <link rel="stylesheet" href="./library.css?v=3">
 <link rel="stylesheet" href="./study-selection.css?v=1">
 <link rel="stylesheet" href="./immersive.css?v=1">
-<link rel="stylesheet" href="./cloze-setup.css?v=1">
+<link rel="stylesheet" href="./cloze-setup.css?v=2">
+<script src="./practice-setup.js?v=1"></script>
 </head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
   <div class="welcome-hero"><a class="welcome-hero-link welcome-hero-link-mypage" href="mypage.html" aria-label="MY PAGE"></a><a class="welcome-hero-link welcome-hero-link-home" href="./" aria-label="HOME"></a><div class="welcome-crown" aria-hidden="true">♕</div><div class="welcome-logo">Yoshi<span>.Lab</span></div><div class="welcome-tagline">YOUR ENGLISH<br>PRACTICE SPACE</div><div class="welcome-motto">LEARN × LEVEL UP</div><div class="welcome-line"></div></div>
   <section aria-label="使い方"><h2 class="welcome-how">🎮 HOW TO USE <span>学び方を選ぼう！</span></h2><div class="welcome-steps">
@@ -1628,7 +1629,10 @@ const newPracticeIdentity=()=>({id:crypto.randomUUID(),uid:window.YoshiAccount?.
 let soloStreak={A:0,B:0},soloNextPending=false,soloBestStreak=0,soloSaved=false;
 function updateSoloStreak(){if($('soloStreakChip'))$('soloStreakChip').textContent='🔥 '+soloStreak[active]+' STREAK'}
 let groups=[], subject='', unit=null, terms=[], deck=[], availableIndices=[],seen=0,last=-1,current=-1,flipped=false,round=0,dir='en',active='A',running=false,paused=false,stats={A:{right:0,total:0},B:{right:0,total:0}},soloHistory=[];
-const show=(id,yes)=>$(id).classList.toggle('hidden',!yes);
+const show=(id,yes)=>{
+ const element=$(id);element.classList.toggle('hidden',!yes);
+ if(!yes&&(id==='ronpyoPractice'||id==='textReorderPractice'))window.YoshiPracticeSetup?.clear(element);
+};
 
 // Keep the existing navigation screens; place pair work below the active choice panel.
 const pairFeature=$('pairFeature');
@@ -2182,26 +2186,34 @@ function finishTextReorder(){
 function openTextReorder(group){
  const questions=group.questions||YoshiTextReorder.questions(group.cards);
  if(!questions.length){chooseLesson(selectedLessonId);return;}
- textReorderSession={...newPracticeIdentity(),subject:'英C',xpMode:'textReorder',lesson:selectedLessonId,
-  part:group.name,questions,answered:0,right:0,streak:0,best:0,started:Date.now()};
- $('textReorderHeading').textContent=lessonLabel(selectedLessonId)+' / '+partLabel(group.name)+'｜本文並べ替え';
+ const lesson=selectedLessonId;
+ textReorderSession=null;
+ $('textReorderHeading').textContent=lessonLabel(lesson)+' / '+partLabel(group.name)+'｜本文並べ替え';
  $('textReorderResult').textContent='';
  $('pageTitle').textContent='本文並べ替え';
  $('pageSub').textContent='単語をタップして英文を作ろう';
- show('textReorderPractice',true);show('textReorderCard',true);
- if(group.name===YoshiPracticeParts.ALL){
-  const session=textReorderSession;textReorderSession=null;
-  show('textReorderCard',false);
-  offerAllPartsOrder('textReorderActionsOrder',true,random=>{
-   session.questions=YoshiPracticeParts.order(questions,random);
-   session.tracker=YoshiPracticeParts.tracker(session.questions.map(q=>q.part),undefined,group.requiredParts);
-   session.started=Date.now();textReorderSession=session;
-   show('textReorderCard',true);showTextReorderQuestion();
-  });
- }else{
+ show('textReorderPractice',true);show('textReorderCard',false);
+ offerAllPartsOrder('textReorderActionsOrder',false);
+ const begin=random=>{
+  if(textReorderSession||$('textReorderPractice').classList.contains('hidden'))return;
+  const ordered=YoshiPracticeParts.order(questions,random);
+  textReorderSession={...newPracticeIdentity(),subject:'英C',xpMode:'textReorder',lesson,
+   part:group.name,questions:ordered,answered:0,right:0,streak:0,best:0,started:Date.now()};
+  if(group.name===YoshiPracticeParts.ALL)textReorderSession.tracker=YoshiPracticeParts.tracker(
+   ordered.map(q=>q.part),undefined,group.requiredParts);
   offerAllPartsOrder('textReorderActionsOrder',false);
-  showTextReorderQuestion();
- }
+  window.YoshiPracticeSetup?.begin($('textReorderPractice'));
+  show('textReorderCard',true);showTextReorderQuestion();
+ };
+ if(window.YoshiPracticeSetup){
+  window.YoshiPracticeSetup.open($('textReorderPractice'),{
+   eyebrow:'本文並べ替え',title:'TEXT',accent:'REORDER',
+   subtitle:'英C / '+lessonLabel(lesson)+' / '+partLabel(group.name)+' · '+questions.length+'問 · 1問5 XP',
+   backLabel:'← Part選択に戻る',onBack:()=>$('textReorderBack').click(),onStart:begin
+  });
+ }else if(group.name===YoshiPracticeParts.ALL){
+  offerAllPartsOrder('textReorderActionsOrder',true,begin);
+ }else begin(false);
  $('textReorderPractice').scrollIntoView({block:'start',behavior:'instant'});
 }
 function showTextReorderQuestion(){
@@ -2320,11 +2332,17 @@ function openLogicLesson(id){
   if(part===YoshiPracticeParts.ALL)logicSession.tracker=YoshiPracticeParts.tracker(logicQueue.map(q=>q.part),
    undefined,parts.flatMap(g=>build(g).map(()=>normalizedPart(g.name))));
   show('ronpyoOrder',false);
+  window.YoshiPracticeSetup?.begin($('ronpyoPractice'));
   $('pageSub').textContent='正解1問につき10 XP';
   showLogicQuestion();
  };
  $('ronpyoOrdered').onclick=()=>startReview(false);
  $('ronpyoRandom').onclick=()=>startReview(true);
+ window.YoshiPracticeSetup?.open($('ronpyoPractice'),{
+  eyebrow:'テキスト問題復習',title:'GRAMMAR',accent:'PRACTICE',
+  subtitle:'論表 / '+lessonLabel(id)+' · '+rows.length+'問 · 1問10 XP',
+  backLabel:'← Lesson選択に戻る',onBack:()=>$('ronpyoBack').click(),onStart:startReview
+ });
  $('ronpyoPractice').scrollIntoView({block:'start',behavior:'instant'});
 }
 function finishLogicSession(){
@@ -2827,7 +2845,7 @@ function awaitSoloExitWrite(work){
  })]).finally(()=>clearTimeout(timer));
 }
 const soloExit=window.YoshiPracticeExit?.register({
- controls:'#goHomeLink,#clozeSetupStart,#start,#vocabStart:not(.green),#ronpyoOrdered,#ronpyoRandom,#reset,#toUnits,#toLessons,#toSubjects,#modeBack,#vocabBack,#textReorderBack,#ronpyoBack,#selectionHome,#selectionSubjectBack,#backToLessons',
+ controls:'#goHomeLink,#clozeSetupStart,#start,#practiceSetupStart,#vocabStart:not(.green),#ronpyoOrdered,#ronpyoRandom,#reset,#toUnits,#toLessons,#toSubjects,#modeBack,#vocabBack,#textReorderBack,#ronpyoBack,#selectionHome,#selectionSubjectBack,#backToLessons',
  snapshot:exitSoloSnapshot,
  save:async({identity,entry,partRecords})=>{
   if(partRecords){await savePartRecords(identity,partRecords);clearExitSolo();return;}
