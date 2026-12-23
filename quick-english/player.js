@@ -67,8 +67,8 @@
   const storageKey = 'yoshi.quick-english.v1';
   let saved;
   try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
-  const settings = {category:'all', count:10, seconds:3, theme:'alpine', shuffle:true, starred:false, sound:true};
-  const choices = {category:Object.keys(categories), count:[10,20,30], seconds:[2,3,5], theme:Object.keys(themes)};
+  const settings = {category:'all', count:10, seconds:10, theme:'alpine', shuffle:true, starred:false, sound:true};
+  const choices = {category:Object.keys(categories), count:[10,20,30], seconds:[5,10,'unlimited'], theme:Object.keys(themes)};
   for (const key of Object.keys(settings)) {
     if ((choices[key] || [true,false]).includes(saved?.settings?.[key])) settings[key] = saved.settings[key];
   }
@@ -143,7 +143,9 @@
     add(el,'span',ja);
   });
   createChoices('count','count',(el,n) => { el.textContent = n + '問'; });
-  for (const id of ['seconds','liveSeconds']) createChoices(id,'seconds',(el,n) => { el.textContent = n + '秒'; });
+  for (const id of ['seconds','liveSeconds']) createChoices(id,'seconds',(el,n) => {
+    el.textContent = n === 'unlimited' ? '無制限' : n + '秒';
+  });
   for (const id of ['themes','liveThemes']) createChoices(id,'theme',(el,t) => {
     if (t === 'random') icon(el,'shuffle');
     else el.dataset.theme = t;
@@ -200,9 +202,14 @@
       }
     }
     const bar = $('timeFill');
+    const manual = prompt && duration === Infinity;
+    $('timer').hidden = manual;
+    $('manualHint').hidden = !manual;
+    $('timedHint').hidden = manual;
     bar.style.transition = 'none';
+    if (!prompt || manual) return;
     bar.style.transform = 'scaleX(' + remaining/duration + ')';
-    if (prompt && !paused) {
+    if (!paused) {
       bar.getBoundingClientRect();
       bar.style.transition = 'transform ' + remaining + 'ms linear';
       bar.style.transform = 'scaleX(0)';

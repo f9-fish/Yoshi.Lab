@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#0a1524">
 <title>一言英会話 | Yoshi.Lab</title>
 <link rel="icon" href="./yoshilab-v39-favicon.png">
-<link rel="stylesheet" href="./quick-english/style.css">
-<script defer src="./quick-english/engine.js"></script>
-<script defer src="./quick-english/player.js"></script>
+<link rel="stylesheet" href="./quick-english/style.css?v=pace-1">
+<script defer src="./quick-english/engine.js?v=pace-1"></script>
+<script defer src="./quick-english/player.js?v=pace-1"></script>
 </head>
 <body data-screen="setup">
 <div id="scenery" data-theme="alpine" aria-hidden="true"></div>
@@ -60,7 +60,11 @@
           <p id="japanese"></p>
         </div>
         <div class="cue">
-          <div id="think"><span>英語で言ってみよう</span><div class="time"><i id="timeFill"></i></div></div>
+          <div id="think">
+            <span id="timedHint">英語で言ってみよう</span>
+            <span id="manualHint" hidden>時間は無制限です。言えたら「答えを見る」を押そう</span>
+            <div id="timer" class="time"><i id="timeFill"></i></div>
+          </div>
           <div id="hint" hidden><p id="note"></p><p id="similar" lang="en"></p></div>
           <div id="waveform" hidden><i data-wave></i></div>
         </div>

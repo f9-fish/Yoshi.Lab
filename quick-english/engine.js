@@ -111,6 +111,8 @@ const QuickEnglish = (() => {
     }
     function schedule() {
       deadline = now() + remaining;
+      // A manual prompt stays open across pause/resume without scheduling a timeout.
+      if (remaining === Infinity) return;
       timer = setTimeout(() => { remaining = 0; advance(); }, remaining);
     }
     function speak() {
@@ -135,7 +137,8 @@ const QuickEnglish = (() => {
       silence();
       phase = name;
       const length = items[index].en.split(/\s+/).length;
-      duration = remaining = name === 'prompt' ? settings.seconds * 1000
+      const wait = settings.seconds === 'unlimited' ? Infinity : settings.seconds * 1000;
+      duration = remaining = name === 'prompt' ? wait
         : name === 'flash' ? Math.max(2100, length * 420) : Math.max(3300, length * 590);
       render(snapshot());
       if (!paused) {

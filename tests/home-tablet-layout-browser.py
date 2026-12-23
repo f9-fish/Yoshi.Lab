@@ -16,7 +16,8 @@ args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
 baseline = {
     file: subprocess.check_output(['git', 'show', f'{args.baseline}:{file}'], cwd=root)
-    for file in ('index.html', 'home-neon.css')
+    for file in ('index.html', 'home-neon.css', 'quick-home.css', 'wordbook-home.css',
+                 'home-card-consistency.css', 'favorites.css')
 }
 
 def route(request, before, static=True):
@@ -45,7 +46,13 @@ measure = """() => {
         viewport: [innerWidth, innerHeight, devicePixelRatio, matchMedia('(pointer:coarse)').matches],
         overflow: document.documentElement.scrollWidth > innerWidth,
         cards: cards.map(card => ({
-            ...measure(card), top: card.getBoundingClientRect().top, artwork: measure(card, '::before').background, title: measure(card.querySelector('.growth-subject-name')),
+            ...measure(card), top: card.getBoundingClientRect().top, left: card.getBoundingClientRect().left,
+            tone: getComputedStyle(card).getPropertyValue('--card-tone').trim(),
+            captionLines: (() => {
+                const r = document.createRange();
+                r.selectNodeContents(card.querySelector('small'));
+                return new Set([...r.getClientRects()].filter(b => b.width > 0).map(b => b.top)).size;
+            })(), artwork: measure(card, '::before').background, title: measure(card.querySelector('.growth-subject-name')),
             fits: [...card.querySelectorAll('.growth-subject-name,small,.growth-subject-cta')].every(text => {
                 const a = text.getBoundingClientRect(), b = card.getBoundingClientRect();
                 return a.width === 0 || (a.left >= b.left - 1 && a.right <= b.right + 1 &&
@@ -65,6 +72,7 @@ cases = [
     ('tablet-600', 600, 960, True),
     ('tablet-768', 768, 1024, True),
     ('tablet-800', 800, 1280, True),
+    ('tablet-900-landscape', 900, 620, True),
     ('tablet-1024-landscape', 1024, 768, True),
     ('tablet-1280-landscape', 1280, 800, True),
     ('windows-800', 800, 1000, False),
@@ -101,13 +109,16 @@ with sync_playwright() as p:
         before, after = snapshots.values()
         assert before['daily'] == after['daily'] and before['ranking'] == after['ranking'], name
         assert before['mountain'] == after['mountain'], name
-        for old, new in zip(before['cards'], after['cards']):
-            assert all(old[key] == new[key] for key in ('background', 'artwork', 'border', 'transform')), name
-        if name.startswith(('phone', 'desktop')):
-            assert before['cards'] == after['cards'], name
-        elif width >= 701:
+        # The new palette and type intentionally change. Keep the image sources and geometry.
+        assert [card['tone'] for card in after['cards']] == [
+            '#80c8cc', '#c09ecf', '#e09b9e', '#e4b568', '#83be9c'], name
+        for old, new in zip(before['cards'], after['cards'], strict=True):
+            assert all(old[key] == new[key] for key in ('width','height','left','top','padding','transform')), name
+            for key in ('background', 'artwork'):
+                assert re.findall(r'url\([^)]+\)', old[key]) == re.findall(r'url\([^)]+\)', new[key]), name
+            assert new['captionLines'] == 2, (name, new)
+        if width >= 701 and name != 'desktop-1366':
             assert all(176 <= float(card['height'][:-2]) <= 252 for card in after['cards']), name
-            assert float(after['cards'][0]['height'][:-2]) < float(before['cards'][0]['height'][:-2])
         if name.endswith('-landscape') or name=='desktop-1366':
             assert len({card['top'] for card in after['cards']})==1, name
         results[name] = snapshots

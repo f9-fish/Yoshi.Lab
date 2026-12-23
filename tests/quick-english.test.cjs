@@ -41,7 +41,7 @@ function setup(t, sound = true) {
   t.mock.timers.enable({apis:['setTimeout','Date'], now:0});
   const calls = [], states = [], results = [];
   const game = session({
-    settings:{seconds:3, sound}, now:() => Date.now(),
+    settings:{seconds:10, sound}, now:() => Date.now(),
     audio:{cancel(){}, play(row,done) { calls.push({row,done}); }},
     render:s => states.push(s), complete:items => results.push(items)
   });
@@ -49,10 +49,10 @@ function setup(t, sound = true) {
   return {game, calls, results, state:() => states.at(-1), tick:ms => t.mock.timers.tick(ms)};
 }
 
-test('Quick English: two readings, prompt delay, 8.4 seconds per short phrase and one completion', t => {
+test('Quick English: two readings, prompt delay, 15.4 seconds per short phrase and one completion', t => {
   const {game, calls, tick, state, results} = setup(t);
   for (let i = 0; i < 2; i++) {
-    tick(2999);
+    tick(9999);
     assert.equal(state().phase, 'prompt');
     assert.equal(calls.length, i*2);
     tick(1);
@@ -73,7 +73,7 @@ test('Quick English: two readings, prompt delay, 8.4 seconds per short phrase an
 
 test('Quick English: slow voice holds both phases and gives time to repeat', t => {
   const {calls, tick, state} = setup(t);
-  tick(3000);
+  tick(10000);
   tick(6000);
   assert.equal(state().phase, 'flash');
   calls[0].done();
@@ -91,9 +91,9 @@ test('Quick English: pause, resume, change wait, early reveal, replay, navigatio
   tick(1000);
   game.pause();
   tick(60000);
-  assert.equal(state().remaining, 2000);
+  assert.equal(state().remaining, 9000);
   game.resume();
-  tick(1999);
+  tick(8999);
   assert.equal(state().phase, 'prompt');
   game.setSeconds(5);
   tick(4999);
@@ -138,4 +138,33 @@ test('Quick English: speech adapter prefers English, cancels superseded audio an
   const silent = speech(null,null,()=>{},()=>{});
   silent.play(rows[2], () => done++);
   assert.equal(done, 2);
+});
+
+test('Quick English: unlimited prompts wait across pause, sound changes and automatic progression', t => {
+  const {game, tick, state, calls} = setup(t);
+  game.setSeconds('unlimited');
+  tick(3600000);
+  game.pause();
+  game.resume();
+  game.setSound(false);
+  game.setSound(true);
+  tick(3600000);
+  assert.equal(state().phase, 'prompt');
+  assert.equal(calls.length, 0);
+  game.reveal();
+  assert.equal(state().phase, 'flash');
+  calls[0].done();
+  tick(2100);
+  assert.equal(state().phase, 'repeat');
+  calls[1].done();
+  tick(3300);
+  tick(3600000);
+  assert.equal(state().index, 1);
+  assert.equal(state().phase, 'prompt');
+  game.setSeconds(5);
+  tick(4999);
+  assert.equal(state().phase, 'prompt');
+  tick(1);
+  assert.equal(state().phase, 'flash');
+  game.stop();
 });
