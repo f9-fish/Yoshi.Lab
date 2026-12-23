@@ -254,3 +254,25 @@
     & button {padding-inline:12px!important;font-size:14px!important}
   }
 }
+@layer summit {
+  /* Keep tiles reachable when the word pool wraps onto several lines. */
+  #textReorderCard.battle {
+    & #textReorderActions {position:static!important;background:none!important;margin:16px auto!important}
+    & #textReorderAnswer button {background:#183f42!important;border-color:#76bdb5!important}
+    & :is(#textReorderFeedback,#textReorderModel):empty {margin:0!important;padding:0!important}
+  }
+  .battle .battle-head {text-shadow:0 1px 4px #030e20,0 1px 10px #020f21}
+  .battle #word.sentence {text-align:left!important;font-size:clamp(19px,2vw,26px)!important}
+  .battle #word.sentence small {font:500 clamp(15px,1.5vw,19px)/1.75 system-ui!important}
+  #xpCelebrationCard:not(:has(#sessionSummary)) #xpCelebrationEarned {border-radius:18px;border-top:1px solid #e2c08657;margin-top:12px}
+  :is(#xpCelebrationCard:not(:has(#sessionSummary)),#dailyResultOverlay .daily-result-card,#done.panel,#resultScreen>.panel,#wbResult>.panel)::before {
+    content:"";display:block;width:82px;height:70px;margin:0 auto 10px;
+    background:url('./summit-laurel.svg') center/contain no-repeat,radial-gradient(circle,#f7cd88 0 6%,transparent 7%);
+  }
+  #dailyResultOverlay .daily-result-card {max-height:calc(100dvh - 36px);overflow:auto}
+  #dailyResultXP,#dailyResultHeading {color:var(--yl-gold)!important;text-shadow:none!important}
+  @media(max-height:600px) {
+    :is(#xpCelebrationCard,#dailyResultOverlay .daily-result-card,#done.panel,#resultScreen>.panel,#wbResult>.panel)::before {display:none!important}
+    .session-medal {width:142px;margin:4px auto}
+  }
+}

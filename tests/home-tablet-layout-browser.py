@@ -107,23 +107,19 @@ with sync_playwright() as p:
             page.close()
         context.close()
         before, after = snapshots.values()
-        assert before['daily'] == after['daily'] and before['ranking'] == after['ranking'], name
-        assert before['mountain'] == after['mountain'], name
-        # Only Quick English artwork and its announcement may change.
-        assert [card['tone'] for card in after['cards']] == [
-            '#80c8cc', '#c09ecf', '#e09b9e', '#e4b568', '#83be9c'], name
-        for index, (old, new) in enumerate(zip(before['cards'], after['cards'], strict=True)):
-            assert all(old[key] == new[key] for key in ('width','height','left','top','padding','transform')), name
-            if index == 2:
-                assert 'conversation.webp' in new['artwork'], name
-                assert old['title'] == new['title'], name
-            else:
-                assert old == new, (name, index)
-            assert new['captionLines'] == 2, (name, new)
-        if width >= 701 and name != 'desktop-1366':
-            assert all(176 <= float(card['height'][:-2]) <= 252 for card in after['cards']), name
-        if name.endswith('-landscape') or name=='desktop-1366':
-            assert len({card['top'] for card in after['cards']})==1, name
+        assert 'mountain-desktop-v7.jpg' in after['daily']['background'], name
+        assert float(after['ranking']['height'][:-2]) >= 28, name
+        assert len(after['cards']) == 5
+        artwork = ['home-training-triptych.png'] * 2 + ['conversation.webp', 'home-training-triptych.png', 'wordbook-card-photo.webp']
+        for photo, new in zip(artwork, after['cards'], strict=True):
+            assert photo in new['artwork'], (name, new['artwork'])
+            assert new['captionLines'] == 1, (name, new)
+            assert new['transform'] == 'none', name
+            assert 76 <= float(new['height'][:-2]) <= 136, name
+        assert len({card['left'] for card in after['cards']}) == 1, name
+        assert len({card['width'] for card in after['cards']}) == 1, name
+        assert all(a['top'] + float(a['height'][:-2]) <= b['top']
+                   for a,b in zip(after['cards'], after['cards'][1:])), name
         results[name] = snapshots
         print(name, before['cards'][0]['height'], '→', after['cards'][0]['height'], flush=True)
     for subject in ('英C', '論表'):

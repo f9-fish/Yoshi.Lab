@@ -57,6 +57,7 @@ with sync_playwright() as p:
   expect(B.locator('#arenaRoleB')).to_have_text('回答者')
   expect(B.locator('#arenaOwnerB')).to_have_text('自分')
   expect(B.locator('#arenaOwnerA')).to_have_text('相手')
+  for page in pages:expect(page.locator('#timer')).to_be_hidden()
   assert B.locator('#arenaProgress').evaluate('el=>[el.value,el.max]')==[1,5]
   assert B.locator('#qaHintRequest').evaluate('el=>el.getBoundingClientRect().bottom<=innerHeight')
   for name,page in [('asker',A),('answerer',B)]:
@@ -97,7 +98,7 @@ with sync_playwright() as p:
    assert page.locator('#back').inner_text()=='Home'
    page.locator('#back').click();page.wait_for_url('**/index.html?view=subjects')
    page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible');assert page.locator('#qaExit').is_hidden()
-  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('オープンクエスチョン',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='10秒' if width==320 else '無制限').click();A.locator('#waiting').wait_for(state='visible')
+  A.locator('#stepChoices button').filter(has_text='英C').click();A.locator('#stepChoices button').get_by_text('オープンクエスチョン',exact=True).click();A.locator('#stepChoices button').filter(has_text='Lesson 7').click();A.locator('#stepChoices button').filter(has_text='Part 1').click();A.locator('#stepChoices button').filter(has_text='部屋を作る').click();A.locator('#waiting').wait_for(state='visible')
   code=A.locator('#roomCode').inner_text();B.locator('#joinCode').fill(code);B.locator('#join').click();A.locator('#rotationSetup').wait_for(state='visible');A.locator('#rotationOptions button').filter(has_text='1問ずつ交代する').click();A.locator('#briefing').wait_for(state='visible');A.locator('#startPair').click()
   for page in pages:
    page.locator('#game').wait_for(state='visible');page.locator('#qaExit').wait_for(state='visible')
@@ -107,14 +108,14 @@ with sync_playwright() as p:
   # A rejected server write must not pretend either device has ended.
   if width==390:
    B.evaluate("()=>{window.originalQACall=window.YoshiPairQA.call;window.YoshiPairQA.call=async()=>{throw Object.assign(Error('PERMISSION_DENIED'),{code:'PERMISSION_DENIED'})};}")
-   B.once('dialog',lambda dialog:dialog.accept());B.locator('#qaExit').click()
+   B.locator('#qaExit').click();B.locator('dialog.practice-exit [data-discard]').click()
    B.wait_for_function("document.getElementById('status').textContent.includes('Rulesの公開')")
    assert A.locator('#game').is_visible() and B.locator('#game').is_visible()
    B.evaluate('()=>{window.YoshiPairQA.call=window.originalQACall;}')
   quitter=A if width==1366 else B
-  quitter.once('dialog',lambda dialog:dialog.dismiss());quitter.locator('#qaExit').click();assert quitter.locator('#game').is_visible()
+  quitter.locator('#qaExit').click();quitter.locator('dialog.practice-exit [data-stay]').click();assert quitter.locator('#game').is_visible()
   A.screenshot(path=f'/tmp/qa-exit-button-{width}.png',full_page=True)
-  quitter.once('dialog',lambda dialog:dialog.accept());quitter.locator('#qaExit').click()
+  quitter.locator('#qaExit').click();quitter.locator('dialog.practice-exit [data-discard]').click()
   for page in pages:
    page.locator('#done').wait_for(state='visible');assert '途中で終了' in page.locator('#detail').inner_text();assert page.locator('#qaExit').is_hidden();assert page.locator('#result').inner_text()==('1 / 1 問正解' if width==390 else '0 / 0 問正解')
   # Reconnection preserves the shared ended result and cannot restart the room.
@@ -134,10 +135,10 @@ with sync_playwright() as p:
   page.route('**/*',stalled);page.goto('https://local.test/pair.html');page.locator('#lobby').wait_for(state='visible',timeout=3000)
   page.locator('#stepChoices button').filter(has_text='英C').click();assert page.locator('#stepChoices button').filter(has_text='オープンクエスチョン').is_disabled();assert page.locator('#qaExit').is_hidden()
   for label in ['本文穴埋め','単語チェック']:
-   page.locator('#stepChoices button').filter(has_text=label).click();page.locator('#stepChoices button').first.click();page.locator('#stepChoices button:enabled').first.click();assert page.locator('#stepTitle').inner_text()=='制限時間を選ぼう'
+   page.locator('#stepChoices button').filter(has_text=label).click();page.locator('#stepChoices button').first.click();page.locator('#stepChoices button:enabled').first.click();expect(page.locator('#pairCreateRoom')).to_be_enabled()
    for _ in range(3):page.locator('#stepBack').click()
   page.locator('#stepBack').click();page.locator('#stepChoices button').filter(has_text='論表').click();assert page.locator('#stepChoices button').filter(has_text='オープンクエスチョン').is_disabled()
-  page.locator('#stepChoices button').filter(has_text='本文穴埋め').click();page.locator('#stepChoices button').first.click();assert page.locator('#stepTitle').inner_text()=='制限時間を選ぼう'
+  page.locator('#stepChoices button').filter(has_text='本文穴埋め').click();page.locator('#stepChoices button').first.click();page.locator('#stepChoices button:enabled').first.click();expect(page.locator('#pairCreateRoom')).to_be_enabled()
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   for request in held:
    try:request.abort()

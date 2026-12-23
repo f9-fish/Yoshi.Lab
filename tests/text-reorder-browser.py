@@ -47,7 +47,7 @@ with sync_playwright() as playwright:
         expect(card).to_be_enabled()
         expect(page.locator('#modePicker .mode-choice:visible')).to_have_count(5)
         expect(card).to_contain_text('+5 XP')
-        assert card.evaluate("el=>getComputedStyle(el).transform.split(',')[2].trim() !== '0'")
+        assert card.evaluate("el=>getComputedStyle(el).transform === 'none' && parseFloat(getComputedStyle(el).borderRadius) >= 12")
         card.click()
         page.locator('#unitList button').get_by_text('Lesson 8', exact=True).click()
         page.locator('#partList button').get_by_text('Part 2', exact=True).click()

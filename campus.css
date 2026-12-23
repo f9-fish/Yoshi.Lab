@@ -40,3 +40,10 @@
   .entry.me,.mebox,.own-standing {background:#293038!important;border:1px solid #eac789!important;box-shadow:inset 3px 0 var(--yl-gold)!important;border-radius:14px!important}
   :is(.winner,.entry,.mebox,.own-standing) .score {color:var(--yl-gold)!important;font-variant-numeric:tabular-nums}
 }
+@layer summit {
+  .subject-btn.active {border-color:var(--yl-gold)!important;box-shadow:inset 0 0 0 2px var(--yl-gold)!important}
+  .daily-action:enabled,#dailyShowReview,#done #back {
+    background:var(--yl-action)!important;color:#261b0f!important;border:1px solid var(--yl-gold)!important;
+    text-shadow:none!important;box-shadow:none!important;border-radius:26px!important
+  }
+}

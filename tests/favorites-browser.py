@@ -138,6 +138,9 @@ with sync_playwright() as playwright:
         library.locator('#nextFavorite').click()
         expect(library.locator('#reviewProgress')).to_have_text('2 / 2問')
         library.locator('#backToFavorites').click()
+        # A partially completed review opens the shared exit dialog.
+        expect(library.locator('dialog.practice-exit [data-save]')).to_be_disabled()
+        library.locator('dialog.practice-exit [data-discard]').click()
 
         library.locator('#favoriteList li').filter(has_text=EIKEN['sentence']).get_by_role('button', name='登録解除').click()
         expect(star).to_have_attribute('aria-pressed', 'false')

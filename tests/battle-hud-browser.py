@@ -88,6 +88,17 @@ def exercise(browser, previous, perfect):
         if i < 3:
             page.locator('#vocabNext').click()
     assert page.evaluate('window.writes') == 0
+    page.set_viewport_size(dict(width=390, height=844))
+    page.evaluate('window.YoshiAccount.syncXP=async()=>({totalXP:12})')
+    page.locator('#vocabNext').click()
+    expect(page.locator('#sessionRate')).to_have_text(str(correct*25))
+    expect(page.locator('#sessionScore')).to_have_text(f'{correct} / 4')
+    expect(page.locator('#sessionCombo')).to_have_text('4' if perfect else '2')
+    # Only the account response determines earned XP, not the estimate above.
+    expect(page.locator('#xpCelebrationEarned')).to_have_text('+12 XP')
+    page.locator('#xpCelebrationClose').click()
+    expect(page.locator('#xpCelebrationOverlay')).to_be_hidden()
+    assert page.evaluate('window.writes') == 1
     assert not errors, errors
     page.close()
     print('PASS', previous+1, '回目', correct, '正解', xp, 'XP予定')
