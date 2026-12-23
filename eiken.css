@@ -12,3 +12,6 @@
 #xpCelebrationEarned{font-size:clamp(42px,11vw,64px);font-weight:950;color:#ffca57;text-shadow:0 0 20px #ffa51e66}
 #xpCelebrationLevel{font-size:24px;font-weight:900;margin:8px}
 #xpCelebrationOverlay button{background:#ffc34e;color:#172039;border:0;border-radius:12px;padding:12px 25px;font-weight:900;margin-top:16px;cursor:pointer}
+
+/* The active quiz already has its own grade, progress and question heading. */
+body.eiken-page:has(#quizScreen:not([hidden])) > .wrap > .intro {display:none!important}

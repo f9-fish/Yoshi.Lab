@@ -17,7 +17,7 @@ args.output.mkdir(parents=True, exist_ok=True)
 baseline = {
     file: subprocess.check_output(['git', 'show', f'{args.baseline}:{file}'], cwd=root)
     for file in ('index.html', 'home-neon.css', 'quick-home.css', 'wordbook-home.css',
-                 'home-card-consistency.css', 'favorites.css')
+                 'home-card-consistency.css', 'favorites.css', 'library.css')
 }
 
 def route(request, before, static=True):
@@ -107,10 +107,10 @@ with sync_playwright() as p:
             page.close()
         context.close()
         before, after = snapshots.values()
-        assert 'mountain-desktop-v7.jpg' in after['daily']['background'], name
+        assert 'alpine.webp' in after['daily']['background'], name
         assert float(after['ranking']['height'][:-2]) >= 28, name
         assert len(after['cards']) == 5
-        artwork = ['home-training-triptych.png'] * 2 + ['conversation.webp', 'home-training-triptych.png', 'wordbook-card-photo.webp']
+        artwork = ['home-cards/'+name+'.webp' for name in ('communication','grammar','conversation','eiken','vocabulary')]
         for photo, new in zip(artwork, after['cards'], strict=True):
             assert photo in new['artwork'], (name, new['artwork'])
             assert new['captionLines'] == 1, (name, new)

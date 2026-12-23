@@ -54,22 +54,25 @@
     & #subjects{grid-column:2/4;min-width:0!important;max-width:none!important;width:100%!important;padding:0!important;margin:0!important}
     & .subject-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important;padding:0!important;margin:0!important}
     & .subject-grid>.choice{
-      --tone:#10343e;--edge:#83cdd3;--photo:var(--yl-trio);--pos:0%;
+      --tone:#10343e;--edge:#83cdd3;--photo:url('./home-cards/communication.webp');
       position:relative!important;isolation:isolate;display:grid!important;grid-template-columns:1fr auto!important;grid-template-rows:1fr 1fr!important;
       align-items:center!important;justify-items:start!important;gap:3px!important;grid-column:auto!important;grid-row:auto!important;
       height:clamp(90px,11.4svh,134px)!important;width:100%!important;min-height:0!important;max-height:none!important;max-width:none!important;
       transform:none!important;border:1px solid color-mix(in srgb,var(--edge) 56%,#101a25)!important;border-radius:16px!important;
       background:var(--tone)!important;box-shadow:none!important;clip-path:none!important;overflow:hidden!important;
       text-align:left!important;margin:0!important;padding:0 4%!important;transition:transform .2s,border-color .2s!important;
-      &:nth-child(2){--tone:#34213d;--edge:#c1a0cf;--pos:50%}
-      &.quick-home-link{--tone:#502437;--edge:#edb2b2;--photo:url('./quick-english/conversation.webp');overflow:visible!important}
+      &[data-subject="論表"]{--tone:#34213d;--edge:#c1a0cf;--photo:url('./home-cards/grammar.webp')}
+      &.quick-home-link{--tone:#502437;--edge:#edb2b2;--photo:url('./home-cards/conversation.webp');overflow:visible!important}
       &.quick-home-link::before,&.quick-home-link::after{border-radius:inherit!important}
-      &.eiken-subject-link{--tone:#513212;--edge:#e4bc78;--pos:100%}
-      &.wordbook-home-link{--tone:#10342d;--edge:#86c6a8;--photo:url('./wordbook-card-photo.webp')}
-      &::before{content:""!important;position:absolute!important;inset:0 0 0 42%!important;width:auto!important;height:auto!important;transform:none!important;z-index:-2!important;
-        background:var(--photo) var(--pos) 30% /300% auto no-repeat!important;mask-image:none!important;mix-blend-mode:normal!important;filter:saturate(.74)!important;opacity:1!important}
-      &.quick-home-link::before{inset:0 9% 0 auto!important;width:min(45%,clamp(139px,21svh,242px))!important;background-size:100% auto!important;background-position:center 27%!important;mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)!important}
-      &.wordbook-home-link::before{background-size:cover!important}
+      &.eiken-subject-link{--tone:#513212;--edge:#e4bc78;--photo:url('./home-cards/eiken.webp')}
+      &.wordbook-home-link{--tone:#10342d;--edge:#86c6a8;--photo:url('./home-cards/vocabulary.webp')}
+      /* Each art file is a 5:2 landscape. Keep the full composition visible instead of zooming a sprite. */
+      &::before{content:""!important;position:absolute!important;inset:50% 7% auto auto!important;
+        width:min(56%,clamp(225px,28.5svh,335px))!important;height:auto!important;aspect-ratio:5/2;
+        transform:translateY(-50%)!important;z-index:-2!important;pointer-events:none!important;
+        background:var(--photo) center /contain no-repeat!important;
+        mask-image:linear-gradient(90deg,transparent,#000 10% 90%,transparent),linear-gradient(180deg,transparent,#000 6% 94%,transparent)!important;
+        mask-composite:intersect;mix-blend-mode:normal!important;filter:saturate(.86)!important;opacity:1!important}
       &::after{content:""!important;inset:0!important;position:absolute!important;z-index:-1!important;background:linear-gradient(90deg,#080e1947,var(--tone) 39%,transparent 80%,#070f19aa)!important;opacity:1!important;mix-blend-mode:normal!important;backdrop-filter:none!important}
       & :is(.growth-subject-name,small,.growth-subject-cta){position:static!important;transform:none!important;margin:0!important;padding:0!important;text-shadow:0 1px 6px #06102280!important;min-height:0!important;height:auto!important;width:auto!important;max-width:100%!important;border:0!important;box-shadow:none!important}
       & .growth-subject-name{grid-area:1/1!important;align-self:end!important;color:var(--yl-ivory)!important;font:600 clamp(21px,2vw,31px)/1.25 var(--yl-jp)!important;letter-spacing:.035em!important}
@@ -108,6 +111,12 @@
       & .quest-progress-copy{flex-basis:135px!important}
       & .pair-start>span{font-size:14px!important}
     }
+    @media(min-width:801px){
+      /* A smaller left feature leaves more room for the five individual-practice cards. */
+      &>.wrap{grid-template-columns:33% 1fr 1fr}
+      & .daily-hero-link{align-self:start!important;min-height:clamp(420px,64svh,575px)!important;padding:clamp(20px,2.6vw,32px)!important}
+      & .library-title{font-size:clamp(39px,4.5vw,65px)!important}
+    }
     @media(max-width:800px){
       &>.wrap{grid-template-columns:repeat(2,minmax(0,1fr));width:min(92%,600px)!important;gap:11px!important}
       & header,& #questProgress,& #subjects,& .daily-hero-link{grid-column:1/-1!important;grid-row:auto!important;margin:0!important}
@@ -138,7 +147,7 @@
       & .subject-grid>.choice .growth-subject-name{font-size:19px!important}
       & .subject-grid>.choice .growth-subject-cta{width:28px!important;height:28px!important}
       & .subject-grid>.choice .quick-new-badge:not([hidden]){inset:-5px 10px auto auto!important;font-size:13px!important;padding:4px 9px!important}
-      & .subject-grid>.quick-home-link::before{width:min(45%,139px)!important}
+      & .subject-grid>.choice::before{width:min(56%,202px)!important}
       & .pair-feature{grid-column:1!important;grid-row:auto!important}
       & #pairFeature{grid-column:2!important}
       & .pair-feature .pair-start{padding:7px!important;gap:5px!important}
