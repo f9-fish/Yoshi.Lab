@@ -276,3 +276,40 @@
     .session-medal {width:142px;margin:4px auto}
   }
 }
+
+@layer summit {
+  /* Text reorder: the battle HUD already describes the current Lesson and Part.
+     Do not hide the result heading, the original back action, or account navigation. */
+  #textReorderPractice:not(.hidden):has(>#textReorderCard.battle:not(.hidden)) {
+    &>#textReorderHeading {display:none!important}
+    &>#textReorderBack {margin:0 0 8px!important}
+    &>#textReorderCard.battle:not(.hidden){
+      display:flex!important;flex-direction:column!important;align-items:stretch!important;
+      justify-content:flex-start!important;gap:10px!important;min-height:0!important;margin:0!important;
+      & .battle-head {padding:6px 0!important;margin:0!important;gap:8px!important}
+      & #textReorderTranslation {margin:0!important;padding:clamp(12px,2vw,24px)!important;line-height:1.5!important}
+      &>.hint {margin:0!important;text-align:center}
+      & :is(#textReorderAnswer,#textReorderPool) {gap:6px!important;margin:0!important}
+      & #textReorderAnswer {padding:8px!important;min-height:60px!important}
+      & #textReorderPool:empty {display:none!important}
+      & .reorder-words button {min-width:44px!important;min-height:44px!important;padding:6px 9px!important}
+      & #textReorderAnswer button:disabled {opacity:1!important;color:#fffaf2!important;cursor:default}
+      & :is(#textReorderFeedback,#textReorderModel):empty {display:none!important}
+      & #textReorderFeedback {margin:0!important;text-align:center;font-size:18px!important}
+      & #textReorderModel:not(:empty) {margin:0!important;padding:11px 13px!important;font-size:clamp(15px,3.8vw,20px)!important;line-height:1.5!important}
+      & #textReorderActions {margin:0!important;padding:0!important;width:100%!important}
+      &:is([data-verdict=correct],[data-verdict=incorrect])>.hint {display:none!important}
+    }
+  }
+  @media(max-width:760px) {
+    #textReorderPractice:not(.hidden):has(>#textReorderCard.battle:not(.hidden)){
+      margin-top:6px!important;
+      &>#textReorderCard.battle:not(.hidden) {
+        gap:8px!important;
+        & #textReorderTranslation {padding:12px 10px!important;font:600 clamp(18px,4.6vw,21px)/1.55 var(--yl-jp)!important}
+        &>.hint {font-size:12px!important;line-height:1.4!important}
+        & .battle-head {gap:6px!important;padding:4px 0!important}
+      }
+    }
+  }
+}

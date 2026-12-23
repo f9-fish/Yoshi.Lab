@@ -1261,7 +1261,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <link rel="stylesheet" href="./summit.css?v=1">
 <link rel="stylesheet" href="./library.css?v=4">
 <link rel="stylesheet" href="./study-selection.css?v=1">
-<link rel="stylesheet" href="./immersive.css?v=1">
+<link rel="stylesheet" href="./immersive.css?v=2">
 <link rel="stylesheet" href="./cloze-setup.css?v=2">
 <script src="./practice-setup.js?v=1"></script>
 </head><body><div id="welcomeCover" aria-label="Yoshi.Lab オープニング"><div class="welcome-inner">
@@ -1351,7 +1351,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
  <div id="textReorderActionsOrder" class="all-parts-order"></div>
  <div class="card" id="textReorderCard">
   <p id="textReorderTranslation" tabindex="-1"></p>
-  <p class="hint">単語を順にタップ。選んだ単語はもう一度タップすると戻せます。</p>
+  <p class="hint">単語を順にタップ。もう一度タップで戻す。</p>
   <div class="reorder-words" id="textReorderAnswer" role="group" aria-label="組み立てた英文" lang="en"></div>
   <div class="reorder-words" id="textReorderPool" role="group" aria-label="単語の候補" lang="en"></div>
   <p id="textReorderFeedback" role="status"></p>
@@ -1440,7 +1440,7 @@ body:has(#subjects:not(.hidden)) #subjects .growth-subject-cta{grid-column:3;gri
 <section class="panel hidden"><details id="editor"><summary>✏️ 先生用：熟語リストを編集する</summary><div><p class="muted">1行に「英語 | 日本語」を入力。タブ区切りもOK。保存した内容はこの端末のブラウザに記憶されます。生徒の端末へ共有する場合は、下の「共有用HTMLを保存」を使ってください。</p><textarea id="terms" spellcheck="false"></textarea><div class="space"></div><div class="controls"><button class="primary" id="save">この端末に保存</button><button id="restore">初期リストに戻す</button><button id="share">共有用HTMLを保存</button></div><p id="editMessage" class="notice"></p></div></details></section></div><div class="footer">Yoshi<span class="brand-accent">.Lab</span></div></div>
 <div id="streakCelebration" class="streak-celebration" hidden aria-live="polite"><div class="streak-celebration-card"><div class="streak-fire" id="streakFire">🔥</div><div class="streak-count"><b id="streakNumber">5</b> <span>STREAK!</span></div><div class="streak-praise" id="streakPraise">AWESOME!</div></div></div>
 <script src="./vocab-choices.js"></script>
-<script src="./studio-practice.js?v=materials"></script><script src="./studio-functions/ronpyo-format.js?v=writing-conditions"></script><script src="./ronpyo-practice.js?v=writing-conditions"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./text-reorder.js"></script><script src="./studio-functions/material-lessons.js"></script><script src="./lesson-seasons.js?v=materials"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=all-parts-255" id="homeAccountModule"></script>
+<script src="./studio-practice.js?v=materials"></script><script src="./studio-functions/ronpyo-format.js?v=writing-conditions"></script><script src="./ronpyo-practice.js?v=writing-conditions"></script><script src="./favorites-core.js"></script><script src="./favorites-ui.js?v=4"></script><script src="./answer-variants.js?v=1"></script><script src="./text-reorder.js?v=2"></script><script src="./studio-functions/material-lessons.js"></script><script src="./lesson-seasons.js?v=materials"></script><script src="./weekly-daily.js?v=1"></script><script type="module" src="./account.js?v=all-parts-255" id="homeAccountModule"></script>
 <script>
 const $=id=>document.getElementById(id);
 let accountAttached=false;
@@ -2219,7 +2219,7 @@ function openTextReorder(group){
 function showTextReorderQuestion(){
  const session=textReorderSession;
  const question=session.questions[session.answered];
- const tiles=YoshiTextReorder.shuffle(question.words);
+ const tiles=YoshiTextReorder.shuffle(question.words,Math.random,question.labels);
  const picked=[];
  let judged=false;
  const pool=$('textReorderPool'),answer=$('textReorderAnswer');
@@ -2272,7 +2272,8 @@ function showTextReorderQuestion(){
  submit.onclick=()=>{
   if(judged||session!==textReorderSession||picked.length!==tiles.length)return;
   judged=true;
-  const correct=YoshiTextReorder.matches(question,picked);
+  const matched=YoshiTextReorder.acceptedAnswer(question,picked);
+  const correct=matched!==null;
   session.tracker?.answer(session.answered,correct);
   session.answered++;
   if(correct){
@@ -2281,8 +2282,13 @@ function showTextReorderQuestion(){
   }else session.streak=0;
   window.YoshiBattle?.judge('textReorderCard',correct,hudXP(session));
   for(const button of buttons)button.disabled=true;
-  $('textReorderFeedback').textContent=correct?'○ 正解！ +5 XP（条件達成時に反映）':'× 不正解';
-  $('textReorderModel').textContent=question.model;
+  if(correct){
+   // A comma can legitimately change position when the accepted word order differs.
+   const acceptedLabels=YoshiTextReorder.labels(matched);
+   [...answer.children].forEach((button,i)=>button.textContent=acceptedLabels[i]);
+  }
+  $('textReorderFeedback').textContent=correct?(matched===question.model?'○ 正解！':'○ 正解！（別解）')+' +5 XP（条件達成時に反映）':'× 不正解';
+  $('textReorderModel').textContent=matched??question.model;
   show('textReorderReset',false);show('textReorderSubmit',false);show('textReorderNext',true);
   nextButton.textContent=session.answered===session.questions.length?'結果を見る →':'次の問題へ →';
   nextButton.focus({preventScroll:true});
