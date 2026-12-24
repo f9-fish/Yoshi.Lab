@@ -418,6 +418,27 @@ class PublicationPreflight(unittest.TestCase):
             with self.assertRaises(p.studio.Stop):
                 p.plan_update(zip_bytes({**before,name:b'drift'}), before, after, release)
 
+    def test_quick_english_sheet_requires_reviewed_runtime_and_preserves_archive(self):
+        p = preflight
+        release = p.QUICK_ENGLISH_SHEET
+        self.assertEqual(release.before, p.WORKSHEET_BOUNDARIES.after)
+        p.verify_staged_main(release.after, release)
+        p.verify_staged_main(release.after, p.WORKSHEET_BOUNDARIES)
+        with self.assertRaises(p.studio.Stop):
+            p.verify_staged_main(release.before, release)
+        files = (*p.question.FILES, *release.common)
+        previous = p.runtime.source_at(release.before, files)
+        reviewed = p.runtime.source_at(release.after, (*files, *release.added))
+        archive = zip_bytes({**previous, 'archive-member': b'preserve'})
+        baseline, changes, planned = p.plan_update(archive, previous, reviewed, release)
+        self.assertEqual(baseline, 'pre-quick-english-sheet')
+        self.assertEqual(set(changes), {'index.js', 'question-master.cjs', 'quick-english-publish.cjs'})
+        self.assertEqual(p.runtime.zip_contents(planned), {**reviewed, 'archive-member': b'preserve'})
+        self.assertEqual(p.plan_update(planned, previous, reviewed, release),
+                         ('quick-english-sheet', [], planned))
+        with self.assertRaises(p.studio.Stop):
+            p.plan_update(zip_bytes({**previous, 'index.js': b'unknown'}), previous, reviewed, release)
+
     def test_worksheet_boundaries_requires_writing_conditions_and_preserves_seasons(self):
         p = preflight
         release = p.WORKSHEET_BOUNDARIES
