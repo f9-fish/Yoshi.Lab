@@ -49,3 +49,63 @@ test('reorder session saves once and awards 5 XP in live, weekly, teacher and se
  const history=functionFromLine('ranking.html','historicalSeasonXP',{recordXP:functionFromLine('ranking.html','recordXP')});
  assert.equal(history(rows,h.api.getSeason()),50);
 });
+
+test('Lesson 8 screenshot: both complete orders are accepted and the comma travels with its tile',()=>{
+ const model='In his high school days, he watched many sci-fi movies.';
+ const alternative='He watched many sci-fi movies in his high school days.';
+ const [q]=reorder.questions([[model,'高校時代に、彼は多くのSF映画を見ました。']]);
+ assert.equal(q.model,model);
+ assert.equal(q.words.length,10);
+ assert.deepEqual(q.labels,['in','his','high','school','days,','he','watched','many','sci-fi','movies']);
+ const tiles=reorder.shuffle(q.words,()=>.9,q.labels);
+ assert.equal(tiles.find(t=>t.word==='days').label,'days,');
+ const pick=text=>text.split(' ').map(word=>tiles.find(tile=>tile.word===word));
+ assert.equal(reorder.acceptedAnswer(q,pick('in his high school days he watched many sci-fi movies')),model);
+ assert.equal(reorder.acceptedAnswer(q,pick('he watched many sci-fi movies in his high school days')),alternative);
+ assert.equal(reorder.labels(alternative).at(-1),'days');
+ for(const wrong of ['he many watched sci-fi movies in his high school days','in high his school days he watched many sci-fi movies','he watched many sci-fi movies his in high school days','he watched many sci-fi movies in his school days']){
+  assert.equal(reorder.matches(q,wrong.split(' ').map(label=>({label}))),false,wrong);
+ }
+});
+
+test('commas are attached to the preceding word, including a number, and never become separate tiles',()=>{
+ const [q]=reorder.questions([['In 1991, about 1,200 people came, and we stayed.','例']]);
+ assert.deepEqual(q.words,['in','1991','about','1,200','people','came','and','we','stayed']);
+ assert.deepEqual(q.labels,['in','1991,','about','1,200','people','came,','and','we','stayed']);
+ assert.deepEqual(reorder.labels('He said "yes", then he left.'),['he','said','yes,','then','he','left']);
+ assert.deepEqual(reorder.labels('There were 1,200, not 200.'),['there','were','1,200,','not','200']);
+ assert.equal(reorder.matches(q,q.labels.map(label=>({label}))),true);
+});
+
+test('reviewed time and modifier movements work, but no arbitrary rotations or synonyms are inferred',()=>{
+ const fixtures=[
+  ['Since childhood, Kazu has been full of curiosity and creativity.','Kazu has been full of curiosity and creativity since childhood.'],
+  ['Kazu Hiro was born in Kyoto in 1969.','In 1969, Kazu Hiro was born in Kyoto.'],
+  ['When you are pursuing your dream, you may lose confidence and want to give up.','You may lose confidence and want to give up when you are pursuing your dream.'],
+  ['In 2012, he moved to the field of modern art.','He moved to the field of modern art in 2012.'],
+ ];
+ for(const [model,alt] of fixtures){
+  const [q]=reorder.questions([[model,'例']]);
+  assert.equal(reorder.acceptedAnswer(q,reorder.labels(alt).map(label=>({label}))),alt);
+ }
+ const [unknown]=reorder.questions([['In her high school days, she watched many sci-fi movies.','例']]);
+ assert.equal(reorder.matches(unknown,reorder.labels('She watched many sci-fi movies in her high school days.').map(label=>({label}))),false);
+ const [registered]=reorder.questions([['In her high school days, she watched many sci-fi movies.\nShe watched many sci-fi movies in her high school days.','例']]);
+ assert.equal(reorder.acceptedAnswer(registered,reorder.labels('She watched many sci-fi movies in her high school days.').map(label=>({label}))),'She watched many sci-fi movies in her high school days.');
+});
+
+test('every reviewed alternative in the English catalog is a complete permutation of the offered words',()=>{
+ const groups=require('../lessons.json').filter(group=>group.subject==='英C');
+ let count=0;
+ for(const group of groups){
+  for(const q of reorder.questions(group.cards)){
+   for(const answer of q.answers){
+    const words=JSON.parse(answer);
+    assert.deepEqual(words.slice().sort(),q.words.slice().sort());
+    assert.equal(reorder.acceptedAnswer(q,words.map(label=>({label}))),q.answerTexts[answer]);
+    if(q.answerTexts[answer]!==q.model)count++;
+   }
+  }
+ }
+ assert.ok(count > 0);
+});
