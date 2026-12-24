@@ -23,7 +23,7 @@ test('HOME uses five unique landscape WebP files, with every composition contain
  assert.match(css,/background:var\(--photo\) center \/contain no-repeat!important/);
  assert.match(css,/aspect-ratio:5\/2/);
  assert.match(css,/@media\(max-width:800px\)\{[\s\S]*?\.subject-grid>\.choice::before\{width:min\(56%,202px\)/);
- assert.match(html,/href="\.\/library\.css\?v=5"/);
+ assert.match(html,/href="\.\/library\.css\?v=6"/);
 });
 
 test('Daily is vertically centered at desktop widths and retains the compact phone layout',()=>{
@@ -57,4 +57,20 @@ test('Eiken quiz uses warm ivory paper and the active scene without replacing co
  assert.match(newStyle,/& \.choice-meaning \{color:#534a3b!important\}/);
  assert.doesNotMatch(newStyle,/(?:^|[;{])\s*(?:padding|margin|(?:min-|max-)?(?:width|height)|font-size|font-family|display:grid|position|grid-template-columns)\s*:/m);
  assert.match(newStyle,/\.favorite-toggle:not\(\[aria-pressed=true\]\)/);
+});
+
+test('English and Logic selection banners share the exact Home palette and full artwork',()=>{
+ const home=read('library.css'),selection=read('study-selection.css'),html=read('index.html');
+ for(const [subject,key] of [['英C','communication'],['論表','grammar']]){
+  assert.ok(home.includes("--yl-"+key+"-photo:url('./home-cards/"+key+".webp')"));
+  const values=['tone','edge','photo'].map(k=>'--'+k+':var(--yl-'+key+'-'+k+')').join(';');
+  assert.ok(home.includes(values),subject+' Home tokens');
+  assert.ok(selection.includes('data-selection-subject="'+subject+'"] {\n      '+values),subject+' banner tokens');
+ }
+ assert.match(selection,/selection-subject-badge::before \{[\s\S]*?inset:50% 5% auto auto!important;[\s\S]*?aspect-ratio:5\/2;[\s\S]*?background:var\(--photo\) center \/contain no-repeat!important/);
+ assert.match(selection,/selection-subject-badge \{[\s\S]*?border:1px solid color-mix\(in srgb,var\(--edge\) 56%,#101a25\)!important;[\s\S]*?background:var\(--tone\)!important/);
+ assert.match(selection,/max-width:640px\) \{[\s\S]*?selection-subject-badge::before \{width:min\(43%,232px\)!important/);
+ assert.doesNotMatch(selection,/home-training-triptych/);
+ assert.match(html,/href="\.\/study-selection\.css\?v=2"/);
+ assert.ok(html.includes("context.dataset.selectionSubject=subject;context.dataset.step=screen;"));
 });
