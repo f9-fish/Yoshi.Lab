@@ -53,12 +53,15 @@ with sync_playwright() as p:
    assert page.locator('.training-breadcrumb').is_visible()
    page.mouse.move(1,1)
    sentence=page.locator('#sentence')
-   for el,tint in [(sentence,'250, 247, 237'),(page.locator('#choices button').first,'250, 246, 237')]:
-    style=el.evaluate("el=>{const s=getComputedStyle(el);return {image:s.backgroundImage,blend:s.backgroundBlendMode,color:s.color}}")
-    assert tint in style['image'] and 'alpine.webp' in style['image'],style
-    assert 'luminosity' in style['blend'] and style['color']=='rgb(35, 50, 55)',style
+   style=sentence.evaluate("el=>{const s=getComputedStyle(el);return {image:s.backgroundImage,blend:s.backgroundBlendMode,color:s.color,weight:s.fontWeight}}")
+   assert '238, 231, 216' in style['image'] and 'alpine.webp' in style['image'],style
+   assert 'luminosity' in style['blend'] and style['color']=='rgb(38, 50, 56)' and style['weight']=='600',style
+   for option in page.locator('#choices button').all():
+    style=option.evaluate("el=>{const s=getComputedStyle(el),letter=getComputedStyle(el,'::before');return {image:s.backgroundImage,bg:s.backgroundColor,color:s.color,weight:s.fontWeight,letter:letter.color}}")
+    assert '45, 59, 62' in style['image'] and 'url(' not in style['image'],style
+    assert style['bg']=='rgb(38, 55, 59)' and style['color']=='rgb(234, 231, 221)' and style['weight']=='500' and style['letter']=='rgb(225, 201, 157)',style
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-   if width in (390,1366):page.screenshot(path=f'/tmp/eiken-paper-{grade}-{width}.png',full_page=True)
+   if width in (390,1366):page.screenshot(path=f'/tmp/eiken-contrast-{grade}-{width}.png',full_page=True)
    for i in range(10):
     q=by_sentence[sentence.inner_text()]
     correct=page.locator('#choices button').nth(q['answer']-1)
@@ -66,7 +69,7 @@ with sync_playwright() as p:
     assert correct.evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(18, 61, 56')
     assert page.locator('#judgment').inner_text()=='✓ 正解！'
     neutral=page.locator('#choices button:not(.correct,.wrong,.good,.bad) .choice-meaning')
-    if neutral.count():assert neutral.first.evaluate("el=>getComputedStyle(el).color")=='rgb(83, 74, 59)'
+    if neutral.count():assert neutral.first.evaluate("el=>getComputedStyle(el).color")=='rgb(199, 200, 190)'
     page.locator('#next').click()
    page.wait_for_function("document.getElementById('resultXP').textContent==='獲得 +70 XP'")
    assert page.locator('.intro').is_visible()
@@ -81,7 +84,7 @@ with sync_playwright() as p:
    page.locator(f'[data-grade="{grade}"]').click();page.wait_for_function('!document.getElementById("start").disabled')
    page.locator('#practiceSetup [data-cloze-theme-choice="sunset"]').click();page.locator('#start').click()
    assert 'sunset.webp' in page.locator('#sentence').evaluate("el=>getComputedStyle(el).backgroundImage")
-   assert 'sunset.webp' in page.locator('#choices button').first.evaluate("el=>getComputedStyle(el).backgroundImage")
+   assert 'url(' not in page.locator('#choices button').first.evaluate("el=>getComputedStyle(el).backgroundImage")
    q=by_sentence[page.locator('#sentence').inner_text()];wrong=page.locator('#choices button').nth(q['answer']%4);wrong.click()
    assert wrong.evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(73, 35, 52')
    assert page.locator('#choices button.correct').evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(18, 61, 56')
