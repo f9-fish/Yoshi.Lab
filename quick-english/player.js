@@ -180,10 +180,12 @@
     $('track').style.setProperty('--progress', (index+1)/batch.length*100 + '%');
     $('phase').textContent = paused ? 'PAUSED' : { prompt:'SPEAK', flash:'LISTEN', repeat:'REPEAT' }[phase];
     $('think').hidden = !prompt;
-    $('waveform').hidden = phase !== 'flash';
-    $('hint').hidden = phase !== 'repeat';
-    $('note').textContent = phase === 'repeat' ? row.note : '';
-    $('similar').textContent = phase === 'repeat' && row.similar ? '＝ ' + row.similar : '';
+    // Reveal the learning notes with the first answer, not after the first reading.
+    // Keep them visible in repeat without hiding or reanimating them.
+    $('waveform').hidden = prompt;
+    $('hint').hidden = prompt;
+    $('note').textContent = prompt ? '' : row.note;
+    $('similar').textContent = !prompt && row.similar ? '＝ ' + row.similar : '';
     $('reveal').style.visibility = prompt ? 'visible' : 'hidden';
     $('previous').disabled = index === 0;
     $('replay').disabled = prompt || !voice.available;
