@@ -23,12 +23,12 @@ test('HOME uses five unique landscape WebP files, with every composition contain
  assert.match(css,/background:var\(--photo\) center \/contain no-repeat!important/);
  assert.match(css,/aspect-ratio:5\/2/);
  assert.match(css,/@media\(max-width:800px\)\{[\s\S]*?\.subject-grid>\.choice::before\{width:min\(56%,202px\)/);
- assert.match(html,/href="\.\/library\.css\?v=4"/);
+ assert.match(html,/href="\.\/library\.css\?v=5"/);
 });
 
-test('Daily gets smaller only at desktop widths and retains the compact phone layout',()=>{
+test('Daily is vertically centered at desktop widths and retains the compact phone layout',()=>{
  const css=read('library.css'),html=read('index.html');
- assert.match(css,/@media\(min-width:801px\)\{[\s\S]*?grid-template-columns:33% 1fr 1fr[\s\S]*?min-height:clamp\(420px,64svh,575px\)/);
+ assert.match(css,/@media\(min-width:801px\)\{[\s\S]*?grid-template-columns:33% 1fr 1fr[\s\S]*?align-self:center!important;min-height:clamp\(420px,64svh,575px\)/);
  assert.match(css,/@media\(max-width:800px\)\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
  assert.match(html,/class="daily-hero-link[^"]*"[^>]*href="\.\/daily\.html"|href="\.\/daily\.html"[^>]*class="daily-hero-link/);
  assert.ok(html.includes('id="dailyHomeSummary"'));

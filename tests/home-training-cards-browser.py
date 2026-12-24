@@ -14,7 +14,7 @@ def route(r):
  r.fulfill(body=body,content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
- for width in [320,390,700,768,1024,1101,1280,1600]:
+ for width in [320,390,700,768,800,801,1024,1101,1280,1366,1600]:
   ctx=browser.new_context(viewport={'width':width,'height':950});page=ctx.new_page();page.route('**/*',route);page.goto('https://local.test/index.html?view=subjects');page.evaluate("document.getElementById('welcomeCover')?.remove();document.body.classList.add('home-dashboard');")
   # Use deterministic progress so all seven marks and the limit remain visible in the compact card.
   page.evaluate("""() => {
@@ -30,6 +30,7 @@ with sync_playwright() as p:
    assert daily.locator(selector).is_visible(),(width,selector)
   if width<=800:
    assert daily.bounding_box()['height']<=175,(width,daily.bounding_box())
+   assert daily.bounding_box()['y']+daily.bounding_box()['height'] <= page.locator('#questProgress').bounding_box()['y']+1, width
    assert daily.evaluate("""el=>{
     const box=el.getBoundingClientRect();
     const parts=[...el.querySelectorAll('.daily-hero-title,.daily-hero-detail,.library-action,.daily-home-summary,.daily-home-day')].map(node=>node.getBoundingClientRect());
@@ -43,6 +44,11 @@ with sync_playwright() as p:
   if width>800:
    assert daily.bounding_box()['width'] <= page.locator('body>.wrap').bounding_box()['width']*.34
    assert daily.bounding_box()['height'] <= 590, (width,daily.bounding_box())
+   # The left card spans the right-hand heading, five cards, and bottom actions.
+   card=daily.bounding_box()
+   top=page.locator('#questProgress').bounding_box()['y']
+   bottom=max((box['y']+box['height']) for box in (page.locator('#favoritesFeature').bounding_box(),page.locator('#pairFeature').bounding_box()))
+   assert abs((card['y']+card['height']/2)-(top+bottom)/2)<=2, (width,card,top,bottom)
   if width in [390,1280]:daily.screenshot(path=f'/tmp/home-daily-card-{width}.png')
   cards=page.locator('#subjects .subject-grid>.choice');assert cards.count()==5
   assert cards.locator('.growth-subject-name').all_inner_texts()==['英C','論表','一言英会話','英検対策','単語帳練習']
