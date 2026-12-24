@@ -23,7 +23,7 @@ test('HOME uses five unique landscape WebP files, with every composition contain
  assert.match(css,/background:var\(--photo\) center \/contain no-repeat!important/);
  assert.match(css,/aspect-ratio:5\/2/);
  assert.match(css,/@media\(max-width:800px\)\{[\s\S]*?\.subject-grid>\.choice::before\{width:min\(56%,202px\)/);
- assert.match(html,/href="\.\/library\.css\?v=6"/);
+ assert.match(html,/href="\.\/library\.css\?v=7"/);
 });
 
 test('Daily is vertically centered at desktop widths and retains the compact phone layout',()=>{
@@ -75,4 +75,23 @@ test('English and Logic selection banners share the exact Home palette and full 
  assert.doesNotMatch(selection,/home-training-triptych/);
  assert.match(html,/href="\.\/study-selection\.css\?v=2"/);
  assert.ok(html.includes("context.dataset.selectionSubject=subject;context.dataset.step=screen;"));
+});
+
+test('Home card artwork fades into its own sampled tone and titles form a centered pair',()=>{
+ const css=read('library.css');
+ const home=css.slice(css.indexOf('& .subject-grid>.choice{'),css.indexOf('& #loadStatus:not(:empty)'));
+ for(const [name,tone] of [['communication','#081e25'],['grammar','#2b1922']]){
+  assert.ok(css.includes('--yl-'+name+'-tone:'+tone+';'),name);
+ }
+ for(const [name,tone] of [['conversation','#421c24'],['eiken','#593c29'],['vocabulary','#13251c']]){
+  assert.ok(home.includes('--tone:'+tone+';'),name);
+  assert.ok(home.includes("url('./home-cards/"+name+".webp')"),name);
+ }
+ assert.match(home,/mask-image:linear-gradient\(90deg,transparent 0%,#0003 10%,#000a 22%,#000 34% 79%,#0008 91%,transparent 100%\),linear-gradient\(180deg,transparent,#000 12% 88%,transparent\)/);
+ assert.match(home,/mask-composite:intersect/);
+ assert.doesNotMatch(home,/var\(--tone\) 39%/);
+ assert.match(home,/grid-template-rows:auto auto!important;\s*align-content:center!important/);
+ assert.match(home,/\.growth-subject-name\{[^}]+var\(--yl-jp\)!important;letter-spacing:\.055em!important;white-space:nowrap!important/);
+ assert.match(home,/& small\{[^}]+var\(--yl-serif\)!important;letter-spacing:\.12em!important;white-space:nowrap!important/);
+ assert.match(css,/\.subject-grid>\.choice small\{font-size:10px!important;letter-spacing:\.075em!important\}/);
 });

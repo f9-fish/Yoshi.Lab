@@ -2,9 +2,9 @@
 .library-action,.library-title,.library-label{display:none}
 @layer summit {
   body:is(.home-dashboard,.learning-selection):not(.welcome-active){
-    /* Subject artwork and jewel tones are shared by Home and the selection banners. */
-    --yl-communication-tone:#10343e;--yl-communication-edge:#83cdd3;--yl-communication-photo:url('./home-cards/communication.webp');
-    --yl-grammar-tone:#34213d;--yl-grammar-edge:#c1a0cf;--yl-grammar-photo:url('./home-cards/grammar.webp');
+    /* Match each subject tone to the left-edge backdrop of its landscape artwork. Shared with selection banners. */
+    --yl-communication-tone:#081e25;--yl-communication-edge:#83cdd3;--yl-communication-photo:url('./home-cards/communication.webp');
+    --yl-grammar-tone:#2b1922;--yl-grammar-edge:#c1a0cf;--yl-grammar-photo:url('./home-cards/grammar.webp');
     & .home-tagline, & header .sub{display:none!important}
     & .wrap>header{width:100%!important;min-height:76px!important;margin:0!important;padding:8px 0!important;gap:15px!important;border-bottom:1px solid var(--yl-line)!important}
     & .brand{display:flex!important;align-items:center!important;color:var(--yl-ivory)!important;font:600 29px/1 var(--yl-serif)!important;letter-spacing:-.045em!important}
@@ -58,28 +58,29 @@
     & .subject-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important;padding:0!important;margin:0!important}
     & .subject-grid>.choice{
       --tone:var(--yl-communication-tone);--edge:var(--yl-communication-edge);--photo:var(--yl-communication-photo);
-      position:relative!important;isolation:isolate;display:grid!important;grid-template-columns:1fr auto!important;grid-template-rows:1fr 1fr!important;
-      align-items:center!important;justify-items:start!important;gap:3px!important;grid-column:auto!important;grid-row:auto!important;
+      position:relative!important;isolation:isolate;display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;
+      align-content:center!important;align-items:center!important;justify-items:start!important;gap:5px 12px!important;grid-column:auto!important;grid-row:auto!important;
       height:clamp(90px,11.4svh,134px)!important;width:100%!important;min-height:0!important;max-height:none!important;max-width:none!important;
       transform:none!important;border:1px solid color-mix(in srgb,var(--edge) 56%,#101a25)!important;border-radius:16px!important;
       background:var(--tone)!important;box-shadow:none!important;clip-path:none!important;overflow:hidden!important;
       text-align:left!important;margin:0!important;padding:0 4%!important;transition:transform .2s,border-color .2s!important;
       &[data-subject="論表"]{--tone:var(--yl-grammar-tone);--edge:var(--yl-grammar-edge);--photo:var(--yl-grammar-photo)}
-      &.quick-home-link{--tone:#502437;--edge:#edb2b2;--photo:url('./home-cards/conversation.webp');overflow:visible!important}
+      &.quick-home-link{--tone:#421c24;--edge:#edb2b2;--photo:url('./home-cards/conversation.webp');overflow:visible!important}
       &.quick-home-link::before,&.quick-home-link::after{border-radius:inherit!important}
-      &.eiken-subject-link{--tone:#513212;--edge:#e4bc78;--photo:url('./home-cards/eiken.webp')}
-      &.wordbook-home-link{--tone:#10342d;--edge:#86c6a8;--photo:url('./home-cards/vocabulary.webp')}
+      &.eiken-subject-link{--tone:#593c29;--edge:#e4bc78;--photo:url('./home-cards/eiken.webp')}
+      &.wordbook-home-link{--tone:#13251c;--edge:#86c6a8;--photo:url('./home-cards/vocabulary.webp')}
       /* Each art file is a 5:2 landscape. Keep the full composition visible instead of zooming a sprite. */
       &::before{content:""!important;position:absolute!important;inset:50% 7% auto auto!important;
         width:min(56%,clamp(225px,28.5svh,335px))!important;height:auto!important;aspect-ratio:5/2;
         transform:translateY(-50%)!important;z-index:-2!important;pointer-events:none!important;
         background:var(--photo) center /contain no-repeat!important;
-        mask-image:linear-gradient(90deg,transparent,#000 10% 90%,transparent),linear-gradient(180deg,transparent,#000 6% 94%,transparent)!important;
-        mask-composite:intersect;mix-blend-mode:normal!important;filter:saturate(.86)!important;opacity:1!important}
-      &::after{content:""!important;inset:0!important;position:absolute!important;z-index:-1!important;background:linear-gradient(90deg,#080e1947,var(--tone) 39%,transparent 80%,#070f19aa)!important;opacity:1!important;mix-blend-mode:normal!important;backdrop-filter:none!important}
+        /* Fade all four edges into the sampled background, especially the long left transition. */
+        mask-image:linear-gradient(90deg,transparent 0%,#0003 10%,#000a 22%,#000 34% 79%,#0008 91%,transparent 100%),linear-gradient(180deg,transparent,#000 12% 88%,transparent)!important;
+        mask-composite:intersect;mix-blend-mode:normal!important;filter:none!important;opacity:1!important}
+      &::after{content:""!important;inset:0!important;position:absolute!important;z-index:-1!important;background:linear-gradient(105deg,#ffffff08 0%,transparent 52% 78%,#050b124d 100%)!important;opacity:1!important;mix-blend-mode:normal!important;backdrop-filter:none!important}
       & :is(.growth-subject-name,small,.growth-subject-cta){position:static!important;transform:none!important;margin:0!important;padding:0!important;text-shadow:0 1px 6px #06102280!important;min-height:0!important;height:auto!important;width:auto!important;max-width:100%!important;border:0!important;box-shadow:none!important}
-      & .growth-subject-name{grid-area:1/1!important;align-self:end!important;color:var(--yl-ivory)!important;font:600 clamp(21px,2vw,31px)/1.25 var(--yl-jp)!important;letter-spacing:.035em!important}
-      & small{grid-area:2/1!important;align-self:start!important;display:block!important;color:var(--edge)!important;font:650 10px/1.6 system-ui!important;letter-spacing:.14em!important}
+      & .growth-subject-name{grid-area:1/1!important;align-self:end!important;color:var(--yl-ivory)!important;font:600 clamp(22px,2.15vw,31px)/1.18 var(--yl-jp)!important;letter-spacing:.055em!important;white-space:nowrap!important}
+      & small{grid-area:2/1!important;align-self:start!important;display:block!important;color:var(--edge)!important;font:500 clamp(10px,.95vw,12px)/1.4 var(--yl-serif)!important;letter-spacing:.12em!important;white-space:nowrap!important}
       & small br,& small:before,& .wordbook-card-icon{display:none!important}
       & .growth-subject-cta{grid-area:1/2/3!important;border:1px solid #fff6!important;background:#07162180!important;border-radius:50%!important;display:grid!important;place-items:center!important;width:34px!important;height:34px!important;font-size:0!important}
       & .growth-subject-cta:after{content:'→';font:20px/1 system-ui}
@@ -146,8 +147,8 @@
       & .quest-progress-copy{flex:1!important}
       & .subject-grid{gap:9px!important}
       & .subject-grid>.choice{height:81px!important;border-radius:12px!important}
-      & .subject-grid>.choice small{font-size:9px!important;letter-spacing:.09em!important}
-      & .subject-grid>.choice .growth-subject-name{font-size:19px!important}
+      & .subject-grid>.choice small{font-size:10px!important;letter-spacing:.075em!important}
+      & .subject-grid>.choice .growth-subject-name{font-size:20px!important}
       & .subject-grid>.choice .growth-subject-cta{width:28px!important;height:28px!important}
       & .subject-grid>.choice .quick-new-badge:not([hidden]){inset:-5px 10px auto auto!important;font-size:13px!important;padding:4px 9px!important}
       & .subject-grid>.choice::before{width:min(56%,202px)!important}
