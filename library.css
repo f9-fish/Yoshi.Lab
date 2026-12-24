@@ -112,9 +112,9 @@
       & .pair-start>span{font-size:14px!important}
     }
     @media(min-width:801px){
-      /* A smaller left feature leaves more room for the five individual-practice cards. */
+      /* Center the smaller Daily feature across the full height of the practice menu. */
       &>.wrap{grid-template-columns:33% 1fr 1fr}
-      & .daily-hero-link{align-self:start!important;min-height:clamp(420px,64svh,575px)!important;padding:clamp(20px,2.6vw,32px)!important}
+      & .daily-hero-link{align-self:center!important;min-height:clamp(420px,64svh,575px)!important;padding:clamp(20px,2.6vw,32px)!important}
       & .library-title{font-size:clamp(39px,4.5vw,65px)!important}
     }
     @media(max-width:800px){
