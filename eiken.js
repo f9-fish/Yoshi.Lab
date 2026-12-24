@@ -1,9 +1,11 @@
 (()=>{
  const $=id=>document.getElementById(id),core=YoshiEiken;
  let grade='',pool=[],session=null,index=0,loading=0,saving=false,attached=false;
+ const gradeButtons=[...document.querySelectorAll('[data-grade]')];
  const pendingKey=uid=>'yoshiEikenPendingV1:'+uid;
  const show=id=>{
-  for(const name of ['gradeScreen','readyScreen','quizScreen','resultScreen'])$(name).hidden=name!==id;
+  for(const name of ['readyScreen','quizScreen','resultScreen'])$(name).hidden=name!==id;
+  if(id!=='readyScreen')loading++;
   if(id==='quizScreen')window.YoshiPracticeSetup?.begin($('quizScreen'));
   else if(id!=='readyScreen')window.YoshiPracticeSetup?.clear();
  };
@@ -39,21 +41,33 @@
  function attach(){if(attached||!window.YoshiAccount)return;attached=true;window.YoshiAccount.subscribe(authUI);}
  document.addEventListener('yoshi-auth-ready',attach);attach();authUI();
  $('login').onclick=async()=>{try{await window.YoshiAccount.login();}catch(e){$('authStatus').textContent='ログインできません：'+e.message;}};
- async function chooseGrade(selected){
-  if(!core.grades[selected])return;
-  grade=selected;session=null;pool=[];const request=++loading;
-  show('readyScreen');$('gradeLabel').textContent=core.grades[grade].label+' · EIKEN TRAINING';
-  $('start').disabled=true;$('dataStatus').textContent='公開中の問題を読み込み中…';
+ function markGrade(){
+  for(const button of gradeButtons)button.setAttribute('aria-pressed',String(button.dataset.grade===grade));
+ }
+ function openReady(selected=''){
+  // A single setup screen from HOME, and when returning from a session.
+  loading++;session=null;grade='';pool=[];
+  show('readyScreen');markGrade();
+  $('start').disabled=true;$('reloadData').disabled=true;
+  $('dataStatus').textContent='最大10問をランダム出題。正解1問につき7 XP。';
   if(window.YoshiPracticeSetup){
-   window.YoshiPracticeSetup.clear();
    window.YoshiPracticeSetup.open($('readyScreen'),{
     eyebrow:'英検対策',title:'EIKEN',accent:'TRAINING',
-    subtitle:core.grades[grade].label+' · 英文空所補充・4択',
-    backLabel:'← 級を選び直す',onBack:()=>$('backGrades').click(),
-    order:false,startElement:$('start'),statusElement:$('dataStatus'),
-    extraElements:[$('reloadData'),document.querySelector('.intro .account')]
+    subtitle:'英文空所補充・4択',
+    backLabel:'← HOMEに戻る',onBack:()=>window.location.assign('./index.html?view=subjects'),
+    order:false,startElement:$('start'),statusElement:$('eikenGradeSettings'),
+    extraElements:[$('reloadData'),$('restorePending'),document.querySelector('.intro .account')]
    });
   }
+  authUI();
+  if(selected)return chooseGrade(selected);
+ }
+ async function chooseGrade(selected){
+  if(!core.grades[selected]||$('readyScreen').hidden)return;
+  // Do not rebuild the setup or lose the selected theme when switching grades.
+  grade=selected;pool=[];const request=++loading;markGrade();
+  $('start').disabled=true;$('reloadData').disabled=false;
+  $('dataStatus').textContent='公開中の問題を読み込み中…';
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
   try{
    const response=await fetch('./'+core.grades[selected].file,{cache:'no-store',signal:controller.signal});
@@ -68,9 +82,8 @@
   }catch(e){if(request===loading)$('dataStatus').textContent='読み込みに失敗しました。再読み込みをお試しください。'+(e.name==='AbortError'?'（タイムアウト）':e.message);}
   finally{clearTimeout(timer);}
  }
- document.querySelectorAll('[data-grade]').forEach(button=>button.onclick=()=>chooseGrade(button.dataset.grade));
+ gradeButtons.forEach(button=>button.onclick=()=>chooseGrade(button.dataset.grade));
  $('reloadData').onclick=()=>chooseGrade(grade);
- $('backGrades').onclick=()=>{loading++;show('gradeScreen');authUI();};
  $('start').onclick=()=>{
   if(!pool.length||$('start').disabled)return;
   session={id:crypto.randomUUID(),xpPolicyV3:true,grade,questions:core.pick(pool),answers:[],uid:window.YoshiAccount?.user?.uid||null,startedAt:Date.now(),saved:false};
@@ -122,7 +135,7 @@
   keepPending();renderResult();if(autoSave)void save();
  }
  $('quit').dataset.exitResult='';
- $('quit').onclick=()=>{session=null;show('gradeScreen');authUI();};
+ $('quit').onclick=()=>openReady();
  window.YoshiPracticeExit?.register({
   controls:'#quit,#again,#resultGrades',preserveAfterSave:true,
   snapshot:()=>{
@@ -219,7 +232,8 @@
   if(session?.uid&&!session.saved&&!confirm('保存を確認できていません。今回の結果を残したまま次へ進みますか？'))return;
   session=null;action();authUI();
  }
- $('again').onclick=()=>leaveResult(()=>void chooseGrade(grade));
- $('resultGrades').onclick=()=>leaveResult(()=>show('gradeScreen'));
+ $('again').onclick=()=>leaveResult(()=>void openReady(grade));
+ $('resultGrades').onclick=()=>leaveResult(()=>openReady());
+ openReady();
 
 })();
