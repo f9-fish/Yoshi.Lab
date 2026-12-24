@@ -38,7 +38,7 @@ test('Daily is vertically centered at desktop widths and retains the compact pho
 test('Eiken only hides its introduction while the quiz is visible',()=>{
  const css=read('eiken.css'),html=read('eiken.html');
  assert.match(css,/body\.eiken-page:has\(#quizScreen:not\(\[hidden\]\)\) > \.wrap > \.intro \{display:none!important\}/);
- assert.match(html,/href="\.\/eiken\.css\?v=quiz-paper-2"/);
+ assert.match(html,/href="\.\/eiken\.css\?v=quiz-bronze-1"/);
  assert.match(html,/class="intro"/);
  assert.match(html,/id="quizScreen"[^>]*hidden/);
  assert.match(html,/id="authStatus"/);
@@ -46,16 +46,17 @@ test('Eiken only hides its introduction while the quiz is visible',()=>{
  assert.match(html,/id="resultScreen"/);
 });
 
-test('Eiken quiz distinguishes muted ivory questions from charcoal-green choices without replacing verdict styles',()=>{
+test('Eiken quiz distinguishes muted ivory questions from smoky bronze choices without replacing verdict styles',()=>{
  const css=read('eiken.css');
  const newStyle=css.slice(css.indexOf('/* Muted ivory question'));
  assert.match(newStyle,/body\.eiken-page:has\(#quizScreen:not\(\[hidden\]\)\) > \.wrap > \.training-tagline \{display:none!important\}/);
  assert.match(newStyle,/body\.eiken-page #quizScreen\.battle:not\(\[hidden\]\)\s*\{\s*& \.battle-mode \{display:none!important\}/);
  assert.match(newStyle,/& #sentence \{[\s\S]*?background:linear-gradient\(180deg,#eee7d8 0%,#e9e2d4 52%,#e5decff5 76%,#d7d0bfdf 100%\),var\(--cloze-scene,var\(--yl-lake\)\)[\s\S]*?border-color:var\(--outcome,#c8b99f\)!important;color:#263238!important;[\s\S]*?font-weight:600!important/);
  assert.match(newStyle,/& #choices>\.choice \{font-weight:500!important\}/);
- assert.match(newStyle,/& #choices>\.choice:not\(\.correct,\.wrong,\.good,\.bad\) \{\s*background:linear-gradient\(110deg,#2d3b3e,#213034\) #26373b!important;\s*border-color:#566568!important;color:#eae7dd!important/);
+ assert.match(newStyle,/& #choices>\.choice:not\(\.correct,\.wrong,\.good,\.bad\) \{\s*background:#51483e!important;\s*border-color:#887967!important;color:#f3ede3!important/);
  assert.equal((newStyle.match(/background-blend-mode:normal,luminosity!important/g)||[]).length,1);
- assert.match(newStyle,/& \.choice-meaning \{color:#c7c8be!important\}/);
+ assert.match(newStyle,/&::before \{background:#51483e!important;border-color:#b9a785!important;color:#f0d7a6!important\}/);
+ assert.match(newStyle,/& \.choice-meaning \{color:#dfd4c3!important\}/);
  assert.doesNotMatch(newStyle,/(?:^|[;{])\s*(?:padding|margin|(?:min-|max-)?(?:width|height)|font-size|font-family|display:grid|position|grid-template-columns)\s*:/m);
  assert.match(newStyle,/\.favorite-toggle:not\(\[aria-pressed=true\]\)/);
 });

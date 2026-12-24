@@ -58,10 +58,10 @@ with sync_playwright() as p:
    assert 'luminosity' in style['blend'] and style['color']=='rgb(38, 50, 56)' and style['weight']=='600',style
    for option in page.locator('#choices button').all():
     style=option.evaluate("el=>{const s=getComputedStyle(el),letter=getComputedStyle(el,'::before');return {image:s.backgroundImage,bg:s.backgroundColor,color:s.color,weight:s.fontWeight,letter:letter.color}}")
-    assert '45, 59, 62' in style['image'] and 'url(' not in style['image'],style
-    assert style['bg']=='rgb(38, 55, 59)' and style['color']=='rgb(234, 231, 221)' and style['weight']=='500' and style['letter']=='rgb(225, 201, 157)',style
+    assert style['image']=='none',style
+    assert style['bg']=='rgb(81, 72, 62)' and style['color']=='rgb(243, 237, 227)' and style['weight']=='500' and style['letter']=='rgb(240, 215, 166)',style
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-   if width in (390,1366):page.screenshot(path=f'/tmp/eiken-contrast-{grade}-{width}.png',full_page=True)
+   if width in (390,1366):page.screenshot(path=f'/tmp/eiken-bronze-{grade}-{width}.png',full_page=True)
    for i in range(10):
     q=by_sentence[sentence.inner_text()]
     correct=page.locator('#choices button').nth(q['answer']-1)
@@ -69,7 +69,7 @@ with sync_playwright() as p:
     assert correct.evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(18, 61, 56')
     assert page.locator('#judgment').inner_text()=='✓ 正解！'
     neutral=page.locator('#choices button:not(.correct,.wrong,.good,.bad) .choice-meaning')
-    if neutral.count():assert neutral.first.evaluate("el=>getComputedStyle(el).color")=='rgb(199, 200, 190)'
+    if neutral.count():assert neutral.first.evaluate("el=>getComputedStyle(el).color")=='rgb(223, 212, 195)'
     page.locator('#next').click()
    page.wait_for_function("document.getElementById('resultXP').textContent==='獲得 +70 XP'")
    assert page.locator('.intro').is_visible()
