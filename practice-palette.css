@@ -1,0 +1,91 @@
+/* One shared in-session palette for individual practice, on every screen width.
+   Eiken's approved paper / smoky bronze treatment is the reference.
+   Keep setup, navigation, results, pair work and Quick English outside this scope. */
+@layer summit {
+  :is(#soloBattle,#vocabGame,#ronpyoBattle,#textReorderCard,#wbQuiz,#quiz,#favoriteReview,body.writing-page #quizScreen,#practice:has(>#progress.badge)).battle:not(.battle-finished,.hidden,[hidden],.hidden *,[hidden] *) {
+    --practice-paper:linear-gradient(180deg,#eee7d8 0%,#e9e2d4 52%,#e5decff5 76%,#d7d0bfdf 100%),var(--cloze-scene,var(--yl-lake)) center 76%/cover no-repeat #e1d8c7;
+    --practice-ink:#263238;
+    --practice-muted-ink:#5b5144;
+    --practice-accent-ink:#78521e;
+    --practice-paper-edge:#c8b99f;
+    --practice-bronze:#51483e;
+    --practice-bronze-edge:#887967;
+    --practice-bronze-text:#f3ede3;
+    --practice-bronze-hover:#615449;
+    --practice-bronze-ring:#b9a785;
+    --practice-bronze-letter:#f0d7a6;
+    --practice-bronze-meaning:#dfd4c3;
+
+    /* Use the original question surface, not the entire battle HUD. */
+    &:is(#soloBattle,#vocabGame,#practice)>.card,
+    &#ronpyoBattle>#ronpyoQuestion,
+    & :is(#textReorderTranslation,#wbPrompt,#word,#reviewPrompt),
+    &#quizScreen #prompt {
+      background:var(--practice-paper)!important;
+      background-blend-mode:normal,luminosity!important;
+      color:var(--practice-ink)!important;
+      border-color:var(--outcome,var(--practice-paper-edge))!important;
+      text-shadow:none!important;
+    }
+
+    /* Content inside a paper card needs dark ink too. Leave dark controls legible. */
+    &:is(#soloBattle,#vocabGame,#practice)>.card :is(#question,.cloze-english,#vocabWord,#vocabPrompt,#prompt,.hint,#cardLabel,#cardHint,.cloze-japanese,.hint-button-caption,.vocab-reading-text,.question-hint-output),
+    &#ronpyoBattle #ronpyoQuestion :is(#ronpyoPrompt,#ronpyoDirections,.ronpyo-meta .hint,.ronpyo-japanese,.ronpyo-instruction,.ronpyo-blank,.ronpyo-composition-blank,.ronpyo-composition-blank small,.ronpyo-composition-count),
+    & #word small {
+      color:var(--practice-ink)!important;text-shadow:none!important;
+    }
+    &#vocabGame #vocabPrompt::before {
+      color:var(--practice-accent-ink)!important;
+      background:linear-gradient(#b99f72,#b99f72) left center/42px 1px no-repeat,linear-gradient(#b99f72,#b99f72) right center/42px 1px no-repeat;
+    }
+    &#soloBattle .card :is(.cloze-japanese,#answer) {border-top-color:var(--practice-paper-edge)!important}
+    &#soloBattle .card #answer {color:#235646!important;text-shadow:none!important}
+    &#soloBattle .card :is(.cloze-gap,.japanese-highlight,.answer-target,.cloze-answer-highlight),
+    & #word :is(.blank,.daily-japanese-highlight) {
+      color:var(--practice-accent-ink)!important;border-color:#ad905b!important;
+      text-decoration-color:#ad905b!important;text-shadow:none!important;
+    }
+    & :is(#word .daily-japanese-highlight,.cloze-japanese .japanese-highlight) {background:#b4914f22!important}
+    &#soloBattle .card .cloze-gap {background:#b4914f16!important}
+    &:is(#ronpyoBattle,#practice) :is(#ronpyoInput,#inputArea) :is(label,.writing-conditions,.writing-counter) {color:var(--practice-muted-ink)!important}
+    &:is(#ronpyoBattle,#practice) :is(#ronpyoInput,#inputArea) .writing-counter.matched {color:#235646!important}
+    &:is(#ronpyoBattle,#practice) :is(#ronpyoInput,#inputArea) .ronpyo-ordered-answer {
+      background:var(--practice-bronze)!important;color:var(--practice-bronze-text)!important;border-color:var(--practice-bronze-edge)!important;
+    }
+    &:is(#ronpyoBattle,#practice) :is(#ronpyoFeedback,#feedback):not(:empty) {background:#e2d9c8!important;color:var(--practice-ink)!important;text-shadow:none!important}
+    &:is(#ronpyoBattle,#practice) :is(#ronpyoFeedback,#feedback).good:not(:empty) {color:#235646!important}
+    &:is(#ronpyoBattle,#practice) :is(#ronpyoFeedback,#feedback).error:not(:empty) {color:#8c2946!important}
+    & #word .sentence-slot {
+      background:var(--practice-bronze)!important;color:var(--practice-bronze-letter)!important;border-color:var(--practice-bronze-ring)!important;
+    }
+    & #word .daily-revealed-answer {color:var(--practice-bronze-letter)!important}
+
+    /* Only neutral choices. Correct/wrong/translation verdict colors stay native. */
+    & :is(#vocabOptions,#options,#wbChoices,#reviewChoices,.translation-options,#ronpyoInput .choices,#inputArea .choices,#textReorderPool,#textReorderAnswer,#wbTokens,#wbSelected)>button:not(.correct,.wrong,.good,.bad,.correct-translation) {
+      background:var(--practice-bronze)!important;color:var(--practice-bronze-text)!important;
+      border-color:var(--practice-bronze-edge)!important;text-shadow:none!important;
+      &:enabled:hover,&:enabled:focus-visible {
+        background:var(--practice-bronze-hover)!important;border-color:#c0ac83!important;
+      }
+      & .choice-meaning {color:var(--practice-bronze-meaning)!important}
+    }
+    & :is(#vocabOptions,#options,#wbChoices,#reviewChoices:not(:has([data-token])))>button:not(.correct,.wrong,.good,.bad)::before {
+      background:var(--practice-bronze)!important;border-color:var(--practice-bronze-ring)!important;color:var(--practice-bronze-letter)!important;
+    }
+    & :is(.translation-options>button[aria-pressed=true]:not(.correct-translation),#textReorderAnswer>button:not(.correct,.wrong,.good,.bad),#wbSelected>button:not(.correct,.wrong,.good,.bad)) {
+      background:var(--practice-bronze-hover)!important;border-color:var(--practice-bronze-letter)!important;
+    }
+    & .translation-options>button[aria-pressed=true]:not(.correct-translation) {
+      box-shadow:inset 4px 0 var(--practice-bronze-letter)!important;
+    }
+
+    /* Input fields remain contrasty on paper and on the dark page.
+       Leave disabled / evaluated fields and the correct/incorrect colors untouched. */
+    & :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=submit],[type=button]),textarea,#ronpyoInput select,#inputArea select):enabled:not(.cloze-typed-correct,.cloze-typed-wrong,.input-correct,.input-wrong,.correct,.wrong,.good,.bad) {
+      background:var(--practice-bronze)!important;border-color:var(--practice-bronze-ring)!important;color:var(--practice-bronze-text)!important;
+      caret-color:var(--practice-bronze-letter);
+      &::placeholder {color:var(--practice-bronze-meaning)!important;opacity:1}
+      &:focus {border-color:var(--practice-bronze-letter)!important}
+    }
+  }
+}
