@@ -1,5 +1,5 @@
 /* A two-column Home, with existing live widgets and links in source order. */
-.library-action,.library-title,.library-label{display:none}
+.library-action,.library-title{display:none}
 @layer summit {
   body:is(.home-dashboard,.learning-selection):not(.welcome-active){
     /* Match each subject tone to the left-edge backdrop of its landscape artwork. Shared with selection banners. */
@@ -63,8 +63,7 @@
     & .daily-home-summary{display:block!important;background:none!important;padding:0!important;border:0!important;text-align:left!important;font-size:13px!important}
     & .daily-home-days{display:flex!important;justify-content:space-between!important;margin-top:10px!important;gap:4px!important}
     & .daily-home-day.is-done .daily-home-mark{background:var(--yl-gold)!important;color:#201b18!important}
-    & #questProgress{grid-column:2/4;display:flex!important;align-items:center!important;gap:12px!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;min-width:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:58px!important}
-    & .library-label{order:-1;display:block!important;font:600 clamp(16px,1.6vw,21px) var(--yl-jp)!important;margin:0 auto 0 0!important}
+    & #questProgress{grid-column:2/4;display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;min-width:0!important;background:none!important;border:0!important;box-shadow:none!important;min-height:58px!important}
     & .yoshi-home-rank{padding:0!important;min-width:0!important;width:auto!important;gap:6px!important}
     & .yoshi-rank-name{font-size:15px!important}
     & .quest-progress-copy{padding-left:12px!important;flex:0 1 210px!important}
@@ -157,7 +156,6 @@
       & .daily-home-day{gap:3px!important}
       & .daily-home-mark{width:17px!important;height:17px!important;font-size:10px!important}
       & #questProgress{flex-wrap:wrap!important;row-gap:7px!important}
-      & .library-label{order:1;flex-basis:100%;font-size:17px!important}
       & .quest-progress-copy{flex:1!important}
       & .subject-grid{gap:9px!important}
       & .subject-grid>.choice{height:81px!important;border-radius:12px!important}

@@ -23,7 +23,7 @@ test('HOME uses five unique landscape WebP files, with every composition contain
  assert.match(css,/background:var\(--photo\) center \/contain no-repeat!important/);
  assert.match(css,/aspect-ratio:5\/2/);
  assert.match(css,/@media\(max-width:800px\)\{[\s\S]*?\.subject-grid>\.choice::before\{width:min\(56%,202px\)/);
- assert.match(html,/href="\.\/library\.css\?v=8"/);
+ assert.match(html,/href="\.\/library\.css\?v=9"/);
 });
 
 test('Daily is vertically centered at desktop widths and retains the compact phone layout',()=>{
@@ -109,4 +109,13 @@ test('Home and subject banners share a softly shaded velvet surface instead of a
  const mask=/mask-image:([^;]+);/;
  assert.equal(css.match(mask)[1],selection.match(mask)[1]);
  assert.match(selection,/background:linear-gradient\(105deg,transparent 0% 78%,#050b124d 100%\)!important/);
+});
+
+test('Home omits the redundant personal practice heading and keeps rank/XP right aligned',()=>{
+ const css=read('library.css'),html=read('index.html');
+ assert.doesNotMatch(html,/個人プラクティス|class="library-label"/);
+ assert.doesNotMatch(css,/\.library-label/);
+ assert.match(css,/#questProgress\{grid-column:2\/4;display:flex!important;align-items:center!important;justify-content:flex-end!important/);
+ for(const id of ['questProgress','questLevel','questFill','questXP'])assert.ok(html.includes('id="'+id+'"'),id);
+ assert.match(html,/badge\.className='yoshi-home-rank'/);
 });
