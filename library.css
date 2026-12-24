@@ -2,6 +2,9 @@
 .library-action,.library-title,.library-label{display:none}
 @layer summit {
   body:is(.home-dashboard,.learning-selection):not(.welcome-active){
+    /* Subject artwork and jewel tones are shared by Home and the selection banners. */
+    --yl-communication-tone:#10343e;--yl-communication-edge:#83cdd3;--yl-communication-photo:url('./home-cards/communication.webp');
+    --yl-grammar-tone:#34213d;--yl-grammar-edge:#c1a0cf;--yl-grammar-photo:url('./home-cards/grammar.webp');
     & .home-tagline, & header .sub{display:none!important}
     & .wrap>header{width:100%!important;min-height:76px!important;margin:0!important;padding:8px 0!important;gap:15px!important;border-bottom:1px solid var(--yl-line)!important}
     & .brand{display:flex!important;align-items:center!important;color:var(--yl-ivory)!important;font:600 29px/1 var(--yl-serif)!important;letter-spacing:-.045em!important}
@@ -54,14 +57,14 @@
     & #subjects{grid-column:2/4;min-width:0!important;max-width:none!important;width:100%!important;padding:0!important;margin:0!important}
     & .subject-grid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;width:100%!important;padding:0!important;margin:0!important}
     & .subject-grid>.choice{
-      --tone:#10343e;--edge:#83cdd3;--photo:url('./home-cards/communication.webp');
+      --tone:var(--yl-communication-tone);--edge:var(--yl-communication-edge);--photo:var(--yl-communication-photo);
       position:relative!important;isolation:isolate;display:grid!important;grid-template-columns:1fr auto!important;grid-template-rows:1fr 1fr!important;
       align-items:center!important;justify-items:start!important;gap:3px!important;grid-column:auto!important;grid-row:auto!important;
       height:clamp(90px,11.4svh,134px)!important;width:100%!important;min-height:0!important;max-height:none!important;max-width:none!important;
       transform:none!important;border:1px solid color-mix(in srgb,var(--edge) 56%,#101a25)!important;border-radius:16px!important;
       background:var(--tone)!important;box-shadow:none!important;clip-path:none!important;overflow:hidden!important;
       text-align:left!important;margin:0!important;padding:0 4%!important;transition:transform .2s,border-color .2s!important;
-      &[data-subject="論表"]{--tone:#34213d;--edge:#c1a0cf;--photo:url('./home-cards/grammar.webp')}
+      &[data-subject="論表"]{--tone:var(--yl-grammar-tone);--edge:var(--yl-grammar-edge);--photo:var(--yl-grammar-photo)}
       &.quick-home-link{--tone:#502437;--edge:#edb2b2;--photo:url('./home-cards/conversation.webp');overflow:visible!important}
       &.quick-home-link::before,&.quick-home-link::after{border-radius:inherit!important}
       &.eiken-subject-link{--tone:#513212;--edge:#e4bc78;--photo:url('./home-cards/eiken.webp')}

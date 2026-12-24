@@ -104,5 +104,29 @@ with sync_playwright() as p:
   assert abs(eiken.bounding_box()['height']-first.bounding_box()['height'])<2
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   if width in [390,1280]:page.locator('#subjects .subject-grid').screenshot(path=f'/tmp/home-training-cards-{width}.png')
-  ctx.close();print('PASS',width,'Five complete card photos, compact Daily, original layout and NEW badge',flush=True)
+  # Use the same selection state and data attributes set by syncLearningSelection.
+  home_styles=[cards.nth(i).evaluate("""el=>{const s=getComputedStyle(el),art=getComputedStyle(el,'::before');return [s.backgroundColor,s.borderTopColor,art.backgroundImage,getComputedStyle(el.querySelector('small')).color]}""") for i in range(2)]
+  page.evaluate("""() => {
+   document.body.classList.remove('home-dashboard');document.body.classList.add('learning-selection');
+   for(const id of ['subjects','units','parts','pairFeature','favoritesFeature'])document.getElementById(id).classList.add('hidden');
+   for(const id of ['selectionContext','modePicker'])document.getElementById(id).classList.remove('hidden');
+  }""")
+  for i,(subject,english) in enumerate([('英C','English Communication'),('論表','Logic & Expression')]):
+   for step in ['modePicker','units','parts']:
+    page.evaluate("""([subject,english,step])=>{
+     const context=document.getElementById('selectionContext');context.dataset.selectionSubject=subject;context.dataset.step=step;
+     document.getElementById('selectionBadgeTitle').textContent=step==='modePicker'?subject:'単語・熟語チェック（タイピング）';
+     document.getElementById('selectionBadgeEnglish').textContent=step==='modePicker'?english:'Type the correct word';
+     const xp=document.getElementById('selectionBadgeXP');xp.textContent='1問クリア +7 XP';xp.hidden=step==='modePicker';
+     for(const id of ['modePicker','units','parts'])document.getElementById(id).classList.toggle('hidden',id!==step);
+    }""",[subject,english,step])
+    banner=page.locator('.selection-subject-badge')
+    assert banner.is_visible(),(width,subject,step)
+    style=banner.evaluate("""el=>{const s=getComputedStyle(el),art=getComputedStyle(el,'::before');return {palette:[s.backgroundColor,s.borderTopColor,art.backgroundImage,getComputedStyle(el.querySelector('small')).color],size:art.backgroundSize,w:parseFloat(art.width),h:parseFloat(art.height),right:parseFloat(art.right),boxWidth:el.clientWidth,boxHeight:el.clientHeight}}""")
+    assert style['palette']==home_styles[i],(width,subject,step,style,home_styles[i])
+    assert style['size']=='contain' and style['w']<=style['boxWidth']*.47 and style['h']<=style['boxHeight']+1
+    assert banner.evaluate("""el=>{const rect=el.getBoundingClientRect();return [...el.children].filter(n=>!n.hidden).every(n=>{const r=n.getBoundingClientRect();return r.left>=rect.left&&r.right<=rect.right&&r.top>=rect.top&&r.bottom<=rect.bottom;})}""")
+    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(width,subject,step)
+    if width in [390,1366] and step=='modePicker':banner.screenshot(path=f'/tmp/selection-banner-{i}-{width}.png')
+  ctx.close();print('PASS',width,'Home cards, Daily, NEW badge and matching subject banners',flush=True)
  browser.close()
