@@ -53,16 +53,20 @@ with sync_playwright() as p:
    assert page.locator('.training-breadcrumb').is_visible()
    page.mouse.move(1,1)
    sentence=page.locator('#sentence')
-   assert 'rgba(41, 39, 40' in sentence.evaluate("el=>getComputedStyle(el).backgroundImage")
-   assert 'rgba(58, 57, 56' in page.locator('#choices button').first.evaluate("el=>getComputedStyle(el).backgroundImage")
+   for el,tint in [(sentence,'250, 247, 237'),(page.locator('#choices button').first,'250, 246, 237')]:
+    style=el.evaluate("el=>{const s=getComputedStyle(el);return {image:s.backgroundImage,blend:s.backgroundBlendMode,color:s.color}}")
+    assert tint in style['image'] and 'alpine.webp' in style['image'],style
+    assert 'luminosity' in style['blend'] and style['color']=='rgb(35, 50, 55)',style
    assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-   if width in (390,1366):page.screenshot(path=f'/tmp/eiken-smoke-{grade}-{width}.png',full_page=True)
+   if width in (390,1366):page.screenshot(path=f'/tmp/eiken-paper-{grade}-{width}.png',full_page=True)
    for i in range(10):
     q=by_sentence[sentence.inner_text()]
     correct=page.locator('#choices button').nth(q['answer']-1)
     correct.click()
     assert correct.evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(18, 61, 56')
     assert page.locator('#judgment').inner_text()=='✓ 正解！'
+    neutral=page.locator('#choices button:not(.correct,.wrong,.good,.bad) .choice-meaning')
+    if neutral.count():assert neutral.first.evaluate("el=>getComputedStyle(el).color")=='rgb(83, 74, 59)'
     page.locator('#next').click()
    page.wait_for_function("document.getElementById('resultXP').textContent==='獲得 +70 XP'")
    assert page.locator('.intro').is_visible()
@@ -76,6 +80,8 @@ with sync_playwright() as p:
    # Verify the wrong-answer color is retained too, without writing a second result.
    page.locator(f'[data-grade="{grade}"]').click();page.wait_for_function('!document.getElementById("start").disabled')
    page.locator('#practiceSetup [data-cloze-theme-choice="sunset"]').click();page.locator('#start').click()
+   assert 'sunset.webp' in page.locator('#sentence').evaluate("el=>getComputedStyle(el).backgroundImage")
+   assert 'sunset.webp' in page.locator('#choices button').first.evaluate("el=>getComputedStyle(el).backgroundImage")
    q=by_sentence[page.locator('#sentence').inner_text()];wrong=page.locator('#choices button').nth(q['answer']%4);wrong.click()
    assert wrong.evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(73, 35, 52')
    assert page.locator('#choices button.correct').evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(18, 61, 56')
