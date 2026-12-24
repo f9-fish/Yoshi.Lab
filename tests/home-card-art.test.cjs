@@ -38,10 +38,23 @@ test('Daily is vertically centered at desktop widths and retains the compact pho
 test('Eiken only hides its introduction while the quiz is visible',()=>{
  const css=read('eiken.css'),html=read('eiken.html');
  assert.match(css,/body\.eiken-page:has\(#quizScreen:not\(\[hidden\]\)\) > \.wrap > \.intro \{display:none!important\}/);
- assert.match(html,/href="\.\/eiken\.css\?v=one-screen-1"/);
+ assert.match(html,/href="\.\/eiken\.css\?v=quiz-paper-1"/);
  assert.match(html,/class="intro"/);
  assert.match(html,/id="quizScreen"[^>]*hidden/);
  assert.match(html,/id="authStatus"/);
  assert.match(html,/id="readyScreen"/);assert.doesNotMatch(html,/id="gradeScreen"/);
  assert.match(html,/id="resultScreen"/);
+});
+
+test('Eiken quiz uses warm ivory paper and the active scene without replacing correct/incorrect styles',()=>{
+ const css=read('eiken.css');
+ const newStyle=css.slice(css.indexOf('/* Warm ivory paper'));
+ assert.match(newStyle,/body\.eiken-page:has\(#quizScreen:not\(\[hidden\]\)\) > \.wrap > \.training-tagline \{display:none!important\}/);
+ assert.match(newStyle,/body\.eiken-page #quizScreen\.battle:not\(\[hidden\]\)\s*\{\s*& \.battle-mode \{display:none!important\}/);
+ assert.match(newStyle,/& #sentence \{[\s\S]*?background:linear-gradient\(180deg,#faf7ed 0%,#f6f2e7 49%,#eee9ddf0 72%,#e1dbcbcc 100%\),var\(--cloze-scene,var\(--yl-lake\)\)[\s\S]*?border-color:var\(--outcome,#d6c8af\)!important;color:#233237!important/);
+ assert.match(newStyle,/& #choices>\.choice:not\(\.correct,\.wrong,\.good,\.bad\) \{[\s\S]*?background:linear-gradient\(180deg,#faf6ed 0%,#f5f0e5 65%,#e8e2d5e5 100%\),var\(--cloze-scene,var\(--yl-lake\)\)[\s\S]*?color:#233237!important/);
+ assert.equal((newStyle.match(/background-blend-mode:normal,luminosity!important/g)||[]).length,2);
+ assert.match(newStyle,/& \.choice-meaning \{color:#534a3b!important\}/);
+ assert.doesNotMatch(newStyle,/(?:^|[;{])\s*(?:padding|margin|(?:min-|max-)?(?:width|height)|font-size|font-family|display:grid|position|grid-template-columns)\s*:/m);
+ assert.match(newStyle,/\.favorite-toggle:not\(\[aria-pressed=true\]\)/);
 });
