@@ -12,7 +12,7 @@
     & .selection-subject-badge {
       width:100%!important;box-sizing:border-box!important;transform:none!important;
       border-radius:16px!important;border:1px solid color-mix(in srgb,var(--edge) 56%,#101a25)!important;
-      background:var(--tone)!important;box-shadow:none!important;overflow:hidden!important;
+      background:var(--tone)!important;background-image:var(--yl-card-velvet)!important;box-shadow:none!important;overflow:hidden!important;
       min-height:125px!important;align-items:flex-start!important;
       padding:20px clamp(16px,3vw,38px)!important;text-align:left!important;
     }
@@ -21,12 +21,12 @@
       width:min(46%,290px)!important;height:auto!important;aspect-ratio:5/2;
       transform:translateY(-50%)!important;z-index:-2!important;pointer-events:none!important;
       background:var(--photo) center /contain no-repeat!important;
-      mask-image:linear-gradient(90deg,transparent,#000 10% 90%,transparent),linear-gradient(180deg,transparent,#000 6% 94%,transparent)!important;
-      mask-composite:intersect;mix-blend-mode:normal!important;filter:saturate(.86)!important;opacity:1!important;
+      mask-image:linear-gradient(90deg,transparent 0%,#0003 10%,#000a 22%,#000 34% 79%,#0008 91%,transparent 100%),linear-gradient(180deg,transparent,#000 12% 88%,transparent)!important;
+      mask-composite:intersect;mix-blend-mode:normal!important;filter:none!important;opacity:1!important;
     }
     & .selection-subject-badge::after {
       content:""!important;position:absolute!important;inset:0!important;z-index:-1!important;pointer-events:none!important;
-      background:linear-gradient(90deg,#080e1947,var(--tone) 39%,transparent 80%,#070f19aa)!important;
+      background:linear-gradient(105deg,transparent 0% 78%,#050b124d 100%)!important;
     }
     & .selection-subject-badge>* {transform:none!important;text-shadow:0 1px 6px #06102280!important;max-width:56%!important;overflow-wrap:anywhere}
     & #selectionBadgeTitle {font:650 clamp(22px,2.7vw,36px)/1.5 var(--yl-jp)!important;color:var(--yl-ivory)!important}
