@@ -23,7 +23,7 @@ test('HOME uses five unique landscape WebP files, with every composition contain
  assert.match(css,/background:var\(--photo\) center \/contain no-repeat!important/);
  assert.match(css,/aspect-ratio:5\/2/);
  assert.match(css,/@media\(max-width:800px\)\{[\s\S]*?\.subject-grid>\.choice::before\{width:min\(56%,202px\)/);
- assert.match(html,/href="\.\/library\.css\?v=7"/);
+ assert.match(html,/href="\.\/library\.css\?v=8"/);
 });
 
 test('Daily is vertically centered at desktop widths and retains the compact phone layout',()=>{
@@ -73,7 +73,7 @@ test('English and Logic selection banners share the exact Home palette and full 
  assert.match(selection,/selection-subject-badge \{[\s\S]*?border:1px solid color-mix\(in srgb,var\(--edge\) 56%,#101a25\)!important;[\s\S]*?background:var\(--tone\)!important/);
  assert.match(selection,/max-width:640px\) \{[\s\S]*?selection-subject-badge::before \{width:min\(43%,232px\)!important/);
  assert.doesNotMatch(selection,/home-training-triptych/);
- assert.match(html,/href="\.\/study-selection\.css\?v=2"/);
+ assert.match(html,/href="\.\/study-selection\.css\?v=3"/);
  assert.ok(html.includes("context.dataset.selectionSubject=subject;context.dataset.step=screen;"));
 });
 
@@ -94,4 +94,19 @@ test('Home card artwork fades into its own sampled tone and titles form a center
  assert.match(home,/\.growth-subject-name\{[^}]+var\(--yl-jp\)!important;letter-spacing:\.055em!important;white-space:nowrap!important/);
  assert.match(home,/& small\{[^}]+var\(--yl-serif\)!important;letter-spacing:\.12em!important;white-space:nowrap!important/);
  assert.match(css,/\.subject-grid>\.choice small\{font-size:10px!important;letter-spacing:\.075em!important\}/);
+});
+
+test('Home and subject banners share a softly shaded velvet surface instead of a flat fill',()=>{
+ const css=read('library.css'),selection=read('study-selection.css');
+ const texture=css.slice(css.indexOf('--yl-velvet-shadow:'),css.indexOf('& .home-tagline'));
+ assert.equal((texture.match(/radial-gradient\(ellipse/g)||[]).length,5);
+ assert.match(texture,/--yl-velvet-light:color-mix\(in srgb,var\(--tone\) 90%,var\(--edge\)\)/);
+ assert.match(texture,/--yl-velvet-shadow:color-mix\(in srgb,var\(--tone\) 42%,#060d16\)/);
+ assert.match(texture,/linear-gradient\(115deg/);
+ assert.doesNotMatch(texture,/repeating-linear-gradient|repeating-radial-gradient/);
+ assert.match(css,/background:var\(--tone\)!important;background-image:var\(--yl-card-velvet\)!important/);
+ assert.match(selection,/background:var\(--tone\)!important;background-image:var\(--yl-card-velvet\)!important/);
+ const mask=/mask-image:([^;]+);/;
+ assert.equal(css.match(mask)[1],selection.match(mask)[1]);
+ assert.match(selection,/background:linear-gradient\(105deg,transparent 0% 78%,#050b124d 100%\)!important/);
 });

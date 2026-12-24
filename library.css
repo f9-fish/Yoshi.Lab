@@ -5,6 +5,20 @@
     /* Match each subject tone to the left-edge backdrop of its landscape artwork. Shared with selection banners. */
     --yl-communication-tone:#081e25;--yl-communication-edge:#83cdd3;--yl-communication-photo:url('./home-cards/communication.webp');
     --yl-grammar-tone:#2b1922;--yl-grammar-edge:#c1a0cf;--yl-grammar-photo:url('./home-cards/grammar.webp');
+    /* A soft velvet-like surface: large, overlapping pools of light and shadow,
+       tinted from the artwork palette, without repeated stripes or a hard image boundary. */
+    & :is(.subject-grid>.choice,.selection-subject-badge){
+      --yl-velvet-shadow:color-mix(in srgb,var(--tone) 42%,#060d16);
+      --yl-velvet-light:color-mix(in srgb,var(--tone) 90%,var(--edge));
+      --yl-velvet-glow:color-mix(in srgb,var(--tone) 78%,var(--edge));
+      --yl-card-velvet:
+        radial-gradient(ellipse 31% 140% at 2% 130%,var(--yl-velvet-shadow) 0%,transparent 82%),
+        radial-gradient(ellipse 37% 155% at 23% -30%,var(--yl-velvet-light) 0%,transparent 92%),
+        radial-gradient(ellipse 34% 145% at 41% 128%,var(--yl-velvet-shadow) 0%,transparent 88%),
+        radial-gradient(ellipse 30% 155% at 64% -25%,var(--yl-velvet-glow) 0%,transparent 88%),
+        radial-gradient(ellipse 37% 135% at 91% 115%,var(--yl-velvet-shadow) 0%,transparent 90%),
+        linear-gradient(115deg,var(--yl-velvet-shadow) 0%,var(--tone) 22%,var(--yl-velvet-light) 34%,var(--tone) 53%,var(--yl-velvet-shadow) 77%,var(--tone) 100%);
+    }
     & .home-tagline, & header .sub{display:none!important}
     & .wrap>header{width:100%!important;min-height:76px!important;margin:0!important;padding:8px 0!important;gap:15px!important;border-bottom:1px solid var(--yl-line)!important}
     & .brand{display:flex!important;align-items:center!important;color:var(--yl-ivory)!important;font:600 29px/1 var(--yl-serif)!important;letter-spacing:-.045em!important}
@@ -62,7 +76,7 @@
       align-content:center!important;align-items:center!important;justify-items:start!important;gap:5px 12px!important;grid-column:auto!important;grid-row:auto!important;
       height:clamp(90px,11.4svh,134px)!important;width:100%!important;min-height:0!important;max-height:none!important;max-width:none!important;
       transform:none!important;border:1px solid color-mix(in srgb,var(--edge) 56%,#101a25)!important;border-radius:16px!important;
-      background:var(--tone)!important;box-shadow:none!important;clip-path:none!important;overflow:hidden!important;
+      background:var(--tone)!important;background-image:var(--yl-card-velvet)!important;box-shadow:none!important;clip-path:none!important;overflow:hidden!important;
       text-align:left!important;margin:0!important;padding:0 4%!important;transition:transform .2s,border-color .2s!important;
       &[data-subject="論表"]{--tone:var(--yl-grammar-tone);--edge:var(--yl-grammar-edge);--photo:var(--yl-grammar-photo)}
       &.quick-home-link{--tone:#421c24;--edge:#edb2b2;--photo:url('./home-cards/conversation.webp');overflow:visible!important}
@@ -77,7 +91,7 @@
         /* Fade all four edges into the sampled background, especially the long left transition. */
         mask-image:linear-gradient(90deg,transparent 0%,#0003 10%,#000a 22%,#000 34% 79%,#0008 91%,transparent 100%),linear-gradient(180deg,transparent,#000 12% 88%,transparent)!important;
         mask-composite:intersect;mix-blend-mode:normal!important;filter:none!important;opacity:1!important}
-      &::after{content:""!important;inset:0!important;position:absolute!important;z-index:-1!important;background:linear-gradient(105deg,#ffffff08 0%,transparent 52% 78%,#050b124d 100%)!important;opacity:1!important;mix-blend-mode:normal!important;backdrop-filter:none!important}
+      &::after{content:""!important;inset:0!important;position:absolute!important;z-index:-1!important;background:linear-gradient(105deg,transparent 0% 78%,#050b124d 100%)!important;opacity:1!important;mix-blend-mode:normal!important;backdrop-filter:none!important}
       & :is(.growth-subject-name,small,.growth-subject-cta){position:static!important;transform:none!important;margin:0!important;padding:0!important;text-shadow:0 1px 6px #06102280!important;min-height:0!important;height:auto!important;width:auto!important;max-width:100%!important;border:0!important;box-shadow:none!important}
       & .growth-subject-name{grid-area:1/1!important;align-self:end!important;color:var(--yl-ivory)!important;font:600 clamp(22px,2.15vw,31px)/1.18 var(--yl-jp)!important;letter-spacing:.055em!important;white-space:nowrap!important}
       & small{grid-area:2/1!important;align-self:start!important;display:block!important;color:var(--edge)!important;font:500 clamp(10px,.95vw,12px)/1.4 var(--yl-serif)!important;letter-spacing:.12em!important;white-space:nowrap!important}

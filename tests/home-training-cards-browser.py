@@ -59,6 +59,8 @@ with sync_playwright() as p:
    style=cards.nth(i).evaluate("""el=>{const s=getComputedStyle(el,'::before');return {image:s.backgroundImage,size:s.backgroundSize,width:s.width,height:s.height};}""")
    assert f'/home-cards/{photo}.webp' in style['image'], (width,style)
    assert style['size']=='contain', (width,style)
+   surface=cards.nth(i).evaluate("el=>getComputedStyle(el).backgroundImage")
+   assert surface.count('radial-gradient(')==5 and 'linear-gradient(' in surface, (width,photo,surface)
    assert float(style['width'][:-2])<=cards.nth(i).bounding_box()['width']*.57
    assert float(style['height'][:-2])<=cards.nth(i).bounding_box()['height']+1
    assert page.evaluate("""async photo=>{const img=new Image();img.src='./home-cards/'+photo+'.webp';await img.decode();return img.naturalWidth===760&&img.naturalHeight===304;}""",photo)
@@ -105,7 +107,7 @@ with sync_playwright() as p:
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
   if width in [390,1280]:page.locator('#subjects .subject-grid').screenshot(path=f'/tmp/home-training-cards-{width}.png')
   # Use the same selection state and data attributes set by syncLearningSelection.
-  home_styles=[cards.nth(i).evaluate("""el=>{const s=getComputedStyle(el),art=getComputedStyle(el,'::before');return [s.backgroundColor,s.borderTopColor,art.backgroundImage,getComputedStyle(el.querySelector('small')).color]}""") for i in range(2)]
+  home_styles=[cards.nth(i).evaluate("""el=>{const s=getComputedStyle(el),art=getComputedStyle(el,'::before');return [s.backgroundColor,s.borderTopColor,art.backgroundImage,getComputedStyle(el.querySelector('small')).color,s.backgroundImage]}""") for i in range(2)]
   page.evaluate("""() => {
    document.body.classList.remove('home-dashboard');document.body.classList.add('learning-selection');
    for(const id of ['subjects','units','parts','pairFeature','favoritesFeature'])document.getElementById(id).classList.add('hidden');
@@ -122,7 +124,7 @@ with sync_playwright() as p:
     }""",[subject,english,step])
     banner=page.locator('.selection-subject-badge')
     assert banner.is_visible(),(width,subject,step)
-    style=banner.evaluate("""el=>{const s=getComputedStyle(el),art=getComputedStyle(el,'::before');return {palette:[s.backgroundColor,s.borderTopColor,art.backgroundImage,getComputedStyle(el.querySelector('small')).color],size:art.backgroundSize,w:parseFloat(art.width),h:parseFloat(art.height),right:parseFloat(art.right),boxWidth:el.clientWidth,boxHeight:el.clientHeight}}""")
+    style=banner.evaluate("""el=>{const s=getComputedStyle(el),art=getComputedStyle(el,'::before');return {palette:[s.backgroundColor,s.borderTopColor,art.backgroundImage,getComputedStyle(el.querySelector('small')).color,s.backgroundImage],size:art.backgroundSize,w:parseFloat(art.width),h:parseFloat(art.height),right:parseFloat(art.right),boxWidth:el.clientWidth,boxHeight:el.clientHeight}}""")
     assert style['palette']==home_styles[i],(width,subject,step,style,home_styles[i])
     assert style['size']=='contain' and style['w']<=style['boxWidth']*.47 and style['h']<=style['boxHeight']+1
     assert banner.evaluate("""el=>{const rect=el.getBoundingClientRect();return [...el.children].filter(n=>!n.hidden).every(n=>{const r=n.getBoundingClientRect();return r.left>=rect.left&&r.right<=rect.right&&r.top>=rect.top&&r.bottom<=rect.bottom;})}""")
