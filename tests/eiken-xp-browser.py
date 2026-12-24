@@ -47,8 +47,23 @@ with sync_playwright() as p:
    assert page.locator('.intro').is_hidden()
    assert page.locator('#quizScreen').get_attribute('data-practice-stage')=='session'
    assert page.locator('#quizScreen').get_attribute('data-practice-theme')=='alpine'
+   assert page.locator('#quizScreen .battle-mode').is_hidden()
+   assert page.locator('.training-tagline').is_hidden()
+   assert page.locator('#quizScreen .battle-context').is_visible()
+   assert page.locator('.training-breadcrumb').is_visible()
+   page.mouse.move(1,1)
+   sentence=page.locator('#sentence')
+   assert 'rgba(41, 39, 40' in sentence.evaluate("el=>getComputedStyle(el).backgroundImage")
+   assert 'rgba(58, 57, 56' in page.locator('#choices button').first.evaluate("el=>getComputedStyle(el).backgroundImage")
+   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+   if width in (390,1366):page.screenshot(path=f'/tmp/eiken-smoke-{grade}-{width}.png',full_page=True)
    for i in range(10):
-    q=by_sentence[page.locator('#sentence').inner_text()];page.locator('#choices button').nth(q['answer']-1).click();page.locator('#next').click()
+    q=by_sentence[sentence.inner_text()]
+    correct=page.locator('#choices button').nth(q['answer']-1)
+    correct.click()
+    assert correct.evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(18, 61, 56')
+    assert page.locator('#judgment').inner_text()=='✓ 正解！'
+    page.locator('#next').click()
    page.wait_for_function("document.getElementById('resultXP').textContent==='獲得 +70 XP'")
    assert page.locator('.intro').is_visible()
    page.locator('#xpCelebrationOverlay.open').wait_for();assert page.locator('#xpCelebrationEarned').inner_text()=='+70 XP';assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -58,5 +73,14 @@ with sync_playwright() as p:
    assert page.locator('#practiceSetup #start').is_disabled()
    assert page.locator('#practiceSetup [aria-pressed=true][data-grade]').count()==0
    assert page.locator('#readyScreen').get_attribute('data-practice-theme')=='alpine'
+   # Verify the wrong-answer color is retained too, without writing a second result.
+   page.locator(f'[data-grade="{grade}"]').click();page.wait_for_function('!document.getElementById("start").disabled')
+   page.locator('#practiceSetup [data-cloze-theme-choice="sunset"]').click();page.locator('#start').click()
+   q=by_sentence[page.locator('#sentence').inner_text()];wrong=page.locator('#choices button').nth(q['answer']%4);wrong.click()
+   assert wrong.evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(73, 35, 52')
+   assert page.locator('#choices button.correct').evaluate("el=>getComputedStyle(el).backgroundColor").startswith('rgba(18, 61, 56')
+   assert page.locator('#judgment').inner_text()=='✕ 不正解'
+   page.locator('#quit').click();page.locator('[data-discard]').click()
+   page.locator('#practiceSetup').wait_for(state='visible')
    assert not errors,errors;ctx.close();print('PASS',width,grade,'unified setup, grade switching, 7 XP / 70 XP completion and popup',flush=True)
  browser.close()

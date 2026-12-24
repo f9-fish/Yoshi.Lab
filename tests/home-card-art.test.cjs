@@ -38,10 +38,20 @@ test('Daily is vertically centered at desktop widths and retains the compact pho
 test('Eiken only hides its introduction while the quiz is visible',()=>{
  const css=read('eiken.css'),html=read('eiken.html');
  assert.match(css,/body\.eiken-page:has\(#quizScreen:not\(\[hidden\]\)\) > \.wrap > \.intro \{display:none!important\}/);
- assert.match(html,/href="\.\/eiken\.css\?v=one-screen-1"/);
+ assert.match(html,/href="\.\/eiken\.css\?v=quiz-smoke-1"/);
  assert.match(html,/class="intro"/);
  assert.match(html,/id="quizScreen"[^>]*hidden/);
  assert.match(html,/id="authStatus"/);
  assert.match(html,/id="readyScreen"/);assert.doesNotMatch(html,/id="gradeScreen"/);
  assert.match(html,/id="resultScreen"/);
+});
+
+test('Eiken quiz uses local warm-neutral panels without replacing correct/incorrect styles',()=>{
+ const css=read('eiken.css');
+ const newStyle=css.slice(css.indexOf('/* Restrict the calmer'));
+ assert.match(newStyle,/body\.eiken-page:has\(#quizScreen:not\(\[hidden\]\)\) > \.wrap > \.training-tagline \{display:none!important\}/);
+ assert.match(newStyle,/body\.eiken-page #quizScreen\.battle:not\(\[hidden\]\)\s*\{\s*& \.battle-mode \{display:none!important\}/);
+ assert.match(newStyle,/& #sentence \{[\s\S]*?background:linear-gradient\(110deg,#292728f2,#1a1b1ee8\)!important;[\s\S]*?border-color:var\(--outcome,#d6c8af60\)/);
+ assert.match(newStyle,/& #choices>\.choice:not\(\.correct,\.wrong,\.good,\.bad\) \{[\s\S]*?background:linear-gradient\(110deg,#3a3938eb,#282b2df2\)!important/);
+ assert.match(newStyle,/\.favorite-toggle:not\(\[aria-pressed=true\]\)/);
 });

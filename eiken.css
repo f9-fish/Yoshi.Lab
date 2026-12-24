@@ -43,3 +43,25 @@ body.eiken-page:has(#quizScreen:not([hidden])) > .wrap > .intro {display:none!im
     body.eiken-page #practiceSetup .cloze-setup-main {padding:24px 0}
   }
 }
+
+/* Restrict the calmer, warm-neutral palette to the active Eiken quiz. */
+@layer summit {
+  body.eiken-page:has(#quizScreen:not([hidden])) > .wrap > .training-tagline {display:none!important}
+  body.eiken-page #quizScreen.battle:not([hidden]) {
+    & .battle-mode {display:none!important}
+    & #sentence {
+      background:linear-gradient(110deg,#292728f2,#1a1b1ee8)!important;
+      border-color:var(--outcome,#d6c8af60)!important;color:#fffaf2!important;
+    }
+    & #choices>.choice:not(.correct,.wrong,.good,.bad) {
+      background:linear-gradient(110deg,#3a3938eb,#282b2df2)!important;
+      border-color:#d4c9b56b!important;color:#fffaf2!important;
+      &::before {background:#ffffff0d!important;border-color:#d6c8af70!important;color:#ebd9b5!important}
+      &:enabled:hover,&:enabled:focus-visible {background:#484139f5!important;border-color:#e7ca98!important}
+    }
+    & #feedback:not([hidden]) {background:#222326f2!important;border-color:#d6c8af50!important}
+    & #quit,& .favorite-toggle:not([aria-pressed=true]) {
+      background:#28292bdc!important;border-color:#d6c8af50!important;color:#eee9df!important;box-shadow:none!important;
+    }
+  }
+}
