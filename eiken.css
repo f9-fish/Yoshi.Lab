@@ -44,23 +44,23 @@ body.eiken-page:has(#quizScreen:not([hidden])) > .wrap > .intro {display:none!im
   }
 }
 
-/* Warm ivory paper and softly faded scenery, only in the active Eiken quiz. */
+/* Muted ivory question and charcoal-green choices, only in the active Eiken quiz. */
 @layer summit {
   body.eiken-page:has(#quizScreen:not([hidden])) > .wrap > .training-tagline {display:none!important}
   body.eiken-page #quizScreen.battle:not([hidden]) {
     & .battle-mode {display:none!important}
     & #sentence {
-      background:linear-gradient(180deg,#faf7ed 0%,#f6f2e7 49%,#eee9ddf0 72%,#e1dbcbcc 100%),var(--cloze-scene,var(--yl-lake)) center 76%/cover no-repeat #e7e0d3!important;
+      background:linear-gradient(180deg,#eee7d8 0%,#e9e2d4 52%,#e5decff5 76%,#d7d0bfdf 100%),var(--cloze-scene,var(--yl-lake)) center 76%/cover no-repeat #e1d8c7!important;
       background-blend-mode:normal,luminosity!important;
-      border-color:var(--outcome,#d6c8af)!important;color:#233237!important;text-shadow:none!important;
+      border-color:var(--outcome,#c8b99f)!important;color:#263238!important;text-shadow:none!important;font-weight:600!important;
     }
+    & #choices>.choice {font-weight:500!important}
     & #choices>.choice:not(.correct,.wrong,.good,.bad) {
-      background:linear-gradient(180deg,#faf6ed 0%,#f5f0e5 65%,#e8e2d5e5 100%),var(--cloze-scene,var(--yl-lake)) center 76%/cover no-repeat #e7e0d3!important;
-      background-blend-mode:normal,luminosity!important;
-      border-color:#c9baa0!important;color:#233237!important;text-shadow:none!important;
-      &::before {background:#fff9eb99!important;border-color:#b8a284!important;color:#725536!important}
-      & .choice-meaning {color:#534a3b!important}
-      &:enabled:hover,&:enabled:focus-visible {border-color:#a9834b!important;box-shadow:inset 0 0 0 1px #b28e5aaa!important}
+      background:linear-gradient(110deg,#2d3b3e,#213034) #26373b!important;
+      border-color:#566568!important;color:#eae7dd!important;text-shadow:none!important;
+      &::before {background:#26373b!important;border-color:#978a71!important;color:#e1c99d!important}
+      & .choice-meaning {color:#c7c8be!important}
+      &:enabled:hover,&:enabled:focus-visible {background:#36464a!important;border-color:#c0ac83!important;box-shadow:inset 0 0 0 1px #b28e5a66!important}
     }
     & #feedback:not([hidden]) {background:#222326f2!important;border-color:#d6c8af50!important}
     & #quit,& .favorite-toggle:not([aria-pressed=true]) {
