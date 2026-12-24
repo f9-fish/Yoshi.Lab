@@ -38,10 +38,10 @@ test('Daily is vertically centered at desktop widths and retains the compact pho
 test('Eiken only hides its introduction while the quiz is visible',()=>{
  const css=read('eiken.css'),html=read('eiken.html');
  assert.match(css,/body\.eiken-page:has\(#quizScreen:not\(\[hidden\]\)\) > \.wrap > \.intro \{display:none!important\}/);
- assert.match(html,/href="\.\/eiken\.css\?v=quiz-focus-1"/);
+ assert.match(html,/href="\.\/eiken\.css\?v=one-screen-1"/);
  assert.match(html,/class="intro"/);
  assert.match(html,/id="quizScreen"[^>]*hidden/);
  assert.match(html,/id="authStatus"/);
- assert.match(html,/id="gradeScreen"/);
+ assert.match(html,/id="readyScreen"/);assert.doesNotMatch(html,/id="gradeScreen"/);
  assert.match(html,/id="resultScreen"/);
 });

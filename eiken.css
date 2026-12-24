@@ -15,3 +15,31 @@
 
 /* The active quiz already has its own grade, progress and question heading. */
 body.eiken-page:has(#quizScreen:not([hidden])) > .wrap > .intro {display:none!important}
+
+/* Only the unified Eiken setup: the two grade choices are the primary settings. */
+@layer summit {
+  body.eiken-page #eikenGradeSettings .eiken-grade-options {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px;
+  }
+  body.eiken-page #eikenGradeSettings [data-grade] {
+    position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:92px;
+    padding:12px!important;border:1px solid #c4d6eb40!important;border-radius:12px!important;
+    background:linear-gradient(145deg,#20344a,#0a1728)!important;color:#f7f3e9!important;
+    font:600 clamp(23px,3.1vw,31px)/1.3 var(--yl-jp,system-ui)!important;
+    transition:border-color .2s,background-color .2s;
+  }
+  body.eiken-page #eikenGradeSettings [data-grade][aria-pressed=true] {
+    color:#ffe3ad!important;border-color:#edc888!important;
+    background:linear-gradient(145deg,#4b4336,#252c37)!important;
+    box-shadow:inset 0 0 0 1px #f4d39866!important;
+  }
+  body.eiken-page #eikenGradeSettings [data-grade][aria-pressed=true]::after {
+    content:"✓";position:absolute;right:12px;top:9px;color:#f6d599;font:700 15px/1 system-ui;
+  }
+  body.eiken-page #practiceSetup #restorePending {min-height:44px;border:1px solid #eac68566!important;border-radius:12px!important;padding:8px 13px!important;background:#252d35!important;color:#ffe3ad!important;font-size:13px!important}
+  @media(max-width:600px) {
+    body.eiken-page #eikenGradeSettings .eiken-grade-options {gap:8px;margin-bottom:10px}
+    body.eiken-page #eikenGradeSettings [data-grade] {min-height:76px;padding:9px!important}
+    body.eiken-page #practiceSetup .cloze-setup-main {padding:24px 0}
+  }
+}

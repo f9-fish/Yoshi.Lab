@@ -84,33 +84,91 @@ test('EIKEN completed sets keep normal XP on fifth and later runs',async()=>{
   assert.equal((await h.api.syncXP()).totalXP,240);
 });
 
-function ui({data=Array.from({length:10},(_,i)=>fixture(i,i%4+1)),account=accountHarness(),storage=new Map(),fetchError=false}={}){
+function ui({data=Array.from({length:10},(_,i)=>fixture(i,i%4+1)),account=accountHarness(),storage=new Map(),fetchError=false,fetchData}={}){
   const nodes=new Map(),events=new Map();
   function node(){return {hidden:false,disabled:false,textContent:'',className:'',children:[],dataset:{},
-    classList:{values:new Set(),add(x){this.values.add(x)},remove(x){this.values.delete(x)},contains(x){return this.values.has(x)}},append(...v){this.children.push(...v)},replaceChildren(){this.children=[]},focus(){}};}
+    attrs:{},setAttribute(k,v){this.attrs[k]=v},classList:{values:new Set(),add(x){this.values.add(x)},remove(x){this.values.delete(x)},contains(x){return this.values.has(x)}},append(...v){this.children.push(...v)},replaceChildren(){this.children=[]},focus(){}};}
   for(const [,id] of read('eiken.html').matchAll(/\bid="([^"]+)"/g))nodes.set(id,node());
   const grades=['pre2','2'].map(grade=>Object.assign(node(),{dataset:{grade}}));
-  let exit;
+  let exit;const setups=[],requests=[],accountPanel=node();
   const window={YoshiAccount:account.api,addEventListener:(name,fn)=>events.set(name,fn),
+    location:{assign:()=>{}},
+    YoshiPracticeSetup:{open(root,config){setups.push({root,config});root.dataset.practiceStage='setup';},begin(root){root.dataset.practiceStage='session';},clear(){}},
     YoshiPracticeExit:{register(adapter){exit=adapter;}}};
-  const local=context({window,document:{getElementById:id=>nodes.get(id),querySelectorAll:()=>grades,
+  const local=context({window,document:{getElementById:id=>nodes.get(id),querySelectorAll:()=>grades,querySelector:()=>accountPanel,
     createElement:node,addEventListener:(name,fn)=>events.set(name,fn)},
     crypto:{randomUUID:()=>id},sessionStorage:{getItem:key=>storage.get(key)||null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     AbortController,setTimeout:()=>0,clearTimeout(){},confirm:()=>true,
-    fetch:async url=>{assert.match(url,/^\.\/eiken_(pre2|2)\.json$/);if(fetchError)throw Error('fixture unavailable');return {ok:true,json:async()=>data};}});
+    fetch:async url=>{assert.match(url,/^\.\/eiken_(pre2|2)\.json$/);requests.push(url);if(fetchError)throw Error('fixture unavailable');return {ok:true,json:async()=>fetchData?fetchData(url):data};}});
   vm.runInContext(read('eiken-training.js'),local);vm.runInContext(read('eiken.js'),local,{timeout:1000});
+  const finishWithoutSave=nodes.get('quit').onclick;
   nodes.get('quit').onclick=async()=>{
     const result=exit.snapshot();
     if(result?.canSave){try{await exit.save(result);}catch{}}
-    else {exit.discard();nodes.get('gradeScreen').hidden=false;}
+    else {exit.discard();finishWithoutSave();}
   };
-  return {nodes,grades,events,account,storage,exit,async choose(index=0){await grades[index].onclick();},
+  return {nodes,grades,events,account,storage,exit,setups,requests,async choose(index=0){await grades[index].onclick();},
     async finish(){nodes.get('start').onclick();for(let i=0;i<Math.min(10,data.length);i++){
       const q=data.find(q=>q.sentence===nodes.get('sentence').textContent);
       nodes.get('choices').children[q.answer-1].onclick();nodes.get('choices').children[q.answer-1].onclick();
       nodes.get('next').onclick();
     }await tick();await tick();}};
 }
+test('EIKEN opens directly on one setup screen; selection and reload do not reopen it or start a session',async()=>{
+  const h=ui();
+  assert.doesNotMatch(read('eiken.html'),/id="gradeScreen"/);
+  assert.equal(h.nodes.get('readyScreen').hidden,false);
+  assert.equal(h.nodes.get('quizScreen').hidden,true);
+  assert.equal(h.nodes.get('start').disabled,true);
+  assert.equal(h.nodes.get('reloadData').disabled,true);
+  assert.deepEqual(h.grades.map(b=>b.attrs['aria-pressed']),['false','false']);
+  assert.deepEqual(h.requests,[]);
+  assert.equal(h.setups.length,1);
+  const config=h.setups[0].config;
+  assert.equal(config.statusElement,h.nodes.get('eikenGradeSettings'));
+  assert.equal(config.startElement,h.nodes.get('start'));
+  assert.ok(config.extraElements.includes(h.nodes.get('restorePending')));
+  assert.equal(config.backLabel,'← HOMEに戻る');
+  await h.choose();assert.deepEqual(h.grades.map(b=>b.attrs['aria-pressed']),['true','false']);
+  assert.equal(h.nodes.get('start').disabled,false);
+  await h.nodes.get('reloadData').onclick();
+  assert.equal(h.setups.length,1);
+  assert.equal(h.nodes.get('quizScreen').hidden,true);
+  assert.deepEqual(h.requests,['./eiken_pre2.json','./eiken_pre2.json']);
+  assert.equal((await h.account.api.records()).length,0);
+});
+test('rapid grade switching ignores a late response from the previous grade',async()=>{
+  let resolvePre;
+  const two=[{...fixture(99),id:'2-99',grade:'2級'}];
+  const h=ui({fetchData:url=>url.includes('pre2')?new Promise(resolve=>{resolvePre=resolve;}):two});
+  const previous=h.choose(0);await tick();
+  assert.equal(h.nodes.get('start').disabled,true);
+  await h.choose(1);
+  assert.deepEqual(h.grades.map(b=>b.attrs['aria-pressed']),['false','true']);
+  assert.match(h.nodes.get('dataStatus').textContent,/今回は1問/);
+  resolvePre([fixture(1),fixture(2)]);await previous;
+  assert.match(h.nodes.get('dataStatus').textContent,/今回は1問/);
+  assert.equal(h.setups.length,1);
+  h.nodes.get('start').onclick();
+  assert.equal(h.nodes.get('quizGrade').textContent,'2級');
+  assert.equal(h.nodes.get('sentence').textContent,two[0].sentence);
+});
+test('the result returns to the same setup, either retaining the grade for another attempt or offering both grades',async()=>{
+  const h=ui();await h.choose();await h.finish();h.nodes.get('xpCelebrationClose').onclick();
+  h.nodes.get('again').onclick();await tick();
+  assert.equal(h.nodes.get('readyScreen').hidden,false);
+  assert.deepEqual(h.grades.map(b=>b.attrs['aria-pressed']),['true','false']);
+  assert.equal(h.nodes.get('start').disabled,false);
+  assert.equal(h.setups.length,2);
+  // Return from a second fixture result to the unselected setup.
+  const other=ui();await other.choose();await other.finish();other.nodes.get('xpCelebrationClose').onclick();
+  other.nodes.get('resultGrades').onclick();
+  assert.equal(other.nodes.get('readyScreen').hidden,false);
+  assert.deepEqual(other.grades.map(b=>b.attrs['aria-pressed']),['false','false']);
+  assert.equal(other.nodes.get('start').disabled,true);
+  assert.equal(other.requests.length,1);
+  assert.equal((await other.account.api.records()).length,1);
+});
 test('EIKEN UI: empty publication shows a friendly message and cannot start',async()=>{
   const h=ui({data:[]});await h.choose();assert.equal(h.nodes.get('dataStatus').textContent,'公開中の問題がありません');assert.equal(h.nodes.get('start').disabled,true);
 });
@@ -131,7 +189,7 @@ test('EIKEN UI: guests can study but no result or XP is written',async()=>{
 });
 test('EIKEN UI: quit with zero answers never saves a record',async()=>{
   const h=ui();await h.choose();h.nodes.get('start').onclick();h.nodes.get('quit').onclick();
-  assert.equal((await h.account.api.records()).length,0);assert.equal(h.nodes.get('gradeScreen').hidden,false);
+  assert.equal((await h.account.api.records()).length,0);assert.equal(h.nodes.get('readyScreen').hidden,false);
 });
 test('EIKEN UI: failed save survives reload and retry keeps the same session ID',async()=>{
   const account=accountHarness(),save=account.api.saveEikenResult;let fail=true;

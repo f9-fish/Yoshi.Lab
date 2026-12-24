@@ -14,11 +14,27 @@ def route(r):
  r.fulfill(body=f.read_bytes(),content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
- for width in [320,390,1280]:
+ for width in [320,390,768,1366]:
   for grade,file in [('pre2','eiken_pre2.json'),('2','eiken_2.json')]:
    ctx=browser.new_context(viewport={'width':width,'height':950});page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.route('**/*',route)
    data=json.loads((root/file).read_text());by_sentence={q['sentence']:q for q in data}
-   page.goto('https://local.test/eiken.html');page.wait_for_function('window.YoshiAccount?.authReady');assert page.locator('.intro').is_visible();page.locator(f'[data-grade="{grade}"]').click();page.locator('#practiceSetup').wait_for(state='visible');page.locator('#practiceSetup [data-cloze-theme-choice="alpine"]').click()
+   page.goto('https://local.test/eiken.html');page.wait_for_function('window.YoshiAccount?.authReady')
+   page.locator('#practiceSetup').wait_for(state='visible')
+   assert page.locator('#gradeScreen').count()==0 and page.locator('.intro').is_hidden()
+   assert page.locator('#practiceSetup #start').is_disabled()
+   assert page.locator('#practiceSetup #reloadData').is_disabled()
+   assert page.locator('#practiceSetupBack').inner_text()=='← HOMEに戻る'
+   grade_buttons=page.locator('#practiceSetup [data-grade]')
+   assert grade_buttons.count()==2
+   boxes=[grade_buttons.nth(i).bounding_box() for i in range(2)]
+   assert all(b and b['height']>=76 and b['width']>=100 for b in boxes), (width,boxes)
+   assert abs(boxes[0]['y']-boxes[1]['y'])<=1 and boxes[0]['x']+boxes[0]['width']<boxes[1]['x']
+   page.locator('#practiceSetup [data-cloze-theme-choice="alpine"]').click()
+   page.locator(f'[data-grade="{ "2" if grade=="pre2" else "pre2" }"]').click()
+   page.locator(f'[data-grade="{grade}"]').click()
+   assert page.locator(f'[data-grade="{grade}"]').get_attribute('aria-pressed')=='true'
+   assert page.locator('#practiceSetup [aria-pressed="true"][data-grade]').count()==1
+   assert page.locator('#readyScreen').get_attribute('data-practice-theme')=='alpine'
    assert page.locator('#practiceSetup #authStatus').is_visible()
    assert page.locator('#practiceSetup #dataStatus').is_visible()
    assert not page.locator('#practiceSetup [data-cloze-order="ordered"]').is_visible()
@@ -26,6 +42,7 @@ with sync_playwright() as p:
    page.locator('#practiceSetup #reloadData').click()
    page.locator('#practiceSetup #start').wait_for(state='visible');page.wait_for_function('!document.getElementById("start").disabled')
    assert page.locator('#readyScreen').get_attribute('data-practice-theme')=='alpine'
+   if width in (390,1366):page.screenshot(path=f'/tmp/eiken-setup-{grade}-{width}.png',full_page=True)
    page.locator('#start').click()
    assert page.locator('.intro').is_hidden()
    assert page.locator('#quizScreen').get_attribute('data-practice-stage')=='session'
@@ -35,5 +52,11 @@ with sync_playwright() as p:
    page.wait_for_function("document.getElementById('resultXP').textContent==='獲得 +70 XP'")
    assert page.locator('.intro').is_visible()
    page.locator('#xpCelebrationOverlay.open').wait_for();assert page.locator('#xpCelebrationEarned').inner_text()=='+70 XP';assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
-   page.screenshot(path=f'/tmp/eiken-xp-{grade}-{width}.png',full_page=True);assert not errors,errors;ctx.close();print('PASS',width,grade,'7 XP / 70 XP completion and popup',flush=True)
+   page.screenshot(path=f'/tmp/eiken-xp-{grade}-{width}.png',full_page=True)
+   page.locator('#xpCelebrationClose').click();page.locator('#resultGrades').click()
+   page.locator('#practiceSetup').wait_for(state='visible')
+   assert page.locator('#practiceSetup #start').is_disabled()
+   assert page.locator('#practiceSetup [aria-pressed=true][data-grade]').count()==0
+   assert page.locator('#readyScreen').get_attribute('data-practice-theme')=='alpine'
+   assert not errors,errors;ctx.close();print('PASS',width,grade,'unified setup, grade switching, 7 XP / 70 XP completion and popup',flush=True)
  browser.close()
