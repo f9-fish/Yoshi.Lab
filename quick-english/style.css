@@ -107,12 +107,16 @@ button.gold{color:#2e2214;background:linear-gradient(108deg,#e9be74,#ffe8b8 48%,
 #think{font-size:14px;color:#eee7d9;letter-spacing:.1em}
 .time{margin:18px auto 0;height:4px;width:min(68vw,340px);border-radius:6px;background:#fff3;overflow:hidden}
 .time i{display:block;transform-origin:left;height:100%;background:var(--gold)}
+#training:not([data-phase=prompt]) .cue{display:flex;flex-direction:column;justify-content:center;gap:clamp(8px,1.5vh,16px);min-height:0}
+#waveform{height:32px;flex:none;display:grid;place-items:center}
 #waveform [data-wave]{transform:scale(1.4)}
+/* Reserve the same answer layout in LISTEN and REPEAT; show the wave during replay. */
+body:not(.speaking) #training[data-phase=repeat] #waveform{visibility:hidden}
 .speaking #waveform i i{animation:beat .5s ease-in-out infinite alternate}
 .speaking #waveform i i:nth-child(3n){animation-delay:-.3s}
 .speaking #waveform i i:nth-child(2n){animation-delay:-.16s}
-#hint{font-size:clamp(16px,1.55vw,24px);line-height:1.8;text-wrap:balance;animation:up .28s ease-out}
-#hint::before{content:'';display:block;margin:0 auto 15px;height:1px;width:48px;background:#f6d599ad}
+#hint{max-width:100%;font-size:clamp(16px,1.55vw,24px);line-height:1.65;text-wrap:balance;overflow-wrap:anywhere;animation:up .28s ease-out}
+#hint::before{content:'';display:block;margin:0 auto 8px;height:1px;width:48px;background:#f6d599ad}
 #similar{font:italic 1.15em var(--serif);color:var(--gold);margin-top:6px}
 .player{margin:12px auto 0;width:min(100%,480px)}
 .actions,.secondary{display:flex;align-items:center;justify-content:space-between}
@@ -237,6 +241,9 @@ dialog form h2,#leave h2{font-size:19px;margin:0}
   #japanese,[data-phase=prompt] #japanese{margin:0;font-size:clamp(17px,4vh,23px)}
   [data-phase=prompt] #japanese{font-size:29px}
   .cue{min-height:54px;margin:0}
+  #training:not([data-phase=prompt]) .cue{gap:4px}
+  #waveform{height:25px}
+  #waveform [data-wave]{transform:scale(1.1)}
   #hint{font-size:14px;line-height:1.4}
   #hint::before{display:none}
   #phase{font-size:11px;margin:2px}
