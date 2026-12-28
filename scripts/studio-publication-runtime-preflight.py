@@ -170,7 +170,11 @@ WORKSHEET_BOUNDARIES = Release(268, WRITING_CONDITIONS.after, '44f6117d172c3ce1c
                                ('teacher-studio.html','studio-functions/ronpyo-format.js'),
                                common=WRITING_CONDITIONS.common,
                                model=WRITING_CONDITIONS.model, label='worksheet-boundaries')
-SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163, ISSUE206, ISSUE211, ISSUE214, ISSUE227, ISSUE235, ISSUE244, ISSUE251, ORIGINAL_IMPORT, WORKSHEET_SECTIONS, MATERIAL_SEASONS, WRITING_CONDITIONS, WORKSHEET_BOUNDARIES)
+QUICK_ENGLISH_SHEET = Release(274, WORKSHEET_BOUNDARIES.after, '3671e6c8e573489304540c7ceda895c8c251e4ff',
+                              frozenset({'index.js','question-master.cjs','quick-english-publish.cjs'}),
+                              added=('quick-english-publish.cjs',), common=WORKSHEET_BOUNDARIES.common,
+                              model=WORKSHEET_BOUNDARIES.model, label='quick-english-sheet')
+SHEET_COMPATIBLE_RELEASES = (*SHEET_ADDON_RELEASES, ISSUE163, ISSUE206, ISSUE211, ISSUE214, ISSUE227, ISSUE235, ISSUE244, ISSUE251, ORIGINAL_IMPORT, WORKSHEET_SECTIONS, MATERIAL_SEASONS, WRITING_CONDITIONS, WORKSHEET_BOUNDARIES, QUICK_ENGLISH_SHEET)
 STAGED_RELEASES = (ISSUE122, ISSUE124, ISSUE128, ISSUE134, ISSUE136, *SHEET_COMPATIBLE_RELEASES)
 RELEASES = {release.number:release for release in (PR108,PR110,PR113,PR116)}
 
@@ -189,21 +193,21 @@ def verify_addon_tree(main_commit, reviewed):
 
 def verify_staged_main(main_commit, release=ISSUE124):
     latest = runtime_tree(main_commit)
-    previous_release = {ISSUE163:SHEET_PUBLISH_OPTIONS,ISSUE206:ISSUE163,ISSUE211:ISSUE206,ISSUE214:ISSUE211,ISSUE227:ISSUE214,ISSUE235:ISSUE227,ISSUE244:ISSUE235,ISSUE251:ISSUE244,ORIGINAL_IMPORT:ISSUE251,WORKSHEET_SECTIONS:ORIGINAL_IMPORT,MATERIAL_SEASONS:WORKSHEET_SECTIONS,WRITING_CONDITIONS:MATERIAL_SEASONS,WORKSHEET_BOUNDARIES:WRITING_CONDITIONS}.get(release)
+    previous_release = {ISSUE163:SHEET_PUBLISH_OPTIONS,ISSUE206:ISSUE163,ISSUE211:ISSUE206,ISSUE214:ISSUE211,ISSUE227:ISSUE214,ISSUE235:ISSUE227,ISSUE244:ISSUE235,ISSUE251:ISSUE244,ORIGINAL_IMPORT:ISSUE251,WORKSHEET_SECTIONS:ORIGINAL_IMPORT,MATERIAL_SEASONS:WORKSHEET_SECTIONS,WRITING_CONDITIONS:MATERIAL_SEASONS,WORKSHEET_BOUNDARIES:WRITING_CONDITIONS,QUICK_ENGLISH_SHEET:WORKSHEET_BOUNDARIES}.get(release)
     if previous_release:
         verify_staged_main(release.before, previous_release)
         studio.command('git','merge-base','--is-ancestor',release.after,main_commit)
         reviewed = release
         if latest != runtime_tree(release.after):
             # Deploy pinned sources in order even if main already contains a reviewed successor.
-            sequence = (ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES)
+            sequence = (ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES,QUICK_ENGLISH_SHEET)
             successors = sequence[sequence.index(release)+1:] if release in sequence else ()
             successor = next((item for item in successors if latest == runtime_tree(item.after)),None)
             if successor is None:
                 raise studio.Stop(f'最新mainの実行ファイルがIssue #{release.number}のレビュー対象と一致しません')
             studio.command('git','merge-base','--is-ancestor',successor.after,main_commit)
             reviewed = successor
-        verify_addon_tree(main_commit,reviewed.after if reviewed in (ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES) else SHEET_PUBLISH_OPTIONS.after)
+        verify_addon_tree(main_commit,reviewed.after if reviewed in (ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES,QUICK_ENGLISH_SHEET) else SHEET_PUBLISH_OPTIONS.after)
         return
     includes_128 = latest == runtime_tree(ISSUE128_MERGE)
     merges = (*STAGED_MERGES, ISSUE128_REVIEW) if includes_128 or release in (ISSUE128, ISSUE134, ISSUE136, *SHEET_ADDON_RELEASES) else STAGED_MERGES
@@ -357,6 +361,7 @@ def main():
     release_arg.add_argument('--issue-227',action='store_true')
     release_arg.add_argument('--issue-235',action='store_true')
     release_arg.add_argument('--worksheet-boundaries',action='store_true')
+    release_arg.add_argument('--quick-english-sheet',action='store_true')
     release_arg.add_argument('--writing-conditions',action='store_true')
     release_arg.add_argument('--material-seasons',action='store_true')
     release_arg.add_argument('--worksheet-sections',action='store_true')
@@ -384,6 +389,7 @@ def main():
                         help='管理者が生成受付の停止を確認したUTC時刻（PR #116の適用・復旧時）')
     args = parser.parse_args()
     release = next((candidate for selected,candidate in (
+        (args.quick_english_sheet,QUICK_ENGLISH_SHEET),
         (args.worksheet_boundaries,WORKSHEET_BOUNDARIES),
         (args.writing_conditions,WRITING_CONDITIONS),
         (args.material_seasons,MATERIAL_SEASONS),
@@ -462,9 +468,12 @@ def main():
                 expected_environment = projected['function']['environmentVariables']
         elif (changes or args.phase=='rollback') and any(current):
             raise studio.Stop('ソース更新前に手動公開の認証設定を無効にしてください')
-    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163,ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES):
+    elif release in (SHEET_PROTECTION,SHEET_DRIVE_OWNER,SHEET_INLINE,SHEET_REVIEW,SHEET_HISTORY_READONLY,SHEET_HISTORY_BULK,SHEET_PUBLISH_OPTIONS,ISSUE163,ISSUE206,ISSUE211,ISSUE214,ISSUE227,ISSUE235,ISSUE244,ISSUE251,ORIGINAL_IMPORT,WORKSHEET_SECTIONS,MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES,QUICK_ENGLISH_SHEET):
         current,_ = owner_settings(before,None,None,False)
         audience_enabled = bool(current[0])
+    if release == QUICK_ENGLISH_SHEET and args.phase == 'check':
+        if not connections['sharedPublicationConfigured'] or not all(current[:2]) or current[2]!='true':
+            raise studio.Stop('既存の本人限定・直接公開の設定が有効であることを確認してください')
     if args.phase == 'rollback':
         if baseline != release.target:
             raise studio.Stop(f'PR #{release.number} の稼働版を確認できません')
@@ -472,9 +481,12 @@ def main():
         changes = sorted(release.files)
     published_sha = studio.command('git','rev-parse',main_commit+':studio-content.json').decode().strip()
     approval_inputs = [original,args.phase,release.number,published_sha]
-    if release in (MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES):
+    if release in (MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES,QUICK_ENGLISH_SHEET):
         policy_sha = studio.command('git','rev-parse',main_commit+':material-seasons.json').decode().strip()
         approval_inputs.append(policy_sha)
+    if release == QUICK_ENGLISH_SHEET:
+        phrases_sha = studio.command('git','rev-parse',main_commit+':quick-english/phrases.json').decode().strip()
+        approval_inputs.append(phrases_sha)
     if audience_change:
         approval_inputs.append({'editorAddonAudience':args.enable_script_audience,'ownerUid':args.owner_uid,'writes':args.allow_script_writes})
     fingerprint = studio.preflight_fingerprint(approval_inputs,archive,planned)
@@ -482,6 +494,7 @@ def main():
         f'{release.target}Deployed':baseline==release.target,'sourceChanges':changes,'preflightSha256':fingerprint,
         'mainCommit':main_commit,'publishedFileSha':published_sha,
         'pagesFiles':release.pages,'merged':merged,
+        **({'quickEnglishFileSha':phrases_sha,'editorAddonWritesEnabled':current[2]=='true'} if release==QUICK_ENGLISH_SHEET else {}),
         **({'editorAddonEnabled':audience_enabled,
             'environmentChanges':[key for key in (SHEET_AUDIENCE,SHEET_OWNER_UID,SHEET_WRITES)
                 if expected_environment is not None and expected_environment.get(key)!=before['function'].get('environmentVariables',{}).get(key)]}
@@ -501,8 +514,10 @@ def main():
     if staged:
         latest_commit = fetch_main()
         verify_staged_main(latest_commit,release)
-        if release in (MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES) and studio.command('git','rev-parse',latest_commit+':material-seasons.json').decode().strip() != policy_sha:
+        if release in (MATERIAL_SEASONS,WRITING_CONDITIONS,WORKSHEET_BOUNDARIES,QUICK_ENGLISH_SHEET) and studio.command('git','rev-parse',latest_commit+':material-seasons.json').decode().strip() != policy_sha:
             raise studio.Stop('教材シーズン設定が変化しました。事前確認をやり直してください')
+        if release == QUICK_ENGLISH_SHEET and studio.command('git','rev-parse',latest_commit+':quick-english/phrases.json').decode().strip() != phrases_sha:
+            raise studio.Stop('一言英会話の公開JSONが変化しました。事前確認をやり直してください')
         if studio.command('git','rev-parse',latest_commit+':studio-content.json').decode().strip() != published_sha:
             raise studio.Stop('公開教材JSONが変化しました。事前確認をやり直してください')
     if studio.snapshot(client) != original:
@@ -531,6 +546,11 @@ def main():
     current_published_sha = studio.command('git','rev-parse',current_main+':studio-content.json').decode().strip()
     print(json.dumps({'publishedFileShaBefore':published_sha,'publishedFileShaAfter':current_published_sha,
                       'publishedFileUnchanged':published_sha==current_published_sha}))
+    if release == QUICK_ENGLISH_SHEET:
+        current_phrases_sha = studio.command('git','rev-parse',current_main+':quick-english/phrases.json').decode().strip()
+        print(json.dumps({'quickEnglishFileUnchanged':current_phrases_sha==phrases_sha}))
+        if current_phrases_sha != phrases_sha:
+            raise studio.Stop('一言英会話の公開JSONが更新中に変化しました。次の段階に進む前に確認してください')
     if staged:
         verify_staged_main(current_main,release)
         if current_published_sha != published_sha:
